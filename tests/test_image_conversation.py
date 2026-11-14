@@ -7,7 +7,7 @@ from PySide6.QtCore import QMimeData, Qt, QUrl
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
-from roomkit.providers.ai.base import AIImagePart, AITextPart
+from roomkit.providers.ai import AIImagePart, AITextPart
 from test_engine_text import SETTINGS, TestProvider
 from test_engine_text import setup_text as setup_text
 from test_text_conversation import configure, until

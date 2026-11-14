@@ -14,6 +14,7 @@ from typing import Any
 from roomkit_ui.engine_vc_helpers import try_set_float, try_set_int
 from roomkit_ui.features import is_available
 from roomkit_ui.missing_key import MissingKeyError
+from roomkit_ui.session_models import built_with
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ def _stt_language(settings: dict) -> str:
 
 
 def build_gradium_stt(settings: dict, emit_status: Callable[[str], None]) -> Any:
-    from roomkit.voice.stt.gradium import GradiumSTTConfig, GradiumSTTProvider
+    from roomkit.voice.stt import GradiumSTTConfig, GradiumSTTProvider
 
     emit_status("Connecting Gradium STT…")
     api_key = settings.get("gradium_api_key", "")
@@ -51,11 +52,11 @@ def build_gradium_stt(settings: dict, emit_status: Callable[[str], None]) -> Any
         api_key=api_key, region=region, language=stt_language, **stt_kwargs
     )
     logger.info("STT: gradium, region=%s, language=%s", region, stt_language)
-    return GradiumSTTProvider(stt_config)
+    return built_with(GradiumSTTProvider(stt_config), stt_config)
 
 
 def build_deepgram_stt(settings: dict, emit_status: Callable[[str], None]) -> Any:
-    from roomkit.voice.stt.deepgram import DeepgramConfig, DeepgramSTTProvider
+    from roomkit.voice.stt import DeepgramConfig, DeepgramSTTProvider
 
     emit_status("Connecting Deepgram STT…")
     api_key = settings.get("deepgram_api_key", "")
@@ -65,7 +66,7 @@ def build_deepgram_stt(settings: dict, emit_status: Callable[[str], None]) -> An
     stt_language = _stt_language(settings)
     dg_config = DeepgramConfig(api_key=api_key, model=dg_model, language=stt_language)
     logger.info("STT: deepgram, model=%s, language=%s", dg_model, stt_language)
-    return DeepgramSTTProvider(dg_config)
+    return built_with(DeepgramSTTProvider(dg_config), dg_config)
 
 
 def build_azure_mai_stt(settings: dict, emit_status: Callable[[str], None]) -> Any:
@@ -75,11 +76,7 @@ def build_azure_mai_stt(settings: dict, emit_status: Callable[[str], None]) -> A
     detects it utterance by utterance; a code MAI-Transcribe does not take is
     refused here with the list of those it does.
     """
-    from roomkit.voice.stt.azure_mai import (
-        DEFAULT_DEPLOYMENT,
-        AzureMAISTTConfig,
-        AzureMAISTTProvider,
-    )
+    from roomkit.voice.stt import AzureMAISTTConfig, AzureMAISTTProvider
 
     emit_status("Connecting Azure MAI-Transcribe…")
     api_key = settings.get("azure_speech_api_key", "")
@@ -89,14 +86,17 @@ def build_azure_mai_stt(settings: dict, emit_status: Callable[[str], None]) -> A
             "Azure MAI-Transcribe needs the Foundry resource's key and endpoint "
             "(https://<resource>.services.ai.azure.com). Open Settings to enter them."
         )
+    deployment = (settings.get("azure_mai_deployment", "") or "").strip()
+    # Left blank, roomkit's default deployment.
+    chosen: dict[str, Any] = {"deployment": deployment} if deployment else {}
     config = AzureMAISTTConfig(
         endpoint=endpoint,
         api_key=api_key,
-        deployment=(settings.get("azure_mai_deployment", "") or "").strip() or DEFAULT_DEPLOYMENT,
         language=(settings.get("stt_language", "") or "").strip() or None,
+        **chosen,
     )
     logger.info("STT: azure_mai, deployment=%s, language=%s", config.deployment, config.language)
-    return AzureMAISTTProvider(config)
+    return built_with(AzureMAISTTProvider(config), config)
 
 
 # The app's STT language codes → the names Muse takes as a language bias
@@ -146,7 +146,7 @@ def build_meta_stt(settings: dict, emit_status: Callable[[str], None]) -> Any:
     language becomes a bias, not a pin, and with none set the model takes
     what it hears; a language Muse does not transcribe is refused here.
     """
-    from roomkit.voice.stt.meta import MetaSTTConfig, MetaSTTProvider
+    from roomkit.voice.stt import MetaSTTConfig, MetaSTTProvider
 
     from roomkit_ui.constants import STT_LANGUAGES
 
@@ -177,7 +177,7 @@ def build_meta_stt(settings: dict, emit_status: Callable[[str], None]) -> Any:
         bias or "none",
         len(config.keywords),
     )
-    return MetaSTTProvider(config)
+    return built_with(MetaSTTProvider(config), config)
 
 
 # Google's one live recogniser (roomkit's GeminiTranscribeConfig default); the
@@ -194,10 +194,7 @@ def build_gemini_stt(settings: dict, emit_status: Callable[[str], None]) -> Any:
     one hint; with none set it detects the language among the 85+ it takes.
     The key is the one Gemini Live and the LLM use.
     """
-    from roomkit.voice.stt.gemini_transcribe import (
-        GeminiTranscribeConfig,
-        GeminiTranscribeProvider,
-    )
+    from roomkit.voice.stt import GeminiTranscribeConfig, GeminiTranscribeProvider
 
     emit_status("Connecting Gemini STT…")
     api_key = str(settings.get("api_key", "") or "").strip()
@@ -221,7 +218,7 @@ def build_gemini_stt(settings: dict, emit_status: Callable[[str], None]) -> Any:
         language or "detected",
         len(config.custom_vocabulary),
     )
-    return GeminiTranscribeProvider(config)
+    return built_with(GeminiTranscribeProvider(config), config)
 
 
 # vc_stt_provider → its builder.  A provider absent here is the local one.
@@ -262,13 +259,13 @@ def build_turn_vad(settings: dict, inference_device: str) -> Any:
     vad_model_id = settings.get("vc_vad_model", "")
     # The VAD models run on sherpa-onnx; without it, the energy VAD.
     if vad_model_id and is_vad_model_downloaded(vad_model_id) and is_available("local-voice"):
-        from roomkit.voice.pipeline.vad.sherpa_onnx import SherpaOnnxVADProvider
+        from roomkit.voice.pipeline.vad import SherpaOnnxVADProvider
 
         logger.info("VAD: %s (turns for a turnless STT)", vad_model_id)
         config = build_vad_config(vad_model_id, provider=inference_device, settings=tuned)
         return SherpaOnnxVADProvider(config)
 
-    from roomkit.voice.pipeline.vad.energy import EnergyVADProvider
+    from roomkit.voice.pipeline.vad import EnergyVADProvider
 
     try:
         silence_ms = float(tuned["vad_silence_ms"])

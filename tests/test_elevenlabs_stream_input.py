@@ -8,7 +8,7 @@ socket and keeps whole-reply synthesis.
 
 import pytest
 from roomkit import VoiceChannel
-from roomkit.voice.backends.mock import MockVoiceBackend
+from roomkit.voice.backends import MockVoiceBackend
 
 from roomkit_ui.tts.elevenlabs import create
 

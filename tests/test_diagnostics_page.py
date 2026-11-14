@@ -219,10 +219,33 @@ def test_otlp_protocol_changes_default_hint_without_overwriting_custom_endpoint(
         "otlp_endpoint": "https://collector.example/traces",
         "otlp_protocol": "http",
         "otlp_service_name": "voice",
+        "telemetry_sensitive_data": False,
     }
     page.provider.setCurrentIndex(2)
     assert not page.export.isHidden()
     shiboken6.delete(page)
+
+
+def test_error_messages_reach_traces_only_when_the_user_asks(qapp):
+    """Since roomkit 0.112 a span names an error's type alone unless the kit's
+    TelemetryConfig asks for its text: the page's switch is that ask."""
+    from roomkit_ui.engine_audio import build_telemetry
+
+    page = _TelemetryPage({"telemetry_provider": "none"})
+    assert page.content.isHidden()  # nothing recorded, nothing to choose
+    page.provider.setCurrentIndex(1)
+    assert not page.content.isHidden()
+    assert not page.sensitive_data.isChecked()
+    page.sensitive_data.setChecked(True)
+    settings = page.get_settings()
+    shiboken6.delete(page)
+
+    assert build_telemetry(settings).record_sensitive_data is True
+    assert (
+        build_telemetry({**settings, "telemetry_sensitive_data": False}).record_sensitive_data
+        is False
+    )
+    assert build_telemetry({**settings, "telemetry_provider": "none"}) is None
 
 
 def test_diagnostics_only_owns_capture_and_telemetry_settings(qapp, tmp_path):
@@ -235,6 +258,7 @@ def test_diagnostics_only_owns_capture_and_telemetry_settings(qapp, tmp_path):
         "otlp_endpoint",
         "otlp_protocol",
         "otlp_service_name",
+        "telemetry_sensitive_data",
     }
     page.capture.directory.setText(str(tmp_path / "pipeline"))
     assert page.recordings._roots()["Pipeline"] == tmp_path / "pipeline"

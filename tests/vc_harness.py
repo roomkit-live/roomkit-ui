@@ -17,17 +17,15 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal
 from roomkit import RoomKit, VoiceChannel
-from roomkit.channels.ai import AIChannel
-from roomkit.models.enums import ChannelCategory
-from roomkit.models.event import TextContent
-from roomkit.providers.ai.base import AIContext, AIProvider, AIResponse
-from roomkit.voice.audio_frame import AudioFrame
-from roomkit.voice.backends.mock import MockVoiceBackend
-from roomkit.voice.base import AudioChunk
+from roomkit.channels import AIChannel
+from roomkit.models import ChannelCategory, TextContent
+from roomkit.providers.ai import AIContext, AIProvider, AIResponse
+from roomkit.voice import AudioChunk, AudioFrame
+from roomkit.voice.backends import MockVoiceBackend
 from roomkit.voice.pipeline import AudioPipelineConfig, MockVADProvider
-from roomkit.voice.pipeline.vad.base import VADEvent, VADEventType
-from roomkit.voice.stt.mock import MockSTTProvider
-from roomkit.voice.tts.base import TTSProvider
+from roomkit.voice.pipeline.vad import VADEvent, VADEventType
+from roomkit.voice.stt import MockSTTProvider
+from roomkit.voice.tts import TTSProvider
 
 from roomkit_ui.engine_state import EngineState
 from roomkit_ui.hooks import register_vc_hooks

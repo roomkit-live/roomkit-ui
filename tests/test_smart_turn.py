@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 import shiboken6
-from roomkit.voice.pipeline.turn.smart_turn import SmartTurnConfig, SmartTurnDetector
+from roomkit.voice.pipeline.turn import SmartTurnConfig, SmartTurnDetector
 
 import roomkit_ui.engine_vc as engine_vc
 from roomkit_ui.engine import Engine

@@ -10,10 +10,9 @@ the voice heard the longest over its own utterance. These run the engine's
 own VoiceChannel construction on roomkit's mocks, diarization scripted.
 """
 
-from roomkit.voice.pipeline.aec.mock import MockAECProvider
-from roomkit.voice.pipeline.diarization.base import DiarizationResult
-from roomkit.voice.pipeline.diarization.mock import MockDiarizationProvider
-from roomkit.voice.tts.mock import MockTTSProvider
+from roomkit.voice.pipeline.aec import MockAECProvider
+from roomkit.voice.pipeline.diarization import DiarizationResult, MockDiarizationProvider
+from roomkit.voice.tts import MockTTSProvider
 from vc_harness import FakeEngine, TokenAI, open_session, until, utterance
 
 from roomkit_ui.engine_vc import _build_voice_channel

@@ -240,7 +240,7 @@ async def _require_https(request: httpx.Request) -> None:
 
 
 def _validate_skill_md(content: bytes) -> None:
-    from roomkit.skills.parser import parse_frontmatter
+    from roomkit.skills import parse_frontmatter
 
     text = content.decode("utf-8")
     data, _body = parse_frontmatter(text)

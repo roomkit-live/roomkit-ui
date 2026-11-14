@@ -5,9 +5,8 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Callable
 
-from roomkit.voice.audio_frame import AudioFrame
-from roomkit.voice.base import AudioChunk
-from roomkit.voice.stt.base import STTProvider
+from roomkit.voice import AudioChunk, AudioFrame
+from roomkit.voice.stt import STTProvider
 
 
 class DictationStream:

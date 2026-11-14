@@ -30,7 +30,7 @@ CATALOGUE = [
 
 def _sqlite_available() -> bool:
     try:
-        from roomkit.store.sqlite import SQLiteStore  # noqa: F401
+        from roomkit.store import SQLiteStore  # noqa: F401
     except ImportError:
         return False
     return True
@@ -183,6 +183,33 @@ async def test_recap_empty_history_is_empty_string():
     assert await memory_recap(_kit(_FakeStore()), ROOM_ID) == ""
 
 
+async def test_a_message_typed_with_images_is_recapped_and_recalled():
+    """Before: a typed message with an image is a composite with no body of its
+    own, and its words were left out of the recap and of the search results."""
+    from roomkit.models import CompositeContent, MediaContent, TextContent
+
+    from roomkit_ui.image_messages import message_content
+    from roomkit_ui.images import ImageAttachment
+
+    with_text = _event("", "user")
+    with_text.content = CompositeContent(
+        parts=[
+            TextContent(body="what is on this receipt?"),
+            MediaContent(url="data:image/png;base64,AAAA", mime_type="image/png"),
+        ]
+    )
+    alone = _event("", "user")
+    photo = ImageAttachment("photo.png", "data:image/jpeg;base64,AAAA")
+    alone.content = message_content("", (photo,))
+
+    recap = await memory_recap(_kit(_FakeStore(events=[with_text, alone])), ROOM_ID)
+    out = json.loads(await _recall(_kit(_FakeStore(hits=[with_text])), "receipt"))
+
+    assert "user: what is on this receipt?\n[image]" in recap
+    assert "user: [image]" in recap
+    assert out["results"][0]["text"] == "what is on this receipt?\n[image]"
+
+
 async def test_recall_returns_hits_with_their_conversation_and_local_time(utc_minus_4):
     hits = [_event("le projet dont tu parlais", "assistant", "2026-07-30 18:22")]
     store = _FakeStore(hits=hits)
@@ -247,7 +274,7 @@ async def test_recall_no_match_and_no_other_conversation_says_so():
 @pytest.mark.skipif(not _sqlite_available(), reason="installed roomkit has no SQLiteStore")
 async def test_ensure_room_survives_two_kit_lifecycles(tmp_path):
     from roomkit import RoomKit
-    from roomkit.store.sqlite import SQLiteStore
+    from roomkit.store import SQLiteStore
 
     kit = RoomKit(store=SQLiteStore(tmp_path / "m.db"))
     await ensure_room(kit, ROOM_ID, channels=("voice",))
@@ -264,10 +291,10 @@ async def test_ensure_room_survives_two_kit_lifecycles(tmp_path):
 @pytest.mark.skipif(not _sqlite_available(), reason="installed roomkit has no SQLiteStore")
 async def test_a_session_unbinds_the_llm_channel_another_mode_left(tmp_path):
     from roomkit import RoomKit
-    from roomkit.channels.ai import AIChannel
-    from roomkit.models.enums import ChannelCategory
-    from roomkit.providers.ai.mock import MockAIProvider
-    from roomkit.store.sqlite import SQLiteStore
+    from roomkit.channels import AIChannel
+    from roomkit.models import ChannelCategory
+    from roomkit.providers.ai import MockAIProvider
+    from roomkit.store import SQLiteStore
 
     # A Voice Channel session binds its LLM channel to the durable room.
     vc = RoomKit(store=SQLiteStore(tmp_path / "m.db"))
@@ -292,7 +319,7 @@ async def test_a_session_unbinds_the_llm_channel_another_mode_left(tmp_path):
 @pytest.mark.skipif(not _sqlite_available(), reason="installed roomkit has no SQLiteStore")
 async def test_the_voices_of_an_earlier_session_are_not_this_ones_people(tmp_path):
     from roomkit import RoomKit
-    from roomkit.store.sqlite import SQLiteStore
+    from roomkit.store import SQLiteStore
 
     from roomkit_ui.voice_participants import VoiceParticipants
 

@@ -7,8 +7,6 @@ roomkit's offline catalogs, like the other realtime providers' combos.
 
 from __future__ import annotations
 
-import importlib
-
 from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QWidget
 
 LIVE_MODELS = ["gpt-live-1"]  # used only if roomkit's catalog cannot be read
@@ -18,7 +16,9 @@ BACKEND_EFFORTS = [("Low (fastest)", "low"), ("Medium", "medium"), ("High", "hig
 
 def _live_models() -> list[str]:
     try:
-        models = importlib.import_module("roomkit.providers.openai.live_models").MODELS
+        from roomkit.providers.openai import OpenAILiveProvider
+
+        models = OpenAILiveProvider.available_models()
         return [m.id for m in models if not m.deprecated] or LIVE_MODELS
     except Exception:
         return LIVE_MODELS
@@ -27,8 +27,9 @@ def _live_models() -> list[str]:
 def _live_voices() -> list[tuple[str, str]]:
     """``(voice_id, traits)`` from GPT-Live's own catalog (its voices are not Realtime's)."""
     try:
-        live = importlib.import_module("roomkit.providers.openai.live")
-        voices = live.OpenAILiveProvider.available_voices()
+        from roomkit.providers.openai import OpenAILiveProvider
+
+        voices = OpenAILiveProvider.available_voices()
     except Exception:
         return [(vid, "") for vid in LIVE_VOICES]
     return [
@@ -39,8 +40,9 @@ def _live_voices() -> list[tuple[str, str]]:
 def _backend_models() -> list[str]:
     """Current OpenAI models: the backend is a Responses model, any of them."""
     try:
-        models = importlib.import_module("roomkit.providers.openai.models").MODELS
-        return [m.id for m in models if not m.deprecated]
+        from roomkit.providers.openai import OpenAIAIProvider
+
+        return [m.id for m in OpenAIAIProvider.available_models() if not m.deprecated]
     except Exception:
         return []
 

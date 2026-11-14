@@ -8,10 +8,8 @@ enabled recorded nothing.
 
 import wave
 
-from roomkit.voice.audio_frame import AudioFrame
-from roomkit.voice.base import VoiceSession
-from roomkit.voice.pipeline.config import AudioPipelineConfig
-from roomkit.voice.pipeline.engine import AudioPipeline
+from roomkit.voice import AudioFrame, VoiceSession
+from roomkit.voice.pipeline import AudioPipeline, AudioPipelineConfig
 
 from roomkit_ui.engine_audio import build_recorder
 

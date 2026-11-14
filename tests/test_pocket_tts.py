@@ -7,6 +7,7 @@ import shiboken6
 
 from roomkit_ui import engine_vc
 from roomkit_ui.engine import Engine
+from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.settings import _DEFAULTS
 from roomkit_ui.tts import is_cached_tts, pocket
 from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS, VoiceSetup
@@ -18,35 +19,35 @@ def test_defaults_are_roomkits_english_model_and_voice():
     tts, rate = pocket.create({})
 
     assert rate == 24000
-    assert tts._config.language == "english"
-    assert tts._config.voices == {"default": "alba"}
-    assert tts._config.device == "cpu"
+    assert built_config(tts).language == "english"
+    assert built_config(tts).voices == {"default": "alba"}
+    assert built_config(tts).device == "cpu"
 
 
 def test_french_defaults_to_the_french_voice():
     tts, _ = pocket.create({"vc_pocket_language": "french_24l"})
 
-    assert tts._config.language == "french_24l"
-    assert tts._config.voices == {"default": "estelle"}
+    assert built_config(tts).language == "french_24l"
+    assert built_config(tts).voices == {"default": "estelle"}
 
 
 def test_by_default_pocket_speaks_the_speech_recognition_language():
     tts, _ = pocket.create({"stt_language": "fr"})
 
-    assert tts._config.language == "french"
-    assert tts._config.voices == {"default": "estelle"}
+    assert built_config(tts).language == "french"
+    assert built_config(tts).voices == {"default": "estelle"}
 
 
 def test_a_chosen_language_wins_over_the_speech_recognition_one():
     tts, _ = pocket.create({"stt_language": "fr", "vc_pocket_language": "german"})
 
-    assert tts._config.language == "german"
+    assert built_config(tts).language == "german"
 
 
 def test_a_language_pocket_has_no_model_for_speaks_english():
     for stt_language in ("ja", ""):  # Japanese, and STT on auto-detect
         tts, _ = pocket.create({"stt_language": stt_language})
-        assert tts._config.language == "english"
+        assert built_config(tts).language == "english"
 
 
 def test_a_clip_is_cloned_and_cuda_is_followed(tmp_path):
@@ -55,13 +56,13 @@ def test_a_clip_is_cloned_and_cuda_is_followed(tmp_path):
 
     tts, _ = pocket.create({"vc_pocket_voice": str(clip), "inference_device": "cuda"})
 
-    assert tts._config.voices == {"default": str(clip)}
-    assert tts._config.device == "cuda"
+    assert built_config(tts).voices == {"default": str(clip)}
+    assert built_config(tts).device == "cuda"
 
 
 def test_coreml_falls_back_to_the_cpu():
     tts, _ = pocket.create({"inference_device": "coreml"})
-    assert tts._config.device == "cpu"
+    assert built_config(tts).device == "cpu"
 
 
 # -- engine cache ----------------------------------------------------------------

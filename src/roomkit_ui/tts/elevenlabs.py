@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from roomkit_ui.missing_key import MissingKeyError
+from roomkit_ui.session_models import built_with
 
 # v4: as expressive as v3 (audio tags) and, unlike v3, it streams — each
 # sentence is spoken as soon as the model writes it.
@@ -18,7 +19,7 @@ def model_id(settings: dict) -> str:
 
 def create(settings: dict) -> tuple[Any, int]:
     """Create an ElevenLabs TTS provider. Returns (provider, sample_rate)."""
-    from roomkit.voice.tts.elevenlabs import ElevenLabsConfig, ElevenLabsTTSProvider
+    from roomkit.voice.tts import ElevenLabsConfig, ElevenLabsTTSProvider
 
     api_key = settings.get("elevenlabs_api_key", "")
     if not api_key:
@@ -39,4 +40,4 @@ def create(settings: dict) -> tuple[Any, int]:
         output_format="pcm_24000",
         stream_input=bool(settings.get("elevenlabs_stream_input", True)),
     )
-    return ElevenLabsTTSProvider(config), 24000
+    return built_with(ElevenLabsTTSProvider(config), config), 24000

@@ -37,10 +37,14 @@ from roomkit_ui.widgets.settings.realtime_catalogs import (
     XAI_MODELS,
     XAI_VOICES,
     chat_model_options,
+    deepgram_agent,
+    gemini_live,
+    openai_realtime,
     populate_model_combo,
     populate_voice_combo,
     sts_model_options,
     voice_options,
+    xai_realtime,
 )
 from roomkit_ui.widgets.settings.realtime_gemini_live import GeminiGenerationFields
 from roomkit_ui.widgets.settings.realtime_gpt_live import GPTLiveFields
@@ -110,7 +114,7 @@ class RealtimeSection(QWidget):
         self.gemini_model = QComboBox()
         populate_model_combo(
             self.gemini_model,
-            sts_model_options("roomkit.providers.gemini.realtime_models", GEMINI_MODELS),
+            sts_model_options(gemini_live, GEMINI_MODELS),
             settings.get("model", GEMINI_MODELS[0]),
         )
         self._gemini_model_label = QLabel("Model")
@@ -120,7 +124,7 @@ class RealtimeSection(QWidget):
         self.openai_model = QComboBox()
         populate_model_combo(
             self.openai_model,
-            sts_model_options("roomkit.providers.openai.realtime_models", OPENAI_MODELS),
+            sts_model_options(openai_realtime, OPENAI_MODELS),
             settings.get("openai_model", OPENAI_MODELS[0]),
         )
         self._openai_model_label = QLabel("Model")
@@ -130,7 +134,7 @@ class RealtimeSection(QWidget):
         self.gemini_voice = QComboBox()
         populate_voice_combo(
             self.gemini_voice,
-            voice_options("roomkit.providers.gemini.voices", GEMINI_VOICES),
+            voice_options(gemini_live, GEMINI_VOICES),
             settings.get("voice", "Aoede"),
         )
         self._gemini_voice_label = QLabel("Voice")
@@ -140,7 +144,7 @@ class RealtimeSection(QWidget):
         self.openai_voice = QComboBox()
         populate_voice_combo(
             self.openai_voice,
-            voice_options("roomkit.providers.openai.voices", OPENAI_VOICES),
+            voice_options(openai_realtime, OPENAI_VOICES),
             settings.get("openai_voice", "alloy"),
         )
         self._openai_voice_label = QLabel("Voice")
@@ -153,7 +157,7 @@ class RealtimeSection(QWidget):
         self.deepgram_voice.setEditable(True)
         populate_voice_combo(
             self.deepgram_voice,
-            voice_options("roomkit.providers.deepgram.voices", DEEPGRAM_VOICES),
+            voice_options(deepgram_agent, DEEPGRAM_VOICES),
             settings.get("deepgram_agent_voice", DEEPGRAM_VOICES[0]),
         )
         self._deepgram_voice_label = QLabel("Voice")
@@ -201,7 +205,7 @@ class RealtimeSection(QWidget):
         self.xai_model = QComboBox()
         populate_model_combo(
             self.xai_model,
-            sts_model_options("roomkit.providers.xai.realtime_models", XAI_MODELS),
+            sts_model_options(xai_realtime, XAI_MODELS),
             settings.get("xai_model", XAI_MODELS[0]),
         )
         self._xai_model_label = QLabel("Model")
@@ -210,7 +214,7 @@ class RealtimeSection(QWidget):
         self.xai_voice = QComboBox()
         populate_voice_combo(
             self.xai_voice,
-            voice_options("roomkit.providers.xai.voices", XAI_VOICES),
+            voice_options(xai_realtime, XAI_VOICES),
             settings.get("xai_voice", "eve"),
         )
         self._xai_voice_label = QLabel("Voice")
@@ -566,7 +570,7 @@ class RealtimeSection(QWidget):
         """Reload the think-model suggestions for *think_provider*."""
         combo = self.deepgram_think_model
         combo.clear()
-        combo.addItems(chat_model_options(DEEPGRAM_THINK_CATALOGS.get(think_provider, "")))
+        combo.addItems(chat_model_options(DEEPGRAM_THINK_CATALOGS.get(think_provider)))
         combo.setCurrentText(current)
         if think_provider == "open_ai":
             placeholder = "gpt-4o-mini (default)"

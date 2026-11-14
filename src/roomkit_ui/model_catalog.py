@@ -33,6 +33,9 @@ class STTModel:
     tail_padding_s: float | None = None
     # Downloaded from a sherpa-onnx release rather than edge-ai-models.
     archive: ReleaseArchive | None = None
+    # A multilingual streaming transducer told its language on each stream
+    # (roomkit's stream_language): the spoken language, else "auto".
+    takes_language: bool = False
 
 
 STT_MODELS: list[STTModel] = [
@@ -93,7 +96,8 @@ STT_MODELS: list[STTModel] = [
             "tokens.txt",
         ),
         # NVIDIA's 35-language streaming model, sherpa-onnx's int8 export with
-        # 560 ms chunks; it detects the language itself ("auto").
+        # 560 ms chunks; told the spoken language, else it detects it ("auto").
+        takes_language=True,
         archive=ReleaseArchive(
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
             "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2",

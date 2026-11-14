@@ -28,7 +28,9 @@ _AFFECTIVE_REMOVED = "Removed from the API with Gemini 3.8 Live."
 def _live_profile(model: str) -> Any:
     """roomkit's setup profile for *model*, or None if it cannot be read."""
     try:
-        from roomkit.providers.gemini.realtime_models import live_model_profile
+        from roomkit.providers.gemini.realtime_models import (  # TODO(roomkit): not exported yet
+            live_model_profile,
+        )
 
         return live_model_profile(model)
     except Exception:
@@ -38,7 +40,9 @@ def _live_profile(model: str) -> Any:
 def _is_pre_38(profile: Any) -> bool:
     if profile is None:
         return True
-    from roomkit.providers.gemini.realtime_models import PRE_38_PROFILE
+    from roomkit.providers.gemini.realtime_models import (
+        PRE_38_PROFILE,  # TODO(roomkit): not exported yet
+    )
 
     return profile is PRE_38_PROFILE
 

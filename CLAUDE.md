@@ -211,6 +211,13 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 - `SIM105` ignored — try/except/pass used intentionally for Qt signal safety
 - `N802` ignored in widget files — Qt method overrides (paintEvent, enterEvent)
 - Mypy: `disable_error_code = ["attr-defined"]` for PySide6 dynamic enums
+- roomkit through its public API only (since 0.109, RMK-948): import each name from the
+  package whose `__all__` lists it (`from roomkit.voice.stt import DeepgramSTTProvider`,
+  never `roomkit.voice.stt.deepgram`), catalogs through `available_models()` /
+  `available_voices()`, and never an underscore attribute of a roomkit object. A backend's
+  config is the one the app built: builders hand it over through
+  `session_models.built_with(backend, config)`, never read back from `_config`. A name
+  roomkit does not export yet is marked `TODO(roomkit)` where it is imported
 
 ## Gotchas
 

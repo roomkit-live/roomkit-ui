@@ -53,7 +53,7 @@ def register_agent_hooks(kit: Any, engine: Any) -> None:
 
 
 def _register_speaking_hooks(kit: Any) -> None:
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     @kit.hook(HookTrigger.ON_SPEAK_DECISION, HookExecution.ASYNC)
     async def _on_speak_decision(event, context):
@@ -79,7 +79,7 @@ def _register_speaking_hooks(kit: Any) -> None:
 
 
 def _register_task_hooks(kit: Any, engine: Any) -> None:
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     @kit.hook(HookTrigger.ON_TASK_DELEGATED, HookExecution.ASYNC)
     async def _on_task_started(event, context):

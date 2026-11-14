@@ -189,10 +189,7 @@ class SegmentCapture(QObject):
     # -- construction --------------------------------------------------------
 
     def _build_vad(self) -> Any:
-        from roomkit.voice.pipeline.vad.sherpa_onnx import (
-            SherpaOnnxVADConfig,
-            SherpaOnnxVADProvider,
-        )
+        from roomkit.voice.pipeline.vad import SherpaOnnxVADConfig, SherpaOnnxVADProvider
 
         return SherpaOnnxVADProvider(
             SherpaOnnxVADConfig(
@@ -282,8 +279,8 @@ class SegmentCapture(QObject):
         if self._vad is None:
             return []
         pcm = self._to_detection_rate(pcm)
-        from roomkit.voice.audio_frame import AudioFrame
-        from roomkit.voice.pipeline.vad.base import VADEventType
+        from roomkit.voice import AudioFrame
+        from roomkit.voice.pipeline.vad import VADEventType
 
         try:
             event = self._vad.process(AudioFrame(data=pcm, sample_rate=SAMPLE_RATE), "wakeword")

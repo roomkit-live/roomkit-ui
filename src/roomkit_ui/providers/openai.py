@@ -9,8 +9,7 @@ from roomkit_ui.missing_key import MissingKeyError
 
 def create(settings: dict) -> Any:
     """Create an OpenAI AI provider from settings."""
-    from roomkit.providers.openai.ai import OpenAIAIProvider
-    from roomkit.providers.openai.config import OpenAIConfig
+    from roomkit.providers.openai import OpenAIAIProvider, OpenAIConfig
 
     api_key = settings.get("openai_api_key", "")
     if not api_key:

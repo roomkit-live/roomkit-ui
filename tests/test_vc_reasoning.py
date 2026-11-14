@@ -2,8 +2,8 @@
 
 import pytest
 import shiboken6
-from roomkit.channels.ai import AIChannel
-from roomkit.providers.ai.mock import MockAIProvider
+from roomkit.channels import AIChannel
+from roomkit.providers.ai import MockAIProvider
 from vc_harness import StreamingInputTTS, open_session, until
 
 from roomkit_ui.engine_vc_helpers import (

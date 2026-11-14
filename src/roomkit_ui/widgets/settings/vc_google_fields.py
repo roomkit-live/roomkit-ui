@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QLineEdit, QWidget
 
 from roomkit_ui.tts.gemini import DEFAULT_MODEL, DEFAULT_VOICE
@@ -14,10 +16,17 @@ from roomkit_ui.widgets.settings.realtime_catalogs import (
 )
 
 
+def _gemini_tts() -> Any:
+    from roomkit.voice.tts import GeminiTTSProvider
+
+    return GeminiTTSProvider
+
+
 def _tts_models() -> list[str]:
     """roomkit's Gemini TTS models, the voice-agent one first."""
     try:
-        from roomkit.voice.tts.gemini import GEMINI_TTS_MODELS
+        # Internal: roomkit exports no list of its Gemini TTS models.
+        from roomkit.voice.tts.gemini import GEMINI_TTS_MODELS  # TODO(roomkit): not exported yet
     except Exception:
         return [DEFAULT_MODEL]
     return [DEFAULT_MODEL, *(model for model in GEMINI_TTS_MODELS if model != DEFAULT_MODEL)]
@@ -72,7 +81,7 @@ class GeminiSpeechFields:
         self.voice.setEditable(True)
         populate_voice_combo(
             self.voice,
-            voice_options("roomkit.providers.gemini.voices", GEMINI_VOICES),
+            voice_options(_gemini_tts, GEMINI_VOICES),
             s.get("gemini_tts_voice", "") or DEFAULT_VOICE,
         )
         self.voice.setToolTip("A prebuilt voice, or any voice id from Google's catalog.")

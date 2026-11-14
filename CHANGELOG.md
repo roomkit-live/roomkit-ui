@@ -11,10 +11,20 @@ Each released section is the source for that version's GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+- **Error messages in traces, on request** (Diagnostics → Telemetry → Include error
+  messages) — since roomkit 0.112 a trace names an error's type only, and leaves out the
+  addresses messages came from and went to, as either can quote personal data. The switch
+  records them again; off by default.
+
 ### Changed
 - **RoomKit UI now requires roomkit 0.114.** The conversation history migrates to
   roomkit's new database schema the first time it opens; an earlier RoomKit UI release
   can no longer open it afterwards.
+- **Nemotron 3.5 Streaming is told the spoken language** (Settings → General) and detects
+  it only on Auto-detect; it detected the language on every utterance whatever you chose.
+- RoomKit UI imports roomkit only through its public API (each package's `__all__`): a
+  module path inside roomkit can move in any release.
 
 ### Fixed
 - **The assistant reads who said what again when several people speak** (Voice Channel,
@@ -30,6 +40,9 @@ Each released section is the source for that version's GitHub release notes.
   session from starting (debug audio) or from being recorded (recordings).
 - **Stopping a typed reply never shows an error**, and a noise-suppression model roomkit
   refuses leaves the session without noise suppression instead of failing it.
+- **A message typed with images is remembered** — its text was left out of the recap a
+  resumed conversation starts from and of the assistant's search through earlier
+  conversations; an image now shows there as `[image]`.
 
 ## [0.4.0] - 2026-10-14
 

@@ -5,11 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from roomkit_ui.missing_key import MissingKeyError
+from roomkit_ui.session_models import built_with
 
 
 def create(settings: dict) -> tuple[Any, int]:
     """Create a Gradium TTS provider. Returns (provider, sample_rate)."""
-    from roomkit.voice.tts.gradium import GradiumTTSConfig, GradiumTTSProvider
+    from roomkit.voice.tts import GradiumTTSConfig, GradiumTTSProvider
 
     api_key = settings.get("gradium_api_key", "")
     if not api_key:
@@ -51,4 +52,4 @@ def create(settings: dict) -> tuple[Any, int]:
         output_format=output_format,
         **kwargs,
     )
-    return GradiumTTSProvider(config), 24000
+    return built_with(GradiumTTSProvider(config), config), 24000

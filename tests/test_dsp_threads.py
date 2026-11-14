@@ -15,10 +15,10 @@ import threading
 import pytest
 import qasync
 from roomkit import RoomKit
-from roomkit.channels.realtime_voice import RealtimeVoiceChannel
+from roomkit.channels import RealtimeVoiceChannel
 from roomkit.voice.pipeline import AudioPipelineConfig, MockVADProvider
-from roomkit.voice.realtime.mock import MockRealtimeProvider, MockRealtimeTransport
-from roomkit.voice.tts.mock import MockTTSProvider
+from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
+from roomkit.voice.tts import MockTTSProvider
 from vc_harness import open_session, until, utterance
 
 from roomkit_ui.engine_audio import DSP_THREADS

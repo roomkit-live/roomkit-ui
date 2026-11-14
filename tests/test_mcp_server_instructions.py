@@ -14,10 +14,10 @@ from types import SimpleNamespace
 
 import pytest
 from roomkit import ChannelCategory, RoomKit, SMSChannel, TextContent
-from roomkit.models.delivery import InboundMessage
-from roomkit.providers.ai.mock import MockAIProvider
-from roomkit.providers.sms.mock import MockSMSProvider
-from roomkit.voice.realtime.mock import MockRealtimeProvider, MockRealtimeTransport
+from roomkit.models import InboundMessage
+from roomkit.providers.ai import MockAIProvider
+from roomkit.providers.sms import MockSMSProvider
+from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 
 from roomkit_ui.builtin_tools import BUILTIN_TOOLS
 from roomkit_ui.engine import Engine

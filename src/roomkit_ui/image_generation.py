@@ -12,7 +12,6 @@ request the provider cannot express is refused before anything is billed.
 
 from __future__ import annotations
 
-import importlib
 import json
 import logging
 from dataclasses import dataclass
@@ -38,25 +37,13 @@ class _Vendor:
     label: str
     key: str  # the settings key of its API key
     model: str  # its model until the user picks one
-    catalog: str  # the module of its offline MODELS: data, no vendor SDK
 
 
 _VENDORS = {
-    "openai": _Vendor(
-        "OpenAI", "openai_api_key", "gpt-image-2", "roomkit.providers.openai.image_models"
-    ),
-    "gemini": _Vendor(
-        "Google Gemini",
-        "api_key",
-        "gemini-nano-banana-2.1",
-        "roomkit.providers.gemini.image_models",
-    ),
-    "xai": _Vendor(
-        "xAI", "xai_api_key", "grok-imagine-image-2.0", "roomkit.providers.xai.image_models"
-    ),
-    "meta": _Vendor(
-        "Meta", "meta_api_key", "muse-image-1.0", "roomkit.providers.meta.image_models"
-    ),
+    "openai": _Vendor("OpenAI", "openai_api_key", "gpt-image-2"),
+    "gemini": _Vendor("Google Gemini", "api_key", "gemini-nano-banana-2.1"),
+    "xai": _Vendor("xAI", "xai_api_key", "grok-imagine-image-2.0"),
+    "meta": _Vendor("Meta", "meta_api_key", "muse-image-1.0"),
 }
 
 GENERATE_IMAGE_TOOL: dict = {
@@ -150,8 +137,7 @@ class ImageControl:
 def image_controls(provider: str, model_id: str) -> list[ImageControl]:
     """The settings *model_id* takes, from roomkit's offline catalog: none
     for a model it does not know."""
-    vendor = _VENDORS.get(provider)
-    if vendor is None:
+    if provider not in _VENDORS:
         return []
     if provider == "xai":
         xai = [
@@ -165,10 +151,7 @@ def image_controls(provider: str, model_id: str) -> list[ImageControl]:
             )
         return xai
     try:
-        from roomkit.providers.image.options import image_model_entry
-
-        models = importlib.import_module(vendor.catalog).MODELS
-        caps = getattr(image_model_entry(models, model_id), "image", None)
+        caps = getattr(_catalog_entry(provider, model_id), "image", None)
     except Exception:
         return []
     if caps is None:
@@ -222,14 +205,50 @@ def _size_label(size: str) -> str:
 def image_models(provider: str) -> list[tuple[str, str]]:
     """``(display name, model id)`` of *provider*'s current image models, from
     roomkit's offline catalog; empty when it cannot be read."""
-    vendor = _VENDORS.get(provider)
-    if vendor is None:
+    if provider not in _VENDORS:
         return []
     try:
-        models = importlib.import_module(vendor.catalog).MODELS
+        models = _catalog(provider)
     except Exception:
         return []
     return [(model.display_name or model.id, model.id) for model in models if not model.deprecated]
+
+
+def _catalog(provider: str) -> list[Any]:
+    """*provider*'s offline image catalog: its class's ``available_models()``,
+    data that needs no vendor SDK nor key.  Raises when the class cannot be
+    imported."""
+    if provider == "openai":
+        from roomkit.providers.openai import OpenAIImageProvider
+
+        return OpenAIImageProvider.available_models()
+    if provider == "gemini":
+        from roomkit.providers.gemini import GeminiImageProvider
+
+        return GeminiImageProvider.available_models()
+    if provider == "xai":
+        from roomkit.providers.xai import XAIImageProvider
+
+        return XAIImageProvider.available_models()
+    from roomkit.providers.meta import MetaImageProvider
+
+    return MetaImageProvider.available_models()
+
+
+def _catalog_entry(provider: str, model_id: str) -> Any:
+    """*model_id*'s catalog entry, by its id or a snapshot alias the catalog
+    lists for it (as roomkit resolves a provider's own model); None if unknown."""
+    from roomkit.providers.image import ImageModelInfo
+
+    return next(
+        (
+            entry
+            for entry in _catalog(provider)
+            if entry.id == model_id
+            or (isinstance(entry, ImageModelInfo) and model_id in entry.aliases)
+        ),
+        None,
+    )
 
 
 def default_image_model(provider: str) -> str:
@@ -282,24 +301,20 @@ def _build_provider(provider: str, api_key: str, model: str, config: dict[str, s
 
     key = SecretStr(api_key)
     if provider == "openai":
-        from roomkit.providers.openai.config import OpenAIImageConfig
-        from roomkit.providers.openai.image import OpenAIImageProvider
+        from roomkit.providers.openai import OpenAIImageConfig, OpenAIImageProvider
 
         return OpenAIImageProvider(OpenAIImageConfig(api_key=key, model=model))
     if provider == "gemini":
-        from roomkit.providers.gemini.config import GeminiImageConfig
-        from roomkit.providers.gemini.image import GeminiImageProvider
+        from roomkit.providers.gemini import GeminiImageConfig, GeminiImageProvider
 
         return GeminiImageProvider(GeminiImageConfig(api_key=key, model=model))
     if provider == "xai":
-        from roomkit.providers.xai.config import XAIImageConfig
-        from roomkit.providers.xai.image import XAIImageProvider
+        from roomkit.providers.xai import XAIImageConfig, XAIImageProvider
 
         return XAIImageProvider(
             XAIImageConfig.model_validate({"api_key": key, "model": model, **config})
         )
-    from roomkit.providers.meta.config import MetaImageConfig
-    from roomkit.providers.meta.image import MetaImageProvider
+    from roomkit.providers.meta import MetaImageConfig, MetaImageProvider
 
     # Meta answers WebP by default, which Qt may have no plugin to read.
     return MetaImageProvider(MetaImageConfig(api_key=key, model=model, output_format="jpeg"))
@@ -376,7 +391,7 @@ class ImageStudio:
             ToolFailedError: the provider failed; it may have billed.
         """
         from roomkit import ImageGenerationError, ToolFailedError, ToolRefusedError
-        from roomkit.providers.ai.base import ProviderError
+        from roomkit.providers.ai import ProviderError
 
         if not prompt.strip():
             raise ToolRefusedError("Say what to draw.")
@@ -455,7 +470,7 @@ def drawing_result(drawing: Drawing) -> list[Any]:
     dominant colours and the prompt it was drawn from), then a smaller copy to
     look at. roomkit gives a model that does not see the text alone, and keeps
     the latest images in view on the next turns (RMK-708)."""
-    from roomkit.providers.ai.base import AITextPart
+    from roomkit.providers.ai import AITextPart
 
     described = []
     for image_id, image in zip(drawing.ids, drawing.images, strict=True):
@@ -520,7 +535,7 @@ def _attachment(result: Any) -> ImageAttachment:
 def _model_copy(image: ImageAttachment) -> Any:
     """*image* for the model to look at, its long side at most _MODEL_EDGE."""
     from PySide6.QtCore import Qt
-    from roomkit.providers.ai.base import AIImagePart
+    from roomkit.providers.ai import AIImagePart
 
     picture = image.image()
     if max(picture.width(), picture.height()) > _MODEL_EDGE:
@@ -532,6 +547,6 @@ def _model_copy(image: ImageAttachment) -> Any:
 
 
 def _image_part(image: ImageAttachment) -> Any:
-    from roomkit.providers.ai.base import AIImagePart
+    from roomkit.providers.ai import AIImagePart
 
     return AIImagePart(url=image.data_url, mime_type=image.mime_type)

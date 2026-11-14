@@ -9,12 +9,10 @@ roomkit funnels every failed turn with the provider's message.
 from collections.abc import AsyncIterator
 
 from roomkit import AIChannel, RoomKit, VoiceChannel
-from roomkit.models.delivery import InboundMessage
-from roomkit.models.enums import ChannelCategory
-from roomkit.models.event import TextContent
-from roomkit.providers.ai.base import AIProvider, AIResponse
-from roomkit.voice.backends.mock import MockVoiceBackend
-from roomkit.voice.tts.mock import MockTTSProvider
+from roomkit.models import ChannelCategory, InboundMessage, TextContent
+from roomkit.providers.ai import AIProvider, AIResponse
+from roomkit.voice.backends import MockVoiceBackend
+from roomkit.voice.tts import MockTTSProvider
 
 from roomkit_ui.engine_vc_helpers import register_local_tool_hint
 

@@ -11,6 +11,7 @@ from roomkit_ui import audio_tags, components, engine_vc, features
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_vc_helpers import build_tts_filter, tts_context
 from roomkit_ui.features import Feature
+from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.settings import _DEFAULTS
 from roomkit_ui.tts import is_cached_tts, vui
 from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS, VoiceSetup
@@ -40,7 +41,7 @@ def test_the_default_voice_is_maeve_at_24_khz():
     tts, rate = vui.create({})
 
     assert rate == 24000
-    assert tts._config.voices == {"maeve": roomkit_vui.VuiVoice("maeve")}
+    assert built_config(tts).voices == {"maeve": roomkit_vui.VuiVoice("maeve")}
 
 
 def test_a_clip_is_cloned_with_its_transcript(tmp_path):
@@ -51,7 +52,7 @@ def test_a_clip_is_cloned_with_its_transcript(tmp_path):
         {"vc_vui_voice": vui.CLONE, "vc_tts_ref_audio": str(clip), "vc_tts_ref_text": "Hi."}
     )
 
-    assert tts._config.voices == {
+    assert built_config(tts).voices == {
         vui.CLONE: roomkit_vui.VuiVoice(ref_audio=str(clip), ref_text="Hi.")
     }
 

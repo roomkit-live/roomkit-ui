@@ -8,6 +8,7 @@ import shiboken6
 
 from roomkit_ui import engine_vc, model_catalog, model_download
 from roomkit_ui.engine import Engine
+from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.settings import _DEFAULTS
 from roomkit_ui.tts import is_cached_tts, kokoro
 from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS, VoiceSetup
@@ -67,7 +68,7 @@ def test_by_default_it_speaks_the_speech_recognition_language(models):
 
     tts, rate = kokoro.create({"stt_language": "fr"})
 
-    config = tts._config
+    config = built_config(tts)
     assert rate == 24000
     assert (config.model_type, config.lang, config.speaker_id) == ("kokoro", "fr", 30)
     assert config.voices == str(d / "voices.bin")
@@ -81,7 +82,7 @@ def test_a_chosen_voice_wins_and_brings_its_language(models):
         {"stt_language": "fr", "vc_kokoro_voice": "bm_george", "inference_device": "cuda"}
     )
 
-    config = tts._config
+    config = built_config(tts)
     assert (config.lang, config.speaker_id, config.provider) == ("", 26, "cuda")
     assert "lexicon-gb-en.txt" in config.lexicon
 
@@ -91,7 +92,7 @@ def test_a_voice_not_offered_falls_back_to_the_language_default(models):
 
     tts, _ = kokoro.create({"stt_language": "de", "vc_kokoro_voice": "jf_alpha"})
 
-    assert tts._config.speaker_id == 3  # af_heart: no Japanese, no German
+    assert built_config(tts).speaker_id == 3  # af_heart: no Japanese, no German
 
 
 # -- engine cache ------------------------------------------------------------------

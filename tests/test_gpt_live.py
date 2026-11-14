@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 from roomkit import RealtimeVoiceChannel, RoomKit
-from roomkit.providers.openai.live import HostedReasoning, OpenAILiveProvider
-from roomkit.voice.realtime.mock import MockRealtimeTransport
+from roomkit.providers.openai import HostedReasoning, OpenAILiveProvider
+from roomkit.voice.realtime import MockRealtimeTransport
 
 from roomkit_ui.builtin_tools import BUILTIN_TOOLS
 from roomkit_ui.realtime_providers import (

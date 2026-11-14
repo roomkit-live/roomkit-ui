@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from roomkit_ui.session_models import built_with
+
 
 def create(settings: dict) -> tuple[Any, int]:
     """Create a Piper/sherpa-onnx TTS provider from settings. Returns (provider, sample_rate)."""
-    from roomkit.voice.tts.sherpa_onnx import SherpaOnnxTTSProvider
+    from roomkit.voice.tts import SherpaOnnxTTSProvider
 
     from roomkit_ui.model_manager import build_tts_config
 
@@ -19,4 +21,4 @@ def create(settings: dict) -> tuple[Any, int]:
         )
     inference_device = settings.get("inference_device", "cpu")
     config = build_tts_config(tts_model_id, provider=inference_device)
-    return SherpaOnnxTTSProvider(config), config.sample_rate
+    return built_with(SherpaOnnxTTSProvider(config), config), config.sample_rate

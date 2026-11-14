@@ -7,7 +7,7 @@ import sys
 import pytest
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
-from roomkit.providers.ai.base import AIResponse, AIToolCall
+from roomkit.providers.ai import AIResponse, AIToolCall
 from test_engine_text import SETTINGS, TestProvider
 from test_engine_text import setup_text as setup_text
 from test_text_conversation import configure, until

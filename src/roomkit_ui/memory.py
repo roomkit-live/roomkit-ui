@@ -22,8 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-from roomkit.memory.base import MemoryResult
-from roomkit.memory.sliding_window import SlidingWindowMemory
+from roomkit.memory import MemoryResult, SlidingWindowMemory
 
 from roomkit_ui.voice_participants import release_voices
 
@@ -96,7 +95,7 @@ def build_store(settings: dict) -> Any | None:
     if not settings.get("conversation_memory", True):
         return None
     try:
-        from roomkit.store.sqlite import SQLiteStore
+        from roomkit.store import SQLiteStore
     except ImportError:
         logger.info("roomkit has no SQLiteStore — conversation memory disabled")
         return None
@@ -136,7 +135,7 @@ def memory_active(settings: dict) -> bool:
     if not settings.get("conversation_memory", True):
         return False
     try:
-        from roomkit.store.sqlite import SQLiteStore  # noqa: F401
+        from roomkit.store import SQLiteStore  # noqa: F401
     except ImportError:
         return False
     return True
@@ -150,7 +149,7 @@ async def delete_room(path: Path, room_id: str) -> None:
     their search index, bindings, participants, tasks.
     """
     try:
-        from roomkit.store.sqlite import SQLiteStore
+        from roomkit.store import SQLiteStore
     except ImportError:
         return
     _restrict_to_owner(path)
@@ -227,7 +226,7 @@ def within_window(memory: Any, context_window: int | None) -> Any:
     """
     if not context_window:
         return memory
-    from roomkit.memory.budget_aware import BudgetAwareMemory
+    from roomkit.memory import BudgetAwareMemory
 
     return BudgetAwareMemory(memory, max_context_tokens=context_window)
 
@@ -268,7 +267,23 @@ def _event_role(event: Any) -> str:
 
 
 def _event_text(event: Any) -> str:
-    return str(getattr(event.content, "body", "") or "")
+    """The words of *event*, an image it carried marked ``[image]``.
+
+    A typed message with images is stored as a composite (its text one part,
+    each image another): read for its body alone, it was left out of the
+    recap and of ``recall_conversations``.
+    """
+    return _content_text(event.content)
+
+
+def _content_text(content: Any) -> str:
+    parts = getattr(content, "parts", None)
+    if isinstance(parts, list):
+        return "\n".join(text for part in parts if (text := _content_text(part)))
+    mime_type = getattr(content, "mime_type", None)
+    if isinstance(mime_type, str):
+        return "[image]" if mime_type.startswith("image/") else ""
+    return str(getattr(content, "body", "") or "")
 
 
 def _recap_speaker(event: Any) -> str | None:
@@ -281,7 +296,7 @@ def _recap_speaker(event: Any) -> str | None:
     heard: kept, and said to be cut.
     """
     from roomkit import SUPERSEDED
-    from roomkit.models.enums import EventStatus, EventType
+    from roomkit.models import EventStatus, EventType
 
     if (
         getattr(event, "type", EventType.MESSAGE) != EventType.MESSAGE
@@ -327,7 +342,7 @@ async def memory_recap(
 def resume_context(lines: list[str]) -> str:
     if not lines:
         return ""
-    from roomkit.tools.fence import fence
+    from roomkit.tools import fence
 
     # Bound the prompt on long threads, retaining the most recent exchanges.
     recent: list[str] = []

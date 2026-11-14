@@ -6,10 +6,9 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from roomkit.voice.audio_frame import AudioFrame
-from roomkit.voice.base import TranscriptionResult
-from roomkit.voice.capture.mock import MockCaptureSource
-from roomkit.voice.stt.mock import MockSTTProvider
+from roomkit.voice import AudioFrame, TranscriptionResult
+from roomkit.voice.capture import MockCaptureSource
+from roomkit.voice.stt import MockSTTProvider
 
 from roomkit_ui import stt_engine, stt_sessions
 from roomkit_ui.dictation_stream import DictationStream
@@ -120,7 +119,7 @@ def local(capture, monkeypatch):
         providers.append(provider)
         return provider
 
-    monkeypatch.setattr("roomkit.voice.stt.sherpa_onnx.SherpaOnnxSTTProvider", build)
+    monkeypatch.setattr("roomkit.voice.stt.SherpaOnnxSTTProvider", build)
     monkeypatch.setattr(stt_sessions, "build_stt_config", lambda *a, **kw: SimpleNamespace())
     monkeypatch.setattr(stt_engine, "load_settings", lambda: settings)
     return settings, providers
@@ -151,7 +150,7 @@ async def test_streaming_decodes_before_stop_and_drains_the_tail(capture, local,
 
 async def test_deepgram_also_uses_a_finite_stream(capture, monkeypatch):
     provider = StreamingSTT()
-    monkeypatch.setattr("roomkit.voice.stt.deepgram.DeepgramSTTProvider", lambda _: provider)
+    monkeypatch.setattr("roomkit.voice.stt.DeepgramSTTProvider", lambda _: provider)
     monkeypatch.setattr(
         stt_engine,
         "load_settings",

@@ -79,6 +79,8 @@ _DEFAULTS = {
     "otlp_endpoint": "",  # OTLP gRPC endpoint (e.g. http://localhost:4317)
     "otlp_protocol": "grpc",  # "grpc" | "http"
     "otlp_service_name": "roomkit-ui",
+    # Error messages and addresses in spans (roomkit's record_sensitive_data).
+    "telemetry_sensitive_data": False,
     # Audio debug & recording
     "debug_taps_enabled": False,
     "debug_taps_stages": "all",  # "all" or comma-separated: "raw,post_denoiser,..."

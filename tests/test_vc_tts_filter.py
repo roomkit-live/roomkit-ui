@@ -9,7 +9,7 @@ TTS that is not: Piper, Qwen3, NeuTTS).
 """
 
 import pytest
-from roomkit.voice.tts.mock import MockTTSProvider
+from roomkit.voice.tts import MockTTSProvider
 from vc_harness import StreamingInputTTS, open_session, until
 
 from roomkit_ui.engine_vc_helpers import build_tts_filter

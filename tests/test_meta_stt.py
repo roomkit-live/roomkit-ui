@@ -10,13 +10,14 @@ from roomkit_ui.constants import STT_LANGUAGES
 from roomkit_ui.engine_vc import VoiceChannelMixin
 from roomkit_ui.features import STT_PROVIDER_FEATURES
 from roomkit_ui.secret_store import SecretStore
+from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.settings import _DEFAULTS, load_settings, save_settings
 from roomkit_ui.vc_stt import _META_LANGUAGES, CLOUD_STT_BUILDERS, build_meta_stt
 from roomkit_ui.widgets.settings.voice_setup import VC_STT_PROVIDERS, VoiceSetup
 
 
 def _config(**settings):
-    return build_meta_stt({"meta_api_key": "k", **settings}, lambda _status: None)._config
+    return built_config(build_meta_stt({"meta_api_key": "k", **settings}, lambda _status: None))
 
 
 def test_the_stt_needs_its_key():

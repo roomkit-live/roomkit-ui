@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from roomkit_ui.session_models import built_with
+
 # The models roomkit's PocketTTSConfig documents: one language per loaded
 # model, each but English also as a larger "_24l" variant that sounds better
 # and runs about three times slower (dutch needs pocket-tts 3.3+).
@@ -33,7 +35,8 @@ _DEFAULT_FRENCH_VOICE = "estelle"
 
 def create(settings: dict) -> tuple[Any, int]:
     """Create a Pocket TTS provider. Returns (provider, 24000)."""
-    from roomkit.voice.tts.pocket import SAMPLE_RATE, PocketTTSConfig, PocketTTSProvider
+    from roomkit.voice.tts import PocketTTSConfig, PocketTTSProvider
+    from roomkit.voice.tts.pocket import SAMPLE_RATE  # TODO(roomkit): not exported yet
 
     language = model_language(settings)
     config = PocketTTSConfig(
@@ -41,7 +44,7 @@ def create(settings: dict) -> tuple[Any, int]:
         voices={"default": voice_for(settings, language)},
         device=_device(settings),
     )
-    return PocketTTSProvider(config), SAMPLE_RATE
+    return built_with(PocketTTSProvider(config), config), SAMPLE_RATE
 
 
 def cache_fields(settings: dict) -> tuple:

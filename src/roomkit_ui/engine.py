@@ -385,7 +385,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
                         silent=index < len(images) - 1,
                     )
                 return
-            from roomkit.models.delivery import InboundMessage
+            from roomkit.models import InboundMessage
 
             from roomkit_ui.image_messages import message_content
 

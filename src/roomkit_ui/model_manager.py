@@ -100,13 +100,18 @@ def detect_providers() -> list[tuple[str, str]]:
 
 def build_stt_config(
     model_id: str,
-    language: str = "en",
+    language: str = "",
     *,
     translate: bool = False,
     provider: str = "cpu",
 ):
-    """Build a ``SherpaOnnxSTTConfig`` for the given downloaded model."""
-    from roomkit.voice.stt.sherpa_onnx import SherpaOnnxSTTConfig
+    """Build a ``SherpaOnnxSTTConfig`` for the given downloaded model.
+
+    *language* is the spoken language, ``""`` when it is detected: Whisper and
+    a single-language transducer take English then, a model that detects the
+    language itself (``takes_language``) is told ``"auto"``.
+    """
+    from roomkit.voice.stt import SherpaOnnxSTTConfig
 
     m = _MODELS_BY_ID.get(model_id)
     if m is None:
@@ -137,6 +142,7 @@ def build_stt_config(
         tokens=str(d / m.files[3]),
         language=language or "en",
         model_type=model_type,
+        stream_language=(language or "auto") if m.takes_language else "",
         provider=provider,
     )
     if m.tail_padding_s is None:
@@ -181,7 +187,7 @@ def build_vad_config(
     If *settings* is provided, VAD advanced fields (``vad_threshold``, etc.)
     are read from it; empty strings fall back to SherpaOnnxVADConfig defaults.
     """
-    from roomkit.voice.pipeline.vad.sherpa_onnx import SherpaOnnxVADConfig
+    from roomkit.voice.pipeline.vad import SherpaOnnxVADConfig
 
     m = _VAD_MODELS_BY_ID.get(model_id)
     if m is None:
@@ -248,7 +254,7 @@ async def download_speaker_model(
 
 def build_diarization_config(model_id: str, *, provider: str = "cpu", threshold: float = 0.4):
     """Build a ``SherpaOnnxDiarizationConfig`` for the given downloaded model."""
-    from roomkit.voice.pipeline.diarization.sherpa_onnx import SherpaOnnxDiarizationConfig
+    from roomkit.voice.pipeline.diarization import SherpaOnnxDiarizationConfig
 
     m = _SPEAKER_MODELS_BY_ID.get(model_id)
     if m is None:
@@ -273,7 +279,7 @@ def build_tts_config(
     provider: str = "cpu",
 ):
     """Build a ``SherpaOnnxTTSConfig`` for the given downloaded TTS model."""
-    from roomkit.voice.tts.sherpa_onnx import SherpaOnnxTTSConfig
+    from roomkit.voice.tts import SherpaOnnxTTSConfig
 
     m = _TTS_MODELS_BY_ID.get(model_id)
     if m is None:

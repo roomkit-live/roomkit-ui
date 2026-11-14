@@ -13,7 +13,6 @@ where empty means the model's default.
 
 from __future__ import annotations
 
-import importlib
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
@@ -44,9 +43,23 @@ from roomkit_ui.widgets.settings.model_combos import (
     select_model,
 )
 
-_ANTHROPIC_CATALOG = "roomkit.providers.anthropic.models"
-_OPENAI_CATALOG = "roomkit.providers.openai.models"
-_GEMINI_CATALOG = "roomkit.providers.gemini.models"
+
+def _catalog(provider: str) -> list[Any]:
+    """roomkit's offline chat catalog of a cloud *provider*: its class's
+    ``available_models()``, data that needs no vendor SDK nor key.  Raises when
+    the class cannot be imported."""
+    if provider == "anthropic":
+        from roomkit.providers.anthropic import AnthropicAIProvider
+
+        return AnthropicAIProvider.available_models()
+    if provider == "openai":
+        from roomkit.providers.openai import OpenAIAIProvider
+
+        return OpenAIAIProvider.available_models()
+    from roomkit.providers.gemini import GeminiAIProvider
+
+    return GeminiAIProvider.available_models()
+
 
 # A voice-channel turn always declares tools (the built-ins at least) and
 # roomkit's OpenAI provider speaks Chat Completions: it refuses every turn on
@@ -57,17 +70,17 @@ _OPENAI_REFUSED_TAGS = frozenset({"responses_only", "chat_tools_refused"})
 
 
 def _catalog_models(
-    module_name: str, *, refused_tags: frozenset[str] = frozenset()
+    provider: str, *, refused_tags: frozenset[str] = frozenset()
 ) -> list[tuple[str, str]]:
     """``(display name, model id)`` for the current models of a roomkit chat catalog.
 
-    The catalogs are pure data (``MODELS: list[ModelInfo]``), no vendor SDK.
+    The catalogs are pure data (``list[ModelInfo]``), no vendor SDK.
     Deprecated models are left out — a saved one is still kept, see
     ``select_model``.  A dated snapshot and its dateless alias share a name;
     the first listed stands for both.  Empty if the catalog cannot be read.
     """
     try:
-        models = importlib.import_module(module_name).MODELS
+        models = _catalog(provider)
     except Exception:
         return []
     seen: set[str] = set()
@@ -82,10 +95,10 @@ def _catalog_models(
     return options
 
 
-def _deprecated_label(module_name: str, model_id: str) -> str | None:
+def _deprecated_label(provider: str, model_id: str) -> str | None:
     """``"<name> (deprecated)"`` when the catalog flags *model_id*, else None."""
     try:
-        models = importlib.import_module(module_name).MODELS
+        models = _catalog(provider)
     except Exception:
         return None
     for model in models:
@@ -94,10 +107,10 @@ def _deprecated_label(module_name: str, model_id: str) -> str | None:
     return None
 
 
-def _catalog_tags(module_name: str, model_id: str) -> set[str]:
+def _catalog_tags(provider: str, model_id: str) -> set[str]:
     """The capability tags a roomkit catalog gives *model_id*; empty if unknown."""
     try:
-        models = importlib.import_module(module_name).MODELS
+        models = _catalog(provider)
     except Exception:
         return set()
     for model in models:
@@ -142,14 +155,14 @@ _CLAUDE_CAVEATS = (
 
 def claude_reasoning_note(model_id: str) -> str:
     """The Claude hint, with what this model does differently (roomkit's catalog)."""
-    tags = _catalog_tags(_ANTHROPIC_CATALOG, model_id)
+    tags = _catalog_tags("anthropic", model_id)
     caveats = [caveat for tag, caveat in _CLAUDE_CAVEATS if tag in tags]
     return " ".join([_CLAUDE_REASONING_HINT, *caveats])
 
 
 def gemini_reasoning_note(model_id: str) -> str:
     """The Gemini hint, with what this model does differently (roomkit's catalog)."""
-    tags = _catalog_tags(_GEMINI_CATALOG, model_id)
+    tags = _catalog_tags("gemini", model_id)
     if not tags:
         return _GEMINI_REASONING_HINT
     if "thinking_level" not in tags:
@@ -163,11 +176,9 @@ def gemini_reasoning_note(model_id: str) -> str:
     return f"{_GEMINI_REASONING_HINT} {caveat}"
 
 
-VC_ANTHROPIC_MODELS = _catalog_models(_ANTHROPIC_CATALOG) or [
-    ("Claude Sonnet 5.5", "claude-sonnet-5-5")
-]
-VC_OPENAI_MODELS = _catalog_models(_OPENAI_CATALOG, refused_tags=_OPENAI_REFUSED_TAGS)
-VC_GEMINI_MODELS = _catalog_models(_GEMINI_CATALOG)
+VC_ANTHROPIC_MODELS = _catalog_models("anthropic") or [("Claude Sonnet 5.5", "claude-sonnet-5-5")]
+VC_OPENAI_MODELS = _catalog_models("openai", refused_tags=_OPENAI_REFUSED_TAGS)
+VC_GEMINI_MODELS = _catalog_models("gemini")
 
 
 # A cloud provider's model before the user picks one: its factory's default
@@ -183,7 +194,7 @@ def cloud_model_combo(provider: str, model_id: str) -> QComboBox:
     if provider == "anthropic":
         for label, catalog_id in VC_ANTHROPIC_MODELS:
             combo.addItem(label, catalog_id)
-        select_model(combo, model_id, _deprecated_label(_ANTHROPIC_CATALOG, model_id))
+        select_model(combo, model_id, _deprecated_label("anthropic", model_id))
         return combo
     combo.setEditable(True)
     lineup = VC_OPENAI_MODELS if provider == "openai" else VC_GEMINI_MODELS
@@ -442,7 +453,7 @@ class LLMFields:
             model = cloud_model(self.fields["anthropic_model"])  # type: ignore[arg-type]
             self._reasoning_note.setText(claude_reasoning_note(model))
             # Disabled, not reset: the pick returns with a model that takes it.
-            takes_effort = "effort_refused" not in _catalog_tags(_ANTHROPIC_CATALOG, model)
+            takes_effort = "effort_refused" not in _catalog_tags("anthropic", model)
             effort.setEnabled(takes_effort and self.provider.isEnabled())
         elif current == "gemini":
             model = cloud_model(self.fields["gemini_model"])  # type: ignore[arg-type]

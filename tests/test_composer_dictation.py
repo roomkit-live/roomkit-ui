@@ -9,8 +9,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage, QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
-from roomkit.voice.capture.mock import MockCaptureSource
-from roomkit.voice.stt.mock import MockSTTProvider
+from roomkit.voice.capture import MockCaptureSource
+from roomkit.voice.stt import MockSTTProvider
 
 from roomkit_ui import stt_engine, stt_sessions
 from roomkit_ui.engine_audio import local_audio_backend

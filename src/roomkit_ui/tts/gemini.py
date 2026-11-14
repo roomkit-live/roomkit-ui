@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from roomkit_ui.missing_key import MissingKeyError
+from roomkit_ui.session_models import built_with
 
 # Built for voice agents: about 0.7 s to the first audio, against 1.1-1.6 s
 # for 3.8 Flash, which has more acting range (roomkit, measured 2026-09-27).
@@ -19,7 +20,8 @@ def create(settings: dict) -> tuple[Any, int]:
     set: the model takes it from the text, so a reply in French is spoken in
     French whatever the STT language.
     """
-    from roomkit.voice.tts.gemini import OUTPUT_SAMPLE_RATE, GeminiTTSConfig, GeminiTTSProvider
+    from roomkit.voice.tts import GeminiTTSConfig, GeminiTTSProvider
+    from roomkit.voice.tts.gemini import OUTPUT_SAMPLE_RATE  # TODO(roomkit): not exported yet
 
     api_key = str(settings.get("api_key", "") or "").strip()
     if not api_key:
@@ -32,4 +34,4 @@ def create(settings: dict) -> tuple[Any, int]:
         voice=str(settings.get("gemini_tts_voice", "") or "").strip() or DEFAULT_VOICE,
         style_prompt=str(settings.get("gemini_tts_style", "") or "").strip() or None,
     )
-    return GeminiTTSProvider(config), OUTPUT_SAMPLE_RATE
+    return built_with(GeminiTTSProvider(config), config), OUTPUT_SAMPLE_RATE

@@ -257,11 +257,10 @@ async def _turn(engine: Any, answer: bool) -> list[str]:
     """One turn whose model activates the served skill, then calls the CLI
     tool gh; the user answers *answer*.  Returns the CLI calls that ran."""
     from roomkit import ChannelCategory, RoomKit, SMSChannel, TextContent
-    from roomkit.channels.ai import AIChannel
-    from roomkit.models.delivery import InboundMessage
-    from roomkit.providers.ai.base import AIResponse, AIToolCall
-    from roomkit.providers.ai.mock import MockAIProvider
-    from roomkit.providers.sms.mock import MockSMSProvider
+    from roomkit.channels import AIChannel
+    from roomkit.models import InboundMessage
+    from roomkit.providers.ai import AIResponse, AIToolCall, MockAIProvider
+    from roomkit.providers.sms import MockSMSProvider
 
     toolset = ToolSet(builtin=[], cli=[_GH], mcp=[])
     registry = await engine._load_all_skills({**_DEFAULTS, "skill_sources": "[]"}, toolset)

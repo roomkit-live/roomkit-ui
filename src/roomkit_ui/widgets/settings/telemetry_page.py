@@ -2,7 +2,12 @@
 
 from PySide6.QtWidgets import QComboBox, QLineEdit, QVBoxLayout, QWidget
 
-from roomkit_ui.widgets.settings.controls import SettingsForm, SettingsSection, label
+from roomkit_ui.widgets.settings.controls import (
+    SettingsForm,
+    SettingsSection,
+    SettingsToggle,
+    label,
+)
 from roomkit_ui.widgets.settings.feature_hints import (
     offer_install,
     populate_provider_combo,
@@ -42,6 +47,18 @@ class _TelemetryPage(QWidget):
         form.addWidget(self.install_offer)
         destination.content.addLayout(form)
         layout.addWidget(destination)
+        self.content = SettingsSection("Trace content", "Changes apply to the next session.")
+        self.sensitive_data = SettingsToggle(
+            "Include error messages", bool(settings.get("telemetry_sensitive_data", False))
+        )
+        self.content.add_row(
+            "Include error messages",
+            "Record each error's message and the addresses messages came from and went to. "
+            "An error can quote what was said or typed: leave this off when traces leave "
+            "this computer. Off, a trace names the error's type only.",
+            self.sensitive_data,
+        )
+        layout.addWidget(self.content)
         self.export = SettingsSection(
             "Collector connection",
             "Exports session traces to the collector you configure. "
@@ -74,6 +91,7 @@ class _TelemetryPage(QWidget):
     def _update_provider(self) -> None:
         provider = TELEMETRY_PROVIDERS[self.provider.currentIndex()][1]
         self.export.setVisible(provider == "otlp")
+        self.content.setVisible(provider != "none")
         self.hint.setText(
             {
                 "none": "No diagnostic traces are collected. "
@@ -104,4 +122,5 @@ class _TelemetryPage(QWidget):
             "otlp_endpoint": self.otlp_endpoint.text().strip(),
             "otlp_protocol": self.otlp_protocol.currentData(),
             "otlp_service_name": self.otlp_service_name.text().strip() or "roomkit-ui",
+            "telemetry_sensitive_data": self.sensitive_data.isChecked(),
         }

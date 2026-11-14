@@ -530,6 +530,14 @@ PAGE_SPECS = (
                 fallback="telemetry.provider",
                 unavailable="Choose OpenTelemetry to configure the collector connection.",
             ),
+            SearchTarget(
+                "Include error messages",
+                "telemetry traces errors sensitive personal data addresses",
+                "telemetry.sensitive_data",
+                tabs=(("tabs", 2),),
+                fallback="telemetry.provider",
+                unavailable="Choose where traces go to set what they record.",
+            ),
         ),
     ),
     PageSpec(

@@ -238,7 +238,7 @@ def test_without_a_call_a_session_is_a_conversation_here(
     engine = Engine()
     devices.recording = []
     assert not engine._find_call(ON)
-    from roomkit.voice.backends.local import LocalAudioBackend
+    from roomkit.voice.backends import LocalAudioBackend
 
     backend = engine._build_vc_backend(ON, aec=None, output_sample_rate=24000)
     assert devices.backend_kwargs is None

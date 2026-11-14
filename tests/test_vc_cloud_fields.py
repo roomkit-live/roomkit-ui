@@ -56,10 +56,10 @@ def test_an_empty_elevenlabs_model_still_means_the_first_item(page_over):
 
 
 def test_the_claude_lineup_is_the_catalogs_current_models():
-    from roomkit.providers.anthropic.models import MODELS
+    from roomkit.providers.anthropic import AnthropicAIProvider
 
     ids = [model_id for _label, model_id in VC_ANTHROPIC_MODELS]
-    deprecated = {m.id for m in MODELS if m.deprecated}
+    deprecated = {m.id for m in AnthropicAIProvider.available_models() if m.deprecated}
     assert "claude-sonnet-5-5" in ids
     assert not deprecated & set(ids)
     # The dated Haiku 4.5 and its alias share a name: one entry, the first listed.

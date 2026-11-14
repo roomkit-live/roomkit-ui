@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from roomkit.providers.ai.base import AIProvider, AIResponse
+from roomkit.providers.ai import AIProvider, AIResponse
 
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_state import EngineState
@@ -140,7 +140,7 @@ async def test_typed_turns_run_on_the_text_chats_own_model(setup_text, monkeypat
 
 
 async def test_cancel_retains_partial_and_never_emits_late_text(setup_text):
-    from roomkit.models.event import TextContent
+    from roomkit.models import TextContent
 
     provider = TestProvider(pause=True)
     engine = setup_text(provider)
@@ -217,7 +217,7 @@ async def test_stop_during_setup_and_refuse_duplicate_send(setup_text, monkeypat
 
 
 async def test_tool_segments_are_finalized_once_without_technical_events(setup_text, monkeypatch):
-    from roomkit.providers.ai.base import AIToolCall
+    from roomkit.providers.ai import AIToolCall
 
     from roomkit_ui.builtin_tools import BUILTIN_TOOLS
 

@@ -8,8 +8,7 @@ speaker change.
 
 from types import SimpleNamespace
 
-from roomkit.voice.base import VoiceSession
-from roomkit.voice.events import SpeakerChangeEvent
+from roomkit.voice import SpeakerChangeEvent, VoiceSession
 
 from roomkit_ui.hooks import register_vc_hooks
 

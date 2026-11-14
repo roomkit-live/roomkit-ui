@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from roomkit.models.event import CompositeContent, EventContent, MediaContent, TextContent
-from roomkit.providers.ai.base import AIImagePart, AIMessage, AITextPart
+from roomkit.models import CompositeContent, EventContent, MediaContent, TextContent
+from roomkit.providers.ai import AIImagePart, AIMessage, AITextPart
 
 from roomkit_ui.images import MAX_IMAGES, ImageAttachment, restore_images
 from roomkit_ui.memory import _SessionWindow

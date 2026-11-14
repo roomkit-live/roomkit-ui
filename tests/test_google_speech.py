@@ -5,6 +5,7 @@ import shiboken6
 
 from roomkit_ui.engine_vc import VoiceChannelMixin
 from roomkit_ui.features import STT_PROVIDER_FEATURES, TTS_PROVIDER_FEATURES
+from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.settings import _DEFAULTS
 from roomkit_ui.tts import create_tts_provider, is_cached_tts
 from roomkit_ui.vc_stt import CLOUD_STT_BUILDERS, build_gemini_stt, stt_needs_turn_vad
@@ -26,19 +27,19 @@ def test_the_stt_needs_the_gemini_key():
 
 
 def test_the_stt_runs_the_live_recogniser_unless_another_is_named():
-    assert _stt()._config.model == "gemini-3.5-transcribe-live"
-    assert _stt(gemini_stt_model="gemini-4-transcribe-live")._config.model == (
+    assert built_config(_stt()).model == "gemini-3.5-transcribe-live"
+    assert built_config(_stt(gemini_stt_model="gemini-4-transcribe-live")).model == (
         "gemini-4-transcribe-live"
     )
 
 
 def test_the_stt_detects_the_language_unless_the_app_sets_one():
-    assert _stt()._config.language_codes == []
-    assert _stt(stt_language="fr")._config.language_codes == ["fr"]
+    assert built_config(_stt()).language_codes == []
+    assert built_config(_stt(stt_language="fr")).language_codes == ["fr"]
 
 
 def test_the_vocabulary_reaches_the_recogniser_without_blanks():
-    config = _stt(gemini_stt_vocabulary="RoomKit, , Tremblay ")._config
+    config = built_config(_stt(gemini_stt_vocabulary="RoomKit, , Tremblay "))
 
     assert config.custom_vocabulary == ["RoomKit", "Tremblay"]
 
@@ -63,10 +64,10 @@ def test_the_tts_defaults_to_the_voice_agent_model():
     tts, rate = create_tts_provider("gemini", KEY)
 
     assert rate == 24000
-    assert tts._config.model == "gemini-3.8-flash-lite-tts"
-    assert tts._config.voice == "Kore"
-    assert tts._config.style_prompt is None
-    assert tts._config.language is None  # taken from the text
+    assert built_config(tts).model == "gemini-3.8-flash-lite-tts"
+    assert built_config(tts).voice == "Kore"
+    assert built_config(tts).style_prompt is None
+    assert built_config(tts).language is None  # taken from the text
     assert not is_cached_tts("gemini")
 
 
@@ -81,9 +82,9 @@ def test_the_saved_model_voice_and_style_reach_the_tts():
         },
     )
 
-    assert tts._config.model == "gemini-3.8-flash-tts"
-    assert tts._config.voice == "Puck"
-    assert tts._config.style_prompt == "warm and calm"
+    assert built_config(tts).model == "gemini-3.8-flash-tts"
+    assert built_config(tts).voice == "Puck"
+    assert built_config(tts).style_prompt == "warm and calm"
 
 
 def test_both_need_the_gemini_component():

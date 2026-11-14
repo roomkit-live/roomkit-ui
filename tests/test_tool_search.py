@@ -2,7 +2,7 @@
 
 import pytest
 import shiboken6
-from roomkit.providers.ai.base import AITool
+from roomkit.providers.ai import AITool
 from vc_harness import StreamingInputTTS, open_session, until
 
 from roomkit_ui.settings import _DEFAULTS
@@ -79,10 +79,10 @@ def test_the_window_share_is_at_most_all_of_it():
 
 def test_both_channels_take_their_options():
     from roomkit import RealtimeVoiceChannel
-    from roomkit.channels.ai import AIChannel
-    from roomkit.providers.ai.mock import MockAIProvider
-    from roomkit.voice.backends.mock import MockVoiceBackend
-    from roomkit.voice.realtime.mock import MockRealtimeProvider
+    from roomkit.channels import AIChannel
+    from roomkit.providers.ai import MockAIProvider
+    from roomkit.voice.backends import MockVoiceBackend
+    from roomkit.voice.realtime import MockRealtimeProvider
 
     settings = {"tool_search_mode": "on", "tool_search_threshold": 8}
     RealtimeVoiceChannel(
@@ -186,7 +186,7 @@ def test_only_the_thresholds_a_mode_uses_are_editable(qapp, mode, count, budget)
 
 @pytest.mark.parametrize(("mode", "searches"), [("on", True), ("off", False)])
 async def test_a_realtime_session_runs_the_chosen_mode(qapp, mode, searches):
-    from roomkit.voice.realtime.mock import MockRealtimeProvider, MockRealtimeTransport
+    from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 
     from roomkit_ui.builtin_tools import BUILTIN_TOOLS
     from roomkit_ui.engine import Engine
@@ -222,7 +222,7 @@ async def test_a_realtime_session_runs_the_chosen_mode(qapp, mode, searches):
 
 
 async def test_a_voice_channel_session_runs_the_chosen_thresholds(qapp, monkeypatch):
-    from roomkit.providers.ai.mock import MockAIProvider
+    from roomkit.providers.ai import MockAIProvider
 
     from roomkit_ui.engine import Engine
     from roomkit_ui.toolset import ToolSet
@@ -249,7 +249,7 @@ async def test_a_voice_channel_session_runs_the_chosen_thresholds(qapp, monkeypa
     ("llm", "searches"), [("anthropic", None), ("local", False), ("llamacpp", False)]
 )
 async def test_a_voice_channel_on_a_local_model_does_not_search(qapp, monkeypatch, llm, searches):
-    from roomkit.providers.ai.mock import MockAIProvider
+    from roomkit.providers.ai import MockAIProvider
 
     from roomkit_ui.engine import Engine
     from roomkit_ui.toolset import ToolSet

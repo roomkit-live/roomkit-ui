@@ -137,12 +137,14 @@ def speak_policy_brief(settings: dict) -> str:
     import json
     import textwrap
 
-    from roomkit.classifiers.base import ChoiceQuestion, ScoreQuestion
-    from roomkit.models.enums import ChannelType
-    from roomkit.models.event import EventSource, RoomEvent, TextContent
-    from roomkit.speaking.base import SpeakTurn
-    from roomkit.speaking.classifier import RESUME, THOUGHT_QUESTIONS, compose
-    from roomkit.speaking.listening import ASKED_ME, LIFT
+    from roomkit.classifiers import ChoiceQuestion, ScoreQuestion
+    from roomkit.models import ChannelType, EventSource, RoomEvent, TextContent
+    from roomkit.speaking import SpeakTurn, compose
+    from roomkit.speaking.classifier import (  # TODO(roomkit): not exported yet
+        RESUME,
+        THOUGHT_QUESTIONS,
+    )
+    from roomkit.speaking.listening import ASKED_ME, LIFT  # TODO(roomkit): not exported yet
 
     policy = _speak_policy(None, settings)
     name = agent_name(settings)

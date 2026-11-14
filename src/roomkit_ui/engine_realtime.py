@@ -195,7 +195,7 @@ class RealtimeMixin:
 
         Fresh each attempt — the previous attempt's kit.close() closed them.
         """
-        from roomkit.voice.backends.local import LocalAudioBackend
+        from roomkit.voice.backends import LocalAudioBackend
 
         provider, voice, model = build_realtime_provider(provider_name, settings)
         sample_rate = realtime_sample_rate(provider_name)
@@ -507,7 +507,7 @@ def _build_realtime_pipeline(
     ``REALTIME_DIARIZATION_NOTICE``.  No user denoiser in realtime — see
     ``_build_realtime_media``.
     """
-    from roomkit.voice.pipeline.config import AudioPipelineConfig
+    from roomkit.voice.pipeline import AudioPipelineConfig
 
     if aec is not None or denoiser is not None or debug_taps is not None or recorder is not None:
         return AudioPipelineConfig(
@@ -525,7 +525,7 @@ def _injects_images(provider: Any) -> bool:
     """Whether a realtime provider takes an image into its session: roomkit's
     ``inject_image`` refuses one unless the provider overrides it (Gemini Live,
     OpenAI Realtime)."""
-    from roomkit.voice.realtime.provider import RealtimeVoiceProvider
+    from roomkit.voice.realtime import RealtimeVoiceProvider
 
     injects = getattr(type(provider), "inject_image", None)
     return injects is not None and injects is not RealtimeVoiceProvider.inject_image

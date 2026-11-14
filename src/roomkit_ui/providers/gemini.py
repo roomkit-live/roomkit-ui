@@ -9,8 +9,7 @@ from roomkit_ui.missing_key import MissingKeyError
 
 def create(settings: dict) -> Any:
     """Create a Gemini AI provider from settings."""
-    from roomkit.providers.gemini.ai import GeminiAIProvider
-    from roomkit.providers.gemini.config import GeminiConfig
+    from roomkit.providers.gemini import GeminiAIProvider, GeminiConfig
 
     api_key = settings.get("api_key", "")
     if not api_key:

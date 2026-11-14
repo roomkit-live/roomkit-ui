@@ -32,7 +32,7 @@ def register_local_tool_hint(kit: Any, emit_error) -> None:
     turn failure to the ON_ERROR hooks with the provider's message in
     ``metadata["error"]``.  Said once per session: every turn fails alike.
     """
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     shown = False
 
@@ -61,7 +61,7 @@ def build_interruption(settings: dict, *, stt_streams: bool) -> Any:
     *stt_streams* says whether the STT hears words while the user speaks
     (``supports_streaming``), which the semantic mode depends on.
     """
-    from roomkit.voice.interruption import InterruptionConfig, InterruptionStrategy
+    from roomkit.voice import InterruptionConfig, InterruptionStrategy
 
     mode = settings.get("vc_interruption_mode", "off")
     if mode == "semantic":
@@ -86,7 +86,7 @@ def _semantic_interruption(stt_streams: bool) -> Any:
     cut in once it lasts — as CONFIRMED does — or nothing could stop the
     assistant at all.
     """
-    from roomkit.voice.interruption import InterruptionConfig, InterruptionStrategy
+    from roomkit.voice import InterruptionConfig, InterruptionStrategy
     from roomkit.voice.pipeline.backchannel import PhraseBackchannelDetector
 
     return InterruptionConfig(
@@ -176,12 +176,7 @@ def build_tts_filter(settings: dict) -> Any:
     BEFORE_TTS shows it (hooks.py), so the chat reads what is spoken; the
     stored conversation keeps the text as the model wrote it.
     """
-    from roomkit.voice.tts.filters import (
-        StripBrackets,
-        StripEmoji,
-        StripTechnicalText,
-        TTSFilterChain,
-    )
+    from roomkit.voice.tts import StripBrackets, StripEmoji, StripTechnicalText, TTSFilterChain
 
     from roomkit_ui.audio_tags import closed_tags, performed_tags
 
@@ -220,7 +215,7 @@ def smart_turn_config(settings: dict, inference_device: str) -> Any:
         logger.warning("Smart Turn model not downloaded — skipping")
         return None
 
-    from roomkit.voice.pipeline.turn.smart_turn import SmartTurnConfig
+    from roomkit.voice.pipeline.turn import SmartTurnConfig
 
     threshold: dict[str, Any] = {"threshold": 0.5}
     try_set_float(threshold, "threshold", settings.get("vc_turn_threshold", ""))
@@ -244,7 +239,7 @@ def build_turn_detector(config: Any) -> Any:
 
 @functools.cache
 def _kept_smart_turn_class() -> type:
-    from roomkit.voice.pipeline.turn.smart_turn import SmartTurnDetector
+    from roomkit.voice.pipeline.turn import SmartTurnDetector
 
     class KeptSmartTurnDetector(SmartTurnDetector):
         def close(self) -> None:

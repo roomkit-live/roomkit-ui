@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from roomkit_ui.session_models import built_with
+
 SAMPLE_RATE = 24000
 
 # The 54 voices of sherpa-onnx's kokoro-multi-lang-v1_0, in voices.bin order:
@@ -58,7 +60,7 @@ VOICES: tuple[tuple[str, str], ...] = tuple(
 
 def create(settings: dict) -> tuple[Any, int]:
     """Create a Kokoro provider. Returns (provider, 24000)."""
-    from roomkit.voice.tts.sherpa_onnx import SherpaOnnxTTSConfig, SherpaOnnxTTSProvider
+    from roomkit.voice.tts import SherpaOnnxTTSConfig, SherpaOnnxTTSProvider
 
     from roomkit_ui.model_catalog import is_kokoro_downloaded, kokoro_model_path
 
@@ -82,7 +84,7 @@ def create(settings: dict) -> tuple[Any, int]:
         sample_rate=SAMPLE_RATE,
         provider=settings.get("inference_device", "cpu"),
     )
-    return SherpaOnnxTTSProvider(config), SAMPLE_RATE
+    return built_with(SherpaOnnxTTSProvider(config), config), SAMPLE_RATE
 
 
 def cache_fields(settings: dict) -> tuple:

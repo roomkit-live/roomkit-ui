@@ -13,7 +13,7 @@ import types
 
 import numpy as np
 import pytest
-from roomkit.voice.pipeline.vad.base import VADEvent, VADEventType
+from roomkit.voice.pipeline.vad import VADEvent, VADEventType
 
 from roomkit_ui.wakeword.capture import SegmentCapture
 from roomkit_ui.wakeword.detector import Detection

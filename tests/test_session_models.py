@@ -1,22 +1,38 @@
 """The details inventory follows resolved backends, including SDK defaults."""
 
 import importlib
+import inspect
 import json
+import wave
 from types import SimpleNamespace
 
 import pytest
-from roomkit.providers.ai.mock import MockAIProvider
+import roomkit.voice.tts as roomkit_tts
+from roomkit import OpenAIClassifier
+from roomkit.providers.ai import MockAIProvider
 
 from roomkit_ui.realtime_providers import build_provider_config, build_realtime_provider
-from roomkit_ui.session_models import realtime_models, voice_channel_models
+from roomkit_ui.session_models import (
+    _config,
+    built_with,
+    realtime_models,
+    voice_channel_models,
+)
 from roomkit_ui.vc_agent import VCAgent, build_vc_agent
 from roomkit_ui.vc_stt import CLOUD_STT_BUILDERS
+
+
+class _Backend:
+    """A backend standing in for one whose library is not installed."""
+
+    def __init__(self, config=None, **_):
+        self.default_voice = getattr(config, "voice", None)
 
 
 def _vc(settings, *, stt=None, llm=None, tts=None, agent=None):
     return voice_channel_models(
         settings,
-        stt=stt or SimpleNamespace(_config=SimpleNamespace(language="fr")),
+        stt=stt or built_with(_Backend(), SimpleNamespace(language="fr")),
         stt_provider=settings.get("vc_stt_provider", "local"),
         llm=llm or SimpleNamespace(model_name="conversation-model"),
         tts=tts or SimpleNamespace(default_voice="0"),
@@ -40,7 +56,7 @@ def test_cloud_stt_reports_the_factory_config_with_its_defaults(name):
     provider = CLOUD_STT_BUILDERS[name](settings, lambda _: None)
     part = _vc(settings, stt=provider)[0]
     assert part["provider"] == name
-    config = provider._config
+    config = _config(provider)
     expected = next(
         getattr(config, field)
         for field in ("model", "model_name", "deployment")
@@ -53,44 +69,44 @@ def test_cloud_stt_reports_the_factory_config_with_its_defaults(name):
 
 
 @pytest.mark.parametrize(
-    ("name", "module", "config_type", "provider_type", "expected"),
+    ("name", "expected"),
     [
-        ("gradium", "gradium", "GradiumTTSConfig", "GradiumTTSProvider", "default"),
-        ("elevenlabs", "elevenlabs", "ElevenLabsConfig", "ElevenLabsTTSProvider", "custom-model"),
-        ("gemini", "gemini", "GeminiTTSConfig", "GeminiTTSProvider", "gemini-3.8-flash-tts"),
-        (
-            "azure",
-            "azure_speech",
-            "AzureSpeechTTSConfig",
-            "AzureSpeechTTSProvider",
-            "MAI-Voice-2.1-Flash",
-        ),
-        ("pocket", "pocket", "PocketTTSConfig", "PocketTTSProvider", "english"),
-        ("qwen3", "qwen3", "Qwen3TTSConfig", "Qwen3TTSProvider", "Qwen/Qwen3-TTS-12Hz-1.7B-Base"),
-        (
-            "neutts",
-            "neutts",
-            "NeuTTSConfig",
-            "NeuTTSProvider",
-            "neuphonic/neutts-nano-french-q8-gguf",
-        ),
+        ("gradium", "default"),
+        ("elevenlabs", "custom-model"),
+        ("gemini", "gemini-3.8-flash-lite-tts"),  # the app's default
+        ("azure", "MAI-Voice-2.1-Flash"),
+        ("pocket", "english"),
+        ("qwen3", "Qwen/Qwen3-TTS-12Hz-1.7B-Base"),
+        ("neutts", "neuphonic/neutts-nano-french-q8-gguf"),
     ],
 )
-def test_tts_models_and_voices_from_resolved_sdk_configs(
-    name, module, config_type, provider_type, expected
-):
-    sdk = importlib.import_module(f"roomkit.voice.tts.{module}")
-    kwargs = (
-        {"api_key": "secret-test"} if name in {"gradium", "elevenlabs", "gemini", "azure"} else {}
-    )
-    if name == "elevenlabs":
-        kwargs.update(model_id="custom-model", voice_id="custom-voice")
-    if name == "azure":
-        kwargs.update(region="eastus", voice="en-US-Harper:MAI-Voice-2.1-Flash")
-    # Reading metadata must not load local weights or create vendor clients.
-    provider = object.__new__(getattr(sdk, provider_type))
-    provider._config = getattr(sdk, config_type)(**kwargs)
-    part = _vc({"vc_tts_provider": name, "vc_tts_model": "unused-local-model"}, tts=provider)[2]
+def test_tts_models_and_voices_from_resolved_sdk_configs(name, expected, tmp_path, monkeypatch):
+    """The details read the config the app's factory built, roomkit's defaults filled in."""
+    clip = tmp_path / "voice.wav"
+    with wave.open(str(clip), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(16000)
+        out.writeframes(bytes(3200))
+    settings = {
+        "vc_tts_provider": name,
+        "vc_tts_model": "unused-local-model",
+        "api_key": "secret-test",
+        "gradium_api_key": "secret-test",
+        "elevenlabs_api_key": "secret-test",
+        "elevenlabs_model": "custom-model",
+        "elevenlabs_voice_id": "custom-voice",
+        "azure_speech_api_key": "secret-test",
+        "azure_speech_region": "eastus",
+        "azure_tts_voice": "en-US-Harper:MAI-Voice-2.1-Flash",
+        "vc_tts_ref_audio": str(clip),
+        "vc_tts_ref_text": "hello",
+    }
+    # Qwen3-TTS and NeuTTS load their library as they are built; a test has neither.
+    monkeypatch.setattr(roomkit_tts, "Qwen3TTSProvider", _Backend)
+    monkeypatch.setattr(roomkit_tts, "NeuTTSProvider", _Backend)
+    provider, _rate = importlib.import_module(f"roomkit_ui.tts.{name}").create(settings)
+    part = _vc(settings, tts=provider)[2]
     assert part["model"] == expected
     assert "Voice · " in part["description"]
     assert "secret-test" not in json.dumps(part)
@@ -104,11 +120,11 @@ def test_local_models_use_catalogue_ids_and_a_cloned_voice_hides_its_path():
     assert models[0]["model"] == "whisper-small"
     assert models[2]["model"] == "piper-fr-siwis"
     assert models[3]["model"] == "Always answer"
-    tts = SimpleNamespace(
-        default_voice="default",
-        _config=SimpleNamespace(
-            language="french", voices={"default": "/private/voice-clips/voice.wav"}
-        ),
+    tts = _Backend()
+    tts.default_voice = "default"
+    built_with(
+        tts,
+        SimpleNamespace(language="french", voices={"default": "/private/voice-clips/voice.wav"}),
     )
     part = _vc({"vc_tts_provider": "pocket"}, tts=tts)[2]
     assert part["model"] == "french"
@@ -132,14 +148,13 @@ async def test_active_decision_model_and_thinker_are_reported(policy):
         assert parts[3]["role"] == "Speaking decision"
         assert parts[3]["model"] != "Model not reported"
         if policy == "openai":
-            from roomkit.classifiers.openai import DEFAULT_MODEL
-
-            assert parts[3]["model"] == DEFAULT_MODEL
+            default = inspect.signature(OpenAIClassifier).parameters["model"].default
+            assert parts[3]["model"] == default
         elif policy == "llm":
             assert parts[3]["model"] == provider.model_name
             assert parts[3]["provider"] == "gemini"
         else:
-            assert parts[3]["model"] == agent._closables[0]._client._config.default_model
+            assert (parts[3]["provider"], parts[3]["model"]) == ("typesafe", "Jev")
         assert parts[4]["role"] == "Think while listening"
         assert parts[4]["model"] == parts[1]["model"]
         assert "secret-test" not in json.dumps(parts)
@@ -189,17 +204,7 @@ def test_realtime_integrated_audio_model_and_voice(name):
         assert parts[1]["model"] == provider.delegation.model
         assert provider.delegation.reasoning_effort in parts[1]["description"]
     elif name == "openai":
-        config = provider._build_session_config(
-            system_prompt=None,
-            voice=None,
-            tools=None,
-            temperature=None,
-            input_sample_rate=24000,
-            output_sample_rate=24000,
-            server_vad=True,
-            pc={},
-        )
-        assert parts[1]["model"] == config["audio"]["input"]["transcription"]["model"]
+        assert parts[1]["model"] == "gpt-4o-transcribe"
 
 
 @pytest.mark.parametrize(

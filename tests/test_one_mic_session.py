@@ -14,10 +14,10 @@ device is opened.
 
 import pytest
 from roomkit import RoomKit, VoiceChannel
-from roomkit.voice.backends.local import LocalAudioBackend
-from roomkit.voice.capture.mock import MockCaptureSource
+from roomkit.voice.backends import LocalAudioBackend
+from roomkit.voice.capture import MockCaptureSource
 from roomkit.voice.pipeline import AudioPipelineConfig
-from roomkit.voice.stt.mock import MockSTTProvider
+from roomkit.voice.stt import MockSTTProvider
 
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_audio import local_audio_backend

@@ -13,7 +13,7 @@ audio device is opened.
 import asyncio
 
 import pytest
-from roomkit.voice.capture.mock import MockCaptureSource
+from roomkit.voice.capture import MockCaptureSource
 
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_audio import session_input_rate

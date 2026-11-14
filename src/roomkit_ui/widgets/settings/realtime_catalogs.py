@@ -1,14 +1,16 @@
 """What the realtime settings offer: providers, models, voices, languages.
 
-Model and voice lists come from roomkit's offline catalogs (pure-data
-modules, no vendor SDK); the hardcoded lineups below are the fallbacks used
-when a catalog cannot be imported.  The combo helpers keep a saved id that
-is not in the lineup, rather than silently replacing it.
+Model and voice lists come from roomkit's offline catalogs (each provider
+class's ``available_models()`` and ``available_voices()``: data, no vendor SDK
+nor key); the hardcoded lineups below are the fallbacks used when a catalog
+cannot be read.  The combo helpers keep a saved id that is not in the lineup,
+rather than silently replacing it.
 """
 
 from __future__ import annotations
 
-import importlib
+from collections.abc import Callable
+from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox
@@ -22,10 +24,10 @@ PROVIDERS = [
     ("OpenAI GPT-Live (full-duplex)", "openai_live"),
 ]
 
-# Fallback STS model ids, used until the installed roomkit ships the
-# realtime_models catalogs (added upstream for 0.44; 0.43 has none — the chat
-# catalogs exclude realtime ids on purpose).  The STS model combos are fixed
-# dropdowns: a saved id outside the lineup is inserted, not silently replaced.
+# Fallback STS model ids, used only when the realtime provider's catalog cannot
+# be read (the chat catalogs exclude realtime ids on purpose).  The STS model
+# combos are fixed dropdowns: a saved id outside the lineup is inserted, not
+# silently replaced.
 GEMINI_MODELS = [
     "gemini-2.5-flash-native-audio-preview-12-2025",
     "gemini-3.1-flash-live-preview",
@@ -101,59 +103,106 @@ DEEPGRAM_LANGUAGES = [
 
 DEEPGRAM_LISTEN_MODELS = ["nova-3", "nova-2", "flux-general-en"]
 
-# Deepgram's think stage speaks each vendor's chat API, so roomkit's chat
-# model catalogs (pure-data modules) are the right suggestion source.
-DEEPGRAM_THINK_CATALOGS = {
-    "open_ai": "roomkit.providers.openai.models",
-    "anthropic": "roomkit.providers.anthropic.models",
-    "google": "roomkit.providers.gemini.models",
-}
-
 XAI_MODELS = ["grok-2-audio"]
 XAI_VOICES = ["eve", "ara", "rex", "sal", "leo"]
 
+# A roomkit provider class, imported when called, from the package that exports
+# it (a module path inside roomkit may move in any release): the helpers below
+# read its offline catalog.
+ProviderClass = Callable[[], Any]
 
-def chat_model_options(module_name: str) -> list[str]:
-    """Model ids from a roomkit chat catalog (``MODELS: list[ModelInfo]``).
 
-    Same import economics as the voice catalogs: pure data, no vendor SDK.
-    An unknown module or a shape change yields an empty list — the combo is
+def gemini_live() -> Any:
+    from roomkit.providers.gemini import GeminiLiveProvider
+
+    return GeminiLiveProvider
+
+
+def openai_realtime() -> Any:
+    from roomkit.providers.openai import OpenAIRealtimeProvider
+
+    return OpenAIRealtimeProvider
+
+
+def deepgram_agent() -> Any:
+    from roomkit.providers.deepgram import DeepgramAgentProvider
+
+    return DeepgramAgentProvider
+
+
+def xai_realtime() -> Any:
+    from roomkit.providers.xai import XAIRealtimeProvider
+
+    return XAIRealtimeProvider
+
+
+def _openai_chat() -> Any:
+    from roomkit.providers.openai import OpenAIAIProvider
+
+    return OpenAIAIProvider
+
+
+def _anthropic_chat() -> Any:
+    from roomkit.providers.anthropic import AnthropicAIProvider
+
+    return AnthropicAIProvider
+
+
+def _gemini_chat() -> Any:
+    from roomkit.providers.gemini import GeminiAIProvider
+
+    return GeminiAIProvider
+
+
+# Deepgram's think stage speaks each vendor's chat API, so roomkit's chat
+# model catalogs (offline data) are the right suggestion source.
+DEEPGRAM_THINK_CATALOGS: dict[str, ProviderClass] = {
+    "open_ai": _openai_chat,
+    "anthropic": _anthropic_chat,
+    "google": _gemini_chat,
+}
+
+
+def chat_model_options(provider: ProviderClass | None) -> list[str]:
+    """Model ids from a roomkit chat provider's catalog (``available_models()``).
+
+    Same import economics as the voice catalogs: data, no vendor SDK.  No
+    provider, or one that cannot be read, yields an empty list — the combo is
     editable, so suggestions are decoration, never a gate.
     """
+    if provider is None:
+        return []
     try:
-        models = importlib.import_module(module_name).MODELS
-        return [m.id for m in models]
+        return [m.id for m in provider().available_models()]
     except Exception:
         return []
 
 
-def sts_model_options(module_name: str, fallback: list[str]) -> list[str]:
-    """STS model ids from a roomkit ``realtime_models`` catalog, or *fallback*.
+def sts_model_options(provider: ProviderClass, fallback: list[str]) -> list[str]:
+    """STS model ids from a roomkit realtime provider's catalog, or *fallback*.
 
-    The catalogs land in roomkit 0.44 (``providers/*/realtime_models.py``);
-    on 0.43 the import fails and the hardcoded lineup answers instead.
+    The hardcoded lineup answers when the catalog cannot be read or is empty.
     Deprecated ids (the retired gpt-4o previews) are dropped — anyone still
     pinning one can type it, the combos being editable.
     """
     try:
-        models = importlib.import_module(module_name).MODELS
-        ids = [m.id for m in models if not m.deprecated]
+        ids = [m.id for m in provider().available_models() if not m.deprecated]
         return ids or fallback
     except Exception:
         return fallback
 
 
-def voice_options(module_name: str, fallback: list[str]) -> list[tuple[str, str]]:
-    """``(voice_id, traits)`` pairs from a roomkit offline voice catalog.
+def voice_options(provider: ProviderClass, fallback: list[str]) -> list[tuple[str, str]]:
+    """``(voice_id, traits)`` pairs from a roomkit provider's offline voice catalog.
 
-    The catalogs are pure-data modules (no vendor SDK import), but the first
-    one still pays roomkit's package import (~0.5 s cold) — acceptable once
-    per process, at dialog-open time.  Deprecated voices (e.g. Deepgram's
-    Aura-1 line) are dropped.  Falls back to the bare id list on any import
-    problem so the dialog never breaks with the catalog.
+    The catalogs are data (``available_voices()``, no vendor SDK import), but
+    the first one still pays roomkit's package import (~0.5 s cold) —
+    acceptable once per process, at dialog-open time.  Deprecated voices (e.g.
+    Deepgram's Aura-1 line) are dropped.  Falls back to the bare id list on any
+    import problem so the dialog never breaks with the catalog.
     """
     try:
-        voices = importlib.import_module(module_name).VOICES
+        voices = provider().available_voices()
     except Exception:
         return [(vid, "") for vid in fallback]
     options = [

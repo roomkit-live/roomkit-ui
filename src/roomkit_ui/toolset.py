@@ -88,7 +88,7 @@ class ToolSet:
         task's room gets none of the ``SESSION_TOOLS``.
         """
         from roomkit import AIChannelTurnConfig
-        from roomkit.providers.ai.base import AITool
+        from roomkit.providers.ai import AITool
 
         tools = [
             AITool(

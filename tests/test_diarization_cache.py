@@ -8,7 +8,7 @@ diarization — the first to hit the cache — died on a TypeError (state ERROR)
 
 from types import SimpleNamespace
 
-from roomkit.voice.pipeline.diarization.mock import MockDiarizationProvider
+from roomkit.voice.pipeline.diarization import MockDiarizationProvider
 
 from roomkit_ui import model_manager, speaker_manager
 from roomkit_ui.engine_audio import setup_diarization

@@ -163,7 +163,9 @@ class _ServerThread:
 
     def __init__(self, model: str, context_size: int | None) -> None:
         from roomkit.providers.llamacpp import LlamaCppConfig
-        from roomkit.providers.llamacpp.server import LlamaServer
+        from roomkit.providers.llamacpp.server import (
+            LlamaServer,  # TODO(roomkit): not exported yet
+        )
 
         self.port = _free_port()
         config = LlamaCppConfig(model=model, port=self.port)

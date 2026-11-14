@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 def register_audio_hooks(kit: Any, engine: Any) -> None:
     """Register ON_INPUT/OUTPUT_AUDIO_LEVEL hooks — shared by both modes."""
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     @kit.hook(HookTrigger.ON_INPUT_AUDIO_LEVEL, HookExecution.ASYNC)
     async def _on_input_level(event, context):
@@ -57,7 +57,7 @@ def register_vc_hooks(kit: Any, engine: Any, *, tts_filter: Any = None) -> None:
 
 def _register_vc_user_hooks(kit: Any, engine: Any) -> None:
     """The user's side: who speaks, what they said, when they talk."""
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     voices = VoiceParticipants(kit)
 
@@ -105,7 +105,7 @@ def _register_vc_user_hooks(kit: Any, engine: Any) -> None:
 
 def _register_vc_assistant_hooks(kit: Any, engine: Any, tts_filter: Any) -> None:
     """The assistant's side: the bubble as the reply is spoken, its usage."""
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     # The reply roomkit cut (barge-in): the chat closed its bubble then, and
     # the AFTER_TTS roomkit still runs for it must not open a second one.
@@ -189,7 +189,7 @@ def _register_vc_assistant_hooks(kit: Any, engine: Any, tts_filter: Any) -> None
 
 def _register_vc_error_hooks(kit: Any, engine: Any) -> None:
     """Failures the user would otherwise only notice as silence."""
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     # Voice failures became framework events in roomkit 0.35 — surface them
     # in the chat instead of leaving the user with unexplained silence.
@@ -317,7 +317,7 @@ def _primary_may_speak(engine: Any, event: Any) -> bool:
     """
     if not (engine._primary_speaker_mode and engine._primary_speaker_name):
         return True
-    from roomkit.voice.base import speaker_label
+    from roomkit.voice import speaker_label
 
     label = getattr(event, "speaker", None)
     return label is not None and label == speaker_label(engine._primary_speaker_name)
@@ -367,7 +367,7 @@ def register_realtime_hooks(kit: Any, engine: Any) -> None:
     """
     import logging
 
-    from roomkit.models.enums import HookExecution, HookTrigger
+    from roomkit.models import HookExecution, HookTrigger
 
     _log = logging.getLogger("roomkit_ui.hooks.realtime")
 

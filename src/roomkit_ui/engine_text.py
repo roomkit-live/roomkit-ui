@@ -43,10 +43,8 @@ class TextMixin:
 
     async def _start_text(self, settings: dict, text: str) -> None:
         from roomkit import RoomKit
-        from roomkit.channels.ai import AIChannel
-        from roomkit.channels.websocket import WebSocketChannel
-        from roomkit.models import RetryPolicy
-        from roomkit.models.enums import ChannelCategory, HookExecution, HookTrigger
+        from roomkit.channels import AIChannel, WebSocketChannel
+        from roomkit.models import ChannelCategory, HookExecution, HookTrigger, RetryPolicy
 
         from roomkit_ui.memory import ensure_room
 
@@ -142,7 +140,7 @@ class TextMixin:
             )
 
     async def _send_text_turn(self, text: str) -> None:
-        from roomkit.models.delivery import InboundMessage
+        from roomkit.models import InboundMessage
 
         delivery = _TextDelivery(self)
         self._channel.register_connection(
@@ -230,7 +228,7 @@ class _TextDelivery:
             self.engine._safe_emit(self.engine.transcription, text, "assistant", final, "")
 
     async def event(self, _connection: str, event: Any) -> None:
-        from roomkit.models.event import TextContent
+        from roomkit.models import TextContent
 
         if event.source.channel_id == "ai" and isinstance(event.content, TextContent):
             self._emit(event.content.body, True)

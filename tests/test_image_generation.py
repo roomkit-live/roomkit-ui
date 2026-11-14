@@ -14,7 +14,7 @@ from roomkit import (
     ToolFailedError,
     ToolRefusedError,
 )
-from roomkit.providers.ai.base import ProviderError
+from roomkit.providers.ai import ProviderError
 
 from roomkit_ui import image_generation
 from roomkit_ui.image_generation import (
@@ -240,7 +240,7 @@ async def test_a_drawing_is_shown_in_the_chat_and_the_model_told(qapp):
 
 
 async def test_a_priced_drawing_counts_in_the_session_cost(qapp):
-    from roomkit.providers.ai.base import ModelPricing
+    from roomkit.providers.ai import ModelPricing
 
     from roomkit_ui.engine import Engine
 

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from roomkit import ClassifierSpeakPolicy, MockClassifier
-from roomkit.providers.ai.mock import MockAIProvider
+from roomkit.providers.ai import MockAIProvider
 from roomkit.speaking import SpeakDecision
 from vc_harness import StreamingInputTTS, open_session, until
 
@@ -323,8 +323,8 @@ async def test_a_background_task_works_with_the_session_tools_and_comes_back():
     # The agent itself is the worker, in a room of its own attached without
     # the session room's metadata: the tools reach it through the turn config.
     from roomkit import ChannelCategory, RoomKit, SMSChannel
-    from roomkit.channels.ai import AIChannel
-    from roomkit.providers.sms.mock import MockSMSProvider
+    from roomkit.channels import AIChannel
+    from roomkit.providers.sms import MockSMSProvider
 
     from roomkit_ui.engine_state import EngineState
     from roomkit_ui.toolset import ToolSet
@@ -552,8 +552,8 @@ def test_the_agent_tab_offers_every_llm_for_the_tasks(qapp):
 
 async def test_a_task_runs_on_its_own_model_with_the_session_tools(qapp, monkeypatch):
     from roomkit import ChannelCategory, RoomKit, SMSChannel
-    from roomkit.providers.ai.base import AIResponse, AIToolCall
-    from roomkit.providers.sms.mock import MockSMSProvider
+    from roomkit.providers.ai import AIResponse, AIToolCall
+    from roomkit.providers.sms import MockSMSProvider
     from vc_harness import FakeEngine
 
     from roomkit_ui.engine import Engine
@@ -642,8 +642,8 @@ async def test_a_spoken_turn_is_offered_background_work_beside_tool_search(
     # Tool Search hides the MCP tools behind find_tools: the agent must still
     # see work_in_background to start a task.
     from roomkit import ChannelCategory, RoomKit, SMSChannel, TextContent
-    from roomkit.models.delivery import InboundMessage
-    from roomkit.providers.sms.mock import MockSMSProvider
+    from roomkit.models import InboundMessage
+    from roomkit.providers.sms import MockSMSProvider
 
     from roomkit_ui.engine import Engine
     from roomkit_ui.settings import _DEFAULTS
@@ -738,9 +738,8 @@ def test_the_session_details_list_the_tasks_model(monkeypatch):
 
 
 async def test_the_role_reaches_the_deciding_model():
-    from roomkit.models.enums import ChannelType
-    from roomkit.models.event import EventSource, RoomEvent, TextContent
-    from roomkit.speaking.base import SpeakTurn
+    from roomkit.models import ChannelType, EventSource, RoomEvent, TextContent
+    from roomkit.speaking import SpeakTurn
 
     agent, _ = _build(
         {

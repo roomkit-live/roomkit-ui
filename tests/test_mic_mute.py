@@ -14,9 +14,9 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from roomkit.voice.backends.local import LocalAudioBackend
-from roomkit.voice.base import VoiceSession
-from roomkit.voice.capture.mock import MockCaptureSource
+from roomkit.voice import VoiceSession
+from roomkit.voice.backends import LocalAudioBackend
+from roomkit.voice.capture import MockCaptureSource
 
 from roomkit_ui.engine import Engine
 

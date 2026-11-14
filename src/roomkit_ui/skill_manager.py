@@ -126,10 +126,9 @@ def discover_all_skills(
     Returns a list of ``(SkillMetadata, skill_path, source_label)`` tuples.
     Invalid skills are logged and skipped.
     """
-    from roomkit.skills.parser import (
-        SkillMetadata,
+    from roomkit.skills import SkillMetadata, parse_frontmatter
+    from roomkit.skills.parser import (  # TODO(roomkit): not exported yet
         find_skill_md,
-        parse_frontmatter,
         parse_skill_metadata,
     )
 

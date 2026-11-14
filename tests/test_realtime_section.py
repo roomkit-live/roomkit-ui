@@ -53,16 +53,17 @@ def test_typed_deepgram_voice_id_wins(section):
 def test_sts_model_combos_offer_the_catalog_minus_deprecated(section):
     # Asserted against the installed catalog, not a frozen id list: roomkit
     # retires models between releases (0.96 deprecated gemini-3.1-flash-live).
-    from roomkit.providers.gemini import realtime_models as gemini_catalog
-    from roomkit.providers.openai import realtime_models as openai_catalog
+    from roomkit.providers.gemini import GeminiLiveProvider
+    from roomkit.providers.openai import OpenAIRealtimeProvider
 
-    for combo, catalog in (
-        (section.gemini_model, gemini_catalog),
-        (section.openai_model, openai_catalog),
+    for combo, provider in (
+        (section.gemini_model, GeminiLiveProvider),
+        (section.openai_model, OpenAIRealtimeProvider),
     ):
         offered = {combo.itemText(i) for i in range(combo.count())}
-        live = {m.id for m in catalog.MODELS if not m.deprecated}
-        retired = {m.id for m in catalog.MODELS if m.deprecated}
+        catalog = provider.available_models()
+        live = {m.id for m in catalog if not m.deprecated}
+        retired = {m.id for m in catalog if m.deprecated}
         assert live <= offered
         assert not retired & offered
 
@@ -121,14 +122,14 @@ def test_saved_think_model_survives_construction(qapp):
         s.deleteLater()
 
 
-def test_sts_model_options_fall_back_until_the_catalog_ships():
+def test_sts_model_options_fall_back_when_the_catalog_cannot_be_read():
     from roomkit_ui.widgets.settings.realtime_catalogs import sts_model_options
 
-    # Unknown module (roomkit 0.43 has no realtime_models) → the local lineup.
-    assert sts_model_options("roomkit.providers.gemini.realtime_models_nope", ["a", "b"]) == [
-        "a",
-        "b",
-    ]
+    def missing():
+        raise ImportError("no such provider")
+
+    # A provider class that cannot be imported → the local lineup.
+    assert sts_model_options(missing, ["a", "b"]) == ["a", "b"]
 
 
 def test_deepgram_language_and_half_duplex_round_trip(qapp):

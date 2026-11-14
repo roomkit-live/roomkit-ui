@@ -2,7 +2,7 @@
 
 import pytest
 from roomkit import RealtimeVoiceChannel, RoomKit
-from roomkit.voice.realtime.mock import MockRealtimeProvider, MockRealtimeTransport
+from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_state import EngineState

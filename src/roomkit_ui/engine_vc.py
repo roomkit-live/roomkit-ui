@@ -57,7 +57,7 @@ from roomkit_ui.hooks import register_vc_hooks
 from roomkit_ui.memory import session_window
 from roomkit_ui.missing_key import MissingKeyError
 from roomkit_ui.providers import create_ai_provider, llm_settings
-from roomkit_ui.session_models import voice_channel_models
+from roomkit_ui.session_models import built_with, voice_channel_models
 from roomkit_ui.speaker_naming import (
     NAME_SPEAKER_TOOL,
     build_roster,
@@ -293,7 +293,7 @@ class VoiceChannelMixin:
     ) -> Any:
         """The session's AudioPipelineConfig: VAD (local or turnless STT),
         diarization, barge-in, turn detector, debug taps and recording."""
-        from roomkit.voice.pipeline.config import AudioPipelineConfig
+        from roomkit.voice.pipeline import AudioPipelineConfig
 
         vad = self._build_vc_vad(settings, stt_provider_name, inference_device)
         # An STT that tells the voices apart (Muse) replaces the local stage.
@@ -331,7 +331,7 @@ class VoiceChannelMixin:
 
         Returns ``(ai_channel, tools, skills_registry)``.
         """
-        from roomkit.channels.ai import AIChannel
+        from roomkit.channels import AIChannel
 
         toolset, skills_registry = await self._load_vc_tools(settings, llm_provider_name)
         self._vc_agent = build_vc_agent(
@@ -417,7 +417,7 @@ class VoiceChannelMixin:
         """Build the kit, attach both channels to the durable room, register
         the hooks.  Returns the voice channel's binding."""
         from roomkit import RoomKit
-        from roomkit.models.enums import ChannelCategory
+        from roomkit.models import ChannelCategory
 
         from roomkit_ui.memory import ensure_room, memory_recap
 
@@ -499,7 +499,7 @@ class VoiceChannelMixin:
     async def _build_stt(self, settings: dict, inference_device: str) -> tuple[Any, str]:
         """Build the STT provider. Returns (stt, provider_name)."""
         stt_provider_name = settings.get("vc_stt_provider", "local")
-        stt_language = settings.get("stt_language", "") or "en"
+        stt_language = settings.get("stt_language", "")  # "": detected
         feature = STT_PROVIDER_FEATURES.get(stt_provider_name)
         if feature is not None:
             require(feature)
@@ -519,7 +519,7 @@ class VoiceChannelMixin:
     async def _build_local_stt(
         self, settings: dict, stt_language: str, inference_device: str
     ) -> Any:
-        from roomkit.voice.stt.sherpa_onnx import SherpaOnnxSTTProvider
+        from roomkit.voice.stt import SherpaOnnxSTTProvider
 
         from roomkit_ui.model_manager import build_stt_config
 
@@ -543,8 +543,8 @@ class VoiceChannelMixin:
             translate=stt_translate,
             provider=inference_device,
         )
-        stt = SherpaOnnxSTTProvider(local_stt_config)
-        logger.info("STT: model=%s, language=%s", stt_model_id, stt_language)
+        stt = built_with(SherpaOnnxSTTProvider(local_stt_config), local_stt_config)
+        logger.info("STT: model=%s, language=%s", stt_model_id, stt_language or "detected")
         if hasattr(stt, "warmup"):
             self.loading_status.emit("Warming up STT model…")  # type: ignore[attr-defined]
             await stt.warmup()
@@ -594,7 +594,7 @@ class VoiceChannelMixin:
             logger.warning("VAD model %s not downloaded — no VAD", vad_model_id)
             return None
 
-        from roomkit.voice.pipeline.vad.sherpa_onnx import SherpaOnnxVADProvider
+        from roomkit.voice.pipeline.vad import SherpaOnnxVADProvider
 
         vad_config = build_vad_config(vad_model_id, provider=inference_device, settings=settings)
         logger.info("VAD: %s", vad_model_id)
@@ -784,7 +784,7 @@ def _background_worker_channel(
     """The AIChannel background tasks run on when they have a model of their
     own: the session's prompt, tools and skills, that model's reasoning
     (``llm_settings``) and Tool Search.  No speak policy: it talks to nobody."""
-    from roomkit.channels.ai import AIChannel
+    from roomkit.channels import AIChannel
 
     name = agent.worker_provider
     return AIChannel(

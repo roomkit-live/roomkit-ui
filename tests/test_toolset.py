@@ -101,8 +101,8 @@ def test_a_realtime_channel_accepts_the_tools_once_clashes_are_dropped():
     # roomkit refuses a name declared twice when it builds the channel; the
     # engine's retry would then shed every MCP tool, not just the clash.
     from roomkit import RealtimeVoiceChannel
-    from roomkit.voice.backends.mock import MockVoiceBackend
-    from roomkit.voice.realtime.mock import MockRealtimeProvider
+    from roomkit.voice.backends import MockVoiceBackend
+    from roomkit.voice.realtime import MockRealtimeProvider
 
     builtin = list(BUILTIN_TOOLS)
     mcp = [_mcp("get_current_time"), _mcp("read_file")]
@@ -126,8 +126,8 @@ def test_a_realtime_channel_accepts_the_tools_once_clashes_are_dropped():
 
 
 def test_an_ai_channel_accepts_the_channel_options():
-    from roomkit.channels.ai import AIChannel
-    from roomkit.providers.ai.mock import MockAIProvider
+    from roomkit.channels import AIChannel
+    from roomkit.providers.ai import MockAIProvider
 
     toolset = ToolSet(builtin=list(BUILTIN_TOOLS), cli=[], mcp=[])
     AIChannel("ai", provider=MockAIProvider(responses=["ok"]), **toolset.channel_options())
@@ -137,10 +137,10 @@ async def test_the_tools_reach_a_room_whose_binding_carries_none():
     # A background task's room attaches the agent without the metadata it
     # was given in the session's room: the tools must come with the turn.
     from roomkit import ChannelCategory, RoomKit, SMSChannel, TextContent
-    from roomkit.channels.ai import AIChannel
-    from roomkit.models.delivery import InboundMessage
-    from roomkit.providers.ai.mock import MockAIProvider
-    from roomkit.providers.sms.mock import MockSMSProvider
+    from roomkit.channels import AIChannel
+    from roomkit.models import InboundMessage
+    from roomkit.providers.ai import MockAIProvider
+    from roomkit.providers.sms import MockSMSProvider
     from roomkit.skills import SkillRegistry
 
     tools = ToolSet(

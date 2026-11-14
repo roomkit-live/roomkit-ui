@@ -87,8 +87,8 @@ class DictationSessionMixin:
 
         try:
             from roomkit import RealtimeVoiceChannel, RoomKit
-            from roomkit.providers.openai.realtime import OpenAIRealtimeProvider
-            from roomkit.voice.backends.local import LocalAudioBackend
+            from roomkit.providers.openai import OpenAIRealtimeProvider
+            from roomkit.voice.backends import LocalAudioBackend
 
             self._kit = RoomKit()
 
@@ -207,14 +207,14 @@ class DictationSessionMixin:
             )
             return None
         try:
-            from roomkit.voice.stt.sherpa_onnx import SherpaOnnxSTTProvider
+            from roomkit.voice.stt import SherpaOnnxSTTProvider
         except ImportError as exc:
             self._fail_start(
                 f"Missing dependency for local STT: {exc}. Install with: pip install sherpa-onnx"
             )
             return None
 
-        language = dictation_language(settings) or "en"
+        language = dictation_language(settings)  # "": detected
         translate = bool(settings.get("stt_translate", False))
         inference_device = settings.get("inference_device", "cpu")
         batch_mode = not is_streaming_model(model_id)
@@ -261,7 +261,7 @@ class DictationSessionMixin:
             )
             return None
         try:
-            from roomkit.voice.stt.deepgram import DeepgramConfig, DeepgramSTTProvider
+            from roomkit.voice.stt import DeepgramConfig, DeepgramSTTProvider
         except ImportError as exc:
             self._fail_start(f"Missing dependency for Deepgram STT: {exc}.")
             return None

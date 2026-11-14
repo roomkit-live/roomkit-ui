@@ -9,7 +9,7 @@ when the user speaks over the assistant.
 
 import pytest
 import shiboken6
-from roomkit.voice.interruption import InterruptionHandler, InterruptionStrategy
+from roomkit.voice import InterruptionHandler, InterruptionStrategy
 
 from roomkit_ui.engine_vc_helpers import build_interruption
 from roomkit_ui.settings import _DEFAULTS

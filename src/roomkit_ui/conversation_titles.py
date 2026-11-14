@@ -49,8 +49,8 @@ async def generate_title(transcript: str, settings: dict) -> str | None:
     name = title_provider(settings)
     if name is None or not transcript:
         return None
-    from roomkit.providers.ai.base import AIContext, AIMessage
-    from roomkit.tools.fence import fence
+    from roomkit.providers.ai import AIContext, AIMessage
+    from roomkit.tools import fence
 
     provider = None
     try:

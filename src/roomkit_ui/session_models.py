@@ -1,15 +1,38 @@
 """Display-only inventory of the models a running session actually uses.
 
-RoomKit's voice backends expose their resolved configuration as ``_config``.
-Keep that SDK boundary here and read only named, non-secret fields; never
-serialize a config, client, endpoint or the user's settings into the UI.
-Local ONNX models use the catalogue id (their config contains file paths).
+RoomKit keeps a voice backend's configuration private, so each builder hands
+its backend over through ``built_with`` and the inventory reads the config the
+app built it from — with the defaults roomkit's config class filled in. Read
+only named, non-secret fields; never serialize a config, client, endpoint or
+the user's settings into the UI. Local ONNX models use the catalogue id (their
+config contains file paths).
 """
 
 from __future__ import annotations
 
+import inspect
+import weakref
 from pathlib import Path
 from typing import Any, TypedDict
+
+# Backend → the config the app built it from; a cached TTS keeps its entry.
+_BUILT_WITH: weakref.WeakKeyDictionary[Any, Any] = weakref.WeakKeyDictionary()
+
+
+def built_with[Backend](backend: Backend, config: Any) -> Backend:
+    """*backend*, remembered as built from *config* for the session details."""
+    try:
+        _BUILT_WITH[backend] = config
+    except TypeError:  # unhashable, or no weak reference: its details say less
+        pass
+    return backend
+
+
+def _config(backend: Any) -> Any:
+    try:
+        return _BUILT_WITH.get(backend)
+    except TypeError:  # an object no weak reference can point at was never built here
+        return None
 
 
 class SessionModel(TypedDict):
@@ -37,7 +60,10 @@ def _part(role: str, provider: str, model: str, *details: str) -> SessionModel:
 
 
 def _language(config: Any) -> str:
-    language = _text(config, "language")
+    # A multilingual streaming model is told its language per stream ("auto": detected).
+    language = _text(config, "stream_language", "language")
+    if language == "auto":
+        language = ""
     for field in ("language_codes", "language_bias"):
         values = getattr(config, field, None)
         if isinstance(values, list) and all(isinstance(v, str) for v in values):
@@ -55,15 +81,24 @@ def decision_model(policy: str, classifier: Any, llm: Any, llm_provider: str) ->
             "Uses the conversation model.",
         )
     if policy == "jev":
-        config = getattr(getattr(classifier, "_client", None), "_config", None)
-        return _part("Speaking decision", "typesafe", _text(config, "default_model"))
-    return _part("Speaking decision", "openai", _text(classifier, "_model"))
+        # Built without a model: TypeSafe's SDK picks it and does not say which.
+        return _part("Speaking decision", "typesafe", "Jev", "TypeSafe's default model.")
+    return _part("Speaking decision", "openai", _default_model(classifier))
+
+
+def _default_model(classifier: Any) -> str:
+    """The model a classifier built without one runs: its constructor's default."""
+    try:
+        default = inspect.signature(type(classifier)).parameters["model"].default
+    except (KeyError, TypeError, ValueError):
+        return ""
+    return default if isinstance(default, str) else ""
 
 
 def voice_channel_models(
     settings: dict, *, stt: Any, stt_provider: str, llm: Any, tts: Any, agent: Any
 ) -> list[SessionModel]:
-    stt_config = getattr(stt, "_config", None)
+    stt_config = _config(stt)
     stt_model = (
         settings.get("vc_stt_model", "")
         if stt_provider == "local"
@@ -111,7 +146,7 @@ def voice_channel_models(
 
 def _tts_model(settings: dict, tts: Any) -> SessionModel:
     provider = settings.get("vc_tts_provider", "piper")
-    config = getattr(tts, "_config", None)
+    config = _config(tts)
     model = _text(config, "model", "model_id", "model_name", "backbone_repo")
     voice = _text(tts, "default_voice")
     extra = ""
@@ -184,8 +219,9 @@ def realtime_models(
                 )
             )
         elif provider_name == "openai":
-            # RoomKit's OpenAIRealtimeProvider._build_session_config default.
-            # The audio model hears speech directly; this renders the transcript.
+            # The transcription model roomkit's OpenAI Realtime session names
+            # when none is set. The audio model hears speech directly; this
+            # renders the transcript.
             models.append(
                 _part(
                     "Transcription",
@@ -210,7 +246,7 @@ def realtime_models(
 
 
 def _deepgram_models(provider: Any, settings: dict) -> list[SessionModel]:
-    config = getattr(provider, "_config", None)
+    config = _config(provider)
     speak = getattr(config, "speak_provider", None) or {}
     vendor = speak.get("type", "deepgram")
     model = speak.get("model") or speak.get("model_id") or _text(config, "speak_model")

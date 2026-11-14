@@ -83,7 +83,7 @@ async def release_voices(kit: Any, room_id: str) -> None:
     A session's own voices stay members until the next one opens: leaving at
     the end would take the room's lock while the teardown cuts its turns.
     """
-    from roomkit.models.enums import ParticipantStatus
+    from roomkit.models import ParticipantStatus
 
     for member in await kit.store.list_participants(room_id):
         if member.id.startswith(PREFIX) and member.status == ParticipantStatus.ACTIVE:

@@ -9,8 +9,7 @@ from roomkit_ui.missing_key import MissingKeyError
 
 def create(settings: dict) -> Any:
     """Create an Anthropic AI provider from settings."""
-    from roomkit.providers.anthropic.ai import AnthropicAIProvider
-    from roomkit.providers.anthropic.config import AnthropicConfig
+    from roomkit.providers.anthropic import AnthropicAIProvider, AnthropicConfig
 
     api_key = settings.get("anthropic_api_key", "")
     if not api_key:

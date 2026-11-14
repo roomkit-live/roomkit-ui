@@ -107,3 +107,14 @@ def test_nemotron_streams_and_finds_its_language_itself():
     assert is_streaming_model("nemotron-streaming")
     assert (config.mode, config.model_type) == ("transducer", "")  # streaming, not offline
     assert config.encoder.endswith("nemotron-streaming/v1/encoder.int8.onnx")
+    assert config.stream_language == "auto"
+
+
+def test_nemotron_is_told_the_spoken_language_and_only_nemotron_is():
+    """Before: the spoken language never reached Nemotron, which detected it
+    on every stream; a single-language transducer must be told none."""
+    from roomkit_ui.model_manager import build_stt_config
+
+    assert build_stt_config("nemotron-streaming", "fr").stream_language == "fr"
+    assert build_stt_config("kroko-streaming-fr", "fr").stream_language == ""
+    assert build_stt_config("zipformer-streaming").stream_language == ""

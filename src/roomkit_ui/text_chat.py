@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from importlib import import_module
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 from roomkit_ui.features import AI_PROVIDER_FEATURES, is_available
@@ -57,19 +57,28 @@ def image_chat_unavailable(settings: dict) -> str:
         return reason
     settings = llm_settings(settings, "text")
     name = settings.get("vc_llm_provider", "anthropic")
-    classes = {
-        "anthropic": "AnthropicAIProvider",
-        "openai": "OpenAIAIProvider",
-        "gemini": "GeminiAIProvider",
-    }
-    if name not in classes:
+    if name not in _CLOUD:
         return ""  # Local endpoints report unsupported images in their response.
     model = settings.get(_CLOUD[name][2], "")
     try:
-        provider = getattr(import_module(f"roomkit.providers.{name}.ai"), classes[name])
-        entry = next((m for m in provider.available_models() if m.id == model), None)
+        entry = next((m for m in _chat_models(name) if m.id == model), None)
     except ImportError:
         return "Install the chat provider in Settings…"
     if entry is not None and entry.supports_vision is False:
         return "This model does not accept images. Choose a vision model in Settings."
     return ""
+
+
+def _chat_models(provider: str) -> list[Any]:
+    """roomkit's offline catalog of a cloud chat *provider* (no request, no key)."""
+    if provider == "anthropic":
+        from roomkit.providers.anthropic import AnthropicAIProvider
+
+        return AnthropicAIProvider.available_models()
+    if provider == "openai":
+        from roomkit.providers.openai import OpenAIAIProvider
+
+        return OpenAIAIProvider.available_models()
+    from roomkit.providers.gemini import GeminiAIProvider
+
+    return GeminiAIProvider.available_models()

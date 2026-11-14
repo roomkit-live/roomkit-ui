@@ -7,6 +7,7 @@ from PySide6.QtCore import QSettings
 import roomkit_ui.settings as settings_mod
 from roomkit_ui.engine_vc import VoiceChannelMixin
 from roomkit_ui.secret_store import SecretStore
+from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.settings import _DEFAULTS, load_settings, save_settings
 from roomkit_ui.tts import azure as azure_tts
 from roomkit_ui.vc_stt import build_azure_mai_stt, build_turn_vad, stt_needs_turn_vad
@@ -32,7 +33,7 @@ def test_the_stt_needs_its_key_and_endpoint():
 
 
 def test_the_stt_defaults_to_roomkits_deployment_and_detects_the_language():
-    config = _stt()._config
+    config = built_config(_stt())
 
     assert config.endpoint == ENDPOINT
     assert config.deployment == "MAI-Transcribe-2-Streaming"
@@ -40,7 +41,7 @@ def test_the_stt_defaults_to_roomkits_deployment_and_detects_the_language():
 
 
 def test_the_app_language_and_a_named_deployment_reach_the_stt():
-    config = _stt(stt_language="fr", azure_mai_deployment="my-mai")._config
+    config = built_config(_stt(stt_language="fr", azure_mai_deployment="my-mai"))
 
     assert config.language == "fr"
     assert config.deployment == "my-mai"
@@ -88,9 +89,9 @@ def test_the_tts_defaults_to_mai_voice_flash_at_the_voices_own_pace():
     tts, rate = azure_tts.create(TTS)
 
     assert rate == 24000
-    assert tts._config.voice == "en-US-Harper:MAI-Voice-2.1-Flash"
-    assert tts._config.rate is None
-    assert tts._config.sample_rate == 24000
+    assert built_config(tts).voice == "en-US-Harper:MAI-Voice-2.1-Flash"
+    assert built_config(tts).rate is None
+    assert built_config(tts).sample_rate == 24000
 
 
 def test_a_french_voice_and_a_rate_reach_the_tts():
@@ -98,8 +99,8 @@ def test_a_french_voice_and_a_rate_reach_the_tts():
         {**TTS, "azure_tts_voice": "fr-FR-Soleil:MAI-Voice-2.1-Flash", "azure_tts_rate": "+15%"}
     )
 
-    assert tts._config.voice == "fr-FR-Soleil:MAI-Voice-2.1-Flash"
-    assert tts._config.rate == "+15%"
+    assert built_config(tts).voice == "fr-FR-Soleil:MAI-Voice-2.1-Flash"
+    assert built_config(tts).rate == "+15%"
 
 
 # -- settings -------------------------------------------------------------------------

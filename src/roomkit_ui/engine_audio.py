@@ -81,7 +81,7 @@ def local_audio_backend(**kwargs: Any) -> Any:
     frame — so the automatic one made a second capture, STT stream and
     playback, and every sentence was heard, answered and spoken twice.
     """
-    from roomkit.voice.backends.local import LocalAudioBackend
+    from roomkit.voice.backends import LocalAudioBackend
 
     class _AppSessionBackend(LocalAudioBackend):
         @property
@@ -92,17 +92,31 @@ def local_audio_backend(**kwargs: Any) -> Any:
 
 
 def build_telemetry(settings: dict | None):
-    """Build a telemetry provider from settings, or ``None`` to use the noop default."""
+    """The session's telemetry config from settings, or ``None`` for the noop default.
+
+    Since roomkit 0.112 a span reads an error's class alone and leaves the
+    addresses out, unless ``record_sensitive_data`` (Settings → Diagnostics →
+    Telemetry, "Include error messages").
+    """
     if not settings:
         return None
     provider = settings.get("telemetry_provider", "none")
     if provider == "console":
         from roomkit.telemetry import ConsoleTelemetryProvider
 
-        return ConsoleTelemetryProvider()
-    if provider == "otlp":
-        return _build_otlp_telemetry(settings)
-    return None
+        tracer = ConsoleTelemetryProvider()
+    elif provider == "otlp":
+        tracer = _build_otlp_telemetry(settings)
+    else:
+        return None
+    if tracer is None:
+        return None
+    from roomkit.telemetry import TelemetryConfig
+
+    return TelemetryConfig(
+        provider=tracer,
+        record_sensitive_data=bool(settings.get("telemetry_sensitive_data", False)),
+    )
 
 
 def _build_otlp_telemetry(settings: dict):
@@ -138,7 +152,7 @@ def _build_otlp_telemetry(settings: dict):
 
         tracer_provider.add_span_processor(BatchSpanProcessor(exporter))
 
-        from roomkit.telemetry.opentelemetry import OpenTelemetryProvider
+        from roomkit.telemetry import OpenTelemetryProvider
 
         return OpenTelemetryProvider(tracer_provider=tracer_provider, service_name=service_name)
     except ImportError:
@@ -165,7 +179,7 @@ def build_debug_taps(settings: dict):
         return None
     from pathlib import Path
 
-    from roomkit.voice.pipeline.debug_taps import PipelineDebugTaps
+    from roomkit.voice.pipeline import PipelineDebugTaps
 
     output_dir = _output_folder(settings.get("debug_output_dir", ""), "debug_audio")
     stages_str = settings.get("debug_taps_stages", "all")
@@ -204,12 +218,12 @@ def build_recorder(settings: dict):
         return None, None
     from pathlib import Path
 
-    from roomkit.voice.pipeline.recorder.base import (
+    from roomkit.voice.pipeline.recorder import (
         RecordingChannelMode,
         RecordingConfig,
         RecordingMode,
+        WavFileRecorder,
     )
-    from roomkit.voice.pipeline.recorder.wav import WavFileRecorder
 
     output_dir = _output_folder(settings.get("recording_output_dir", ""), "recordings")
     Path(output_dir).mkdir(parents=True, exist_ok=True)
@@ -247,7 +261,7 @@ def build_audio_processing(
     aec: Any = None
     if aec_mode in ("webrtc", "1"):
         try:
-            from roomkit.voice.pipeline.aec.webrtc import WebRTCAECProvider
+            from roomkit.voice.pipeline.aec import WebRTCAECProvider
 
             aec = WebRTCAECProvider(sample_rate=sample_rate)
         except (ImportError, OSError):
@@ -256,7 +270,7 @@ def build_audio_processing(
             )
     elif aec_mode == "speex":
         try:
-            from roomkit.voice.pipeline.aec.speex import SpeexAECProvider
+            from roomkit.voice.pipeline.aec import SpeexAECProvider
 
             aec = SpeexAECProvider(
                 frame_size=frame_size,
@@ -302,14 +316,14 @@ def build_denoiser(denoise_mode: str, sample_rate: int) -> Any:
     """Build a denoiser provider for the given mode and sample rate."""
     if denoise_mode == "webrtc":
         try:
-            from roomkit.voice.pipeline.denoiser.webrtc import WebRTCNoiseSuppressorProvider
+            from roomkit.voice.pipeline.denoiser import WebRTCNoiseSuppressorProvider
 
             return WebRTCNoiseSuppressorProvider(sample_rate=sample_rate)
         except ImportError:
             logger.warning("WebRTC noise suppressor not available")
     elif denoise_mode == "rnnoise":
         try:
-            from roomkit.voice.pipeline.denoiser.rnnoise import RNNoiseDenoiserProvider
+            from roomkit.voice.pipeline.denoiser import RNNoiseDenoiserProvider
 
             return RNNoiseDenoiserProvider(sample_rate=sample_rate)
         except ImportError:
@@ -339,7 +353,7 @@ def _sherpa_denoiser(model_type: str) -> Any:
     if not path.is_file():
         logger.warning("%s model not downloaded — denoiser disabled", label)
         return None
-    from roomkit.voice.pipeline.denoiser.sherpa_onnx import (
+    from roomkit.voice.pipeline.denoiser import (
         SherpaOnnxDenoiserConfig,
         SherpaOnnxDenoiserProvider,
     )
@@ -417,9 +431,7 @@ def setup_diarization(
         logger.warning("Speaker model %s not downloaded — no diarization", model_id)
         return None
 
-    from roomkit.voice.pipeline.diarization.sherpa_onnx import (
-        SherpaOnnxDiarizationProvider,
-    )
+    from roomkit.voice.pipeline.diarization import SherpaOnnxDiarizationProvider
 
     threshold = _coerce_threshold(settings.get("diarization_threshold", 0.4))
     diar_key = ("diar", model_id, inference_device, threshold)

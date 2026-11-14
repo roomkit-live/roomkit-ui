@@ -7,7 +7,7 @@ file, so a mode must always hand roomkit its own model under its own type.
 import logging
 
 import pytest
-import roomkit.voice.pipeline.denoiser.sherpa_onnx as sherpa_denoiser
+import roomkit.voice.pipeline.denoiser as sherpa_denoiser
 
 from roomkit_ui import features, model_catalog
 from roomkit_ui.engine_audio import build_denoiser

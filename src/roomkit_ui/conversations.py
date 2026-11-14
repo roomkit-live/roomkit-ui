@@ -248,7 +248,7 @@ class ConversationStore:
         """Import spoken messages, repairing older snapshots without changing source events."""
         if not self.path.exists() or self._legacy_import_done():
             return
-        from roomkit.store.sqlite import SQLiteStore
+        from roomkit.store import SQLiteStore
 
         store = SQLiteStore(self.path)
         try:

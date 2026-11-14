@@ -6,7 +6,7 @@ import threading
 
 import httpx
 import pytest
-from roomkit.providers.ai.base import AIContext, AIMessage
+from roomkit.providers.ai import AIContext, AIMessage
 
 from roomkit_ui.engine_vc_helpers import start_local_llm
 from roomkit_ui.providers import create_ai_provider, llm_settings
@@ -114,7 +114,7 @@ def test_the_context_window_reaches_the_server_and_garbage_falls_back():
 def test_the_session_history_is_held_to_the_servers_window():
     from datetime import UTC, datetime
 
-    from roomkit.memory.budget_aware import BudgetAwareMemory
+    from roomkit.memory import BudgetAwareMemory
 
     from roomkit_ui.engine_vc_helpers import local_window
     from roomkit_ui.memory import session_window
@@ -131,7 +131,7 @@ def test_the_session_history_is_held_to_the_servers_window():
 
 async def _request_body(monkeypatch, **settings) -> dict:
     """The JSON body a one-line turn sends to llama-server."""
-    from roomkit.providers.openai.ai import OpenAIAIProvider
+    from roomkit.providers.openai import OpenAIAIProvider
 
     sent: list[dict] = []
 

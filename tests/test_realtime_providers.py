@@ -9,6 +9,7 @@ from roomkit_ui.realtime_providers import (
     deepgram_half_duplex,
     realtime_sample_rate,
 )
+from roomkit_ui.session_models import _config as built_config
 
 # -- sample rate ------------------------------------------------------------
 
@@ -63,7 +64,7 @@ def test_deepgram_settings_reach_the_config():
             "deepgram_agent_greeting": "Bonjour!",
         },
     )
-    config = provider._config
+    config = built_config(provider)
     assert voice == "aura-2-agathe-fr"
     assert model == "claude-3-5-haiku-latest"
     assert config.speak_model == "aura-2-agathe-fr"
@@ -107,8 +108,8 @@ def test_deepgram_listen_settings_reach_the_config():
         "deepgram",
         {"deepgram_api_key": "k", "deepgram_agent_listen_language": "fr"},
     )
-    assert provider._config.listen_model == "nova-2"
-    assert provider._config.listen_language == "fr"
+    assert built_config(provider).listen_model == "nova-2"
+    assert built_config(provider).listen_language == "fr"
 
 
 def test_half_duplex_is_deepgram_only_and_defaults_off():
@@ -225,7 +226,7 @@ def test_openai_voice_speed_is_clamped_into_the_api_range():
 
 def _speak_vendors_supported() -> bool:
     """Whether the installed roomkit carries vendor speak stages (>0.44.0)."""
-    from roomkit.providers.deepgram.config import DeepgramAgentConfig
+    from roomkit.providers.deepgram import DeepgramAgentConfig
 
     return "speak_provider" in DeepgramAgentConfig.model_fields
 
@@ -238,9 +239,9 @@ needs_speak_vendors = pytest.mark.skipif(
 
 def test_deepgram_speak_defaults_to_aura_with_no_override():
     provider, _, _ = build_realtime_provider("deepgram", {"deepgram_api_key": "k"})
-    assert getattr(provider._config, "speak_provider", None) is None
-    assert getattr(provider._config, "speak_endpoint", None) is None
-    assert provider._config.speak_model == "aura-2-thalia-en"
+    assert getattr(built_config(provider), "speak_provider", None) is None
+    assert getattr(built_config(provider), "speak_endpoint", None) is None
+    assert built_config(provider).speak_model == "aura-2-thalia-en"
 
 
 @pytest.mark.skipif(
@@ -270,7 +271,7 @@ def test_deepgram_elevenlabs_tts_puts_the_voice_in_the_endpoint_url():
             "elevenlabs_api_key": "xi-key",
         },
     )
-    cfg = provider._config
+    cfg = built_config(provider)
     assert cfg.speak_provider == {"type": "eleven_labs", "model_id": "eleven_turbo_v2_5"}
     assert cfg.speak_endpoint == {
         "url": "wss://api.elevenlabs.io/v1/text-to-speech/cgSgspJ2msm6clMCkdW9/multi-stream-input",
@@ -297,7 +298,7 @@ def test_deepgram_openai_tts_rides_the_speech_endpoint():
             "openai_api_key": "oa-key",
         },
     )
-    cfg = provider._config
+    cfg = built_config(provider)
     assert cfg.speak_provider == {"type": "open_ai", "model": "tts-1", "voice": "alloy"}
     assert cfg.speak_endpoint == {
         "url": "https://api.openai.com/v1/audio/speech",
@@ -311,7 +312,7 @@ def test_deepgram_aura_speed_is_clamped_and_rides_a_custom_provider():
     provider, _, _ = build_realtime_provider(
         "deepgram", {"deepgram_api_key": "k", "deepgram_agent_speak_speed": "2.0"}
     )
-    assert provider._config.speak_provider == {
+    assert built_config(provider).speak_provider == {
         "type": "deepgram",
         "model": "aura-2-thalia-en",
         "speed": 1.5,
@@ -319,4 +320,4 @@ def test_deepgram_aura_speed_is_clamped_and_rides_a_custom_provider():
     provider, _, _ = build_realtime_provider(
         "deepgram", {"deepgram_api_key": "k", "deepgram_agent_speak_speed": "vite"}
     )
-    assert provider._config.speak_provider is None
+    assert built_config(provider).speak_provider is None

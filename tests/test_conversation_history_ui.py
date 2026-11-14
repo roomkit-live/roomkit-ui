@@ -177,7 +177,7 @@ def test_history_open_during_live_updates_when_the_call_ends(qtbot):
 
 async def test_opening_history_repairs_the_archive_even_with_new_saves_disabled(qtbot):
     from roomkit import RoomKit
-    from roomkit.models.event import EventSource, RoomEvent, TextContent
+    from roomkit.models import EventSource, RoomEvent, TextContent
 
     from roomkit_ui import memory
 

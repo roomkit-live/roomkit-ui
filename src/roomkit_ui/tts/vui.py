@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from roomkit_ui.session_models import built_with
 from roomkit_ui.tts._util import require_ref_audio
 
 # roomkit's PRESET_VOICES (tests/test_tts_vui.py keeps the two equal), named
@@ -24,7 +25,8 @@ _DEFAULT_VOICE = "maeve"
 
 def create(settings: dict) -> tuple[Any, int]:
     """Create a Vui TTS provider. Returns (provider, 24000)."""
-    from roomkit.voice.tts.vui import SAMPLE_RATE, VuiTTSConfig, VuiTTSProvider, VuiVoice
+    from roomkit.voice.tts import VuiTTSConfig, VuiTTSProvider, VuiVoice
+    from roomkit.voice.tts.vui import SAMPLE_RATE  # TODO(roomkit): not exported yet
 
     choice = _choice(settings)
     if choice == CLONE:
@@ -32,7 +34,8 @@ def create(settings: dict) -> tuple[Any, int]:
         voice = VuiVoice(ref_audio=ref_audio, ref_text=ref_text)
     else:
         voice = VuiVoice(choice)
-    return VuiTTSProvider(VuiTTSConfig(voices={choice: voice})), SAMPLE_RATE
+    config = VuiTTSConfig(voices={choice: voice})
+    return built_with(VuiTTSProvider(config), config), SAMPLE_RATE
 
 
 def cache_fields(settings: dict) -> tuple:

@@ -13,6 +13,7 @@ from typing import Any
 
 from roomkit_ui.features import REALTIME_PROVIDER_FEATURES, require
 from roomkit_ui.missing_key import MissingKeyError
+from roomkit_ui.session_models import built_with
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ def build_realtime_provider(provider_name: str, settings: dict) -> tuple[Any, st
             raise MissingKeyError("OpenAI API key is required. Open Settings to enter it.")
         model = settings.get("openai_model", "gpt-realtime-2.1")
         voice = settings.get("openai_voice", "alloy")
-        from roomkit.providers.openai.realtime import OpenAIRealtimeProvider
+        from roomkit.providers.openai import OpenAIRealtimeProvider
 
         return OpenAIRealtimeProvider(api_key=api_key, model=model), voice, model
 
@@ -65,7 +66,7 @@ def build_realtime_provider(provider_name: str, settings: dict) -> tuple[Any, st
         raise MissingKeyError("Google API key is required. Open Settings to enter it.")
     model = settings.get("model", _GEMINI_DEFAULT_MODEL)
     voice = settings.get("voice", "Aoede")
-    from roomkit.providers.gemini.realtime import GeminiLiveProvider
+    from roomkit.providers.gemini import GeminiLiveProvider
 
     return GeminiLiveProvider(api_key=api_key, model=model), voice, model
 
@@ -218,8 +219,7 @@ def _build_deepgram_agent(settings: dict) -> tuple[Any, str, str]:
         think_model = "gpt-4o-mini"
     listen_model, listen_version, listen_language = _deepgram_listen_stage(settings)
 
-    from roomkit.providers.deepgram.config import DeepgramAgentConfig
-    from roomkit.providers.deepgram.realtime import DeepgramAgentProvider
+    from roomkit.providers.deepgram import DeepgramAgentConfig, DeepgramAgentProvider
 
     # Vendor speak stages land after roomkit 0.44.0. Pydantic would silently
     # drop the unknown kwargs on an older roomkit — the session would connect
@@ -245,7 +245,7 @@ def _build_deepgram_agent(settings: dict) -> tuple[Any, str, str]:
         greeting=settings.get("deepgram_agent_greeting", "") or None,
         **speak_kwargs,
     )
-    return DeepgramAgentProvider(config), voice_label, think_model
+    return built_with(DeepgramAgentProvider(config), config), voice_label, think_model
 
 
 def _build_elevenlabs_realtime(settings: dict) -> tuple[Any, str, str]:
@@ -260,11 +260,10 @@ def _build_elevenlabs_realtime(settings: dict) -> tuple[Any, str, str]:
             "dashboard). Open Settings to enter it."
         )
 
-    from roomkit.providers.elevenlabs.config import ElevenLabsRealtimeConfig
-    from roomkit.providers.elevenlabs.realtime import ElevenLabsRealtimeProvider
+    from roomkit.providers.elevenlabs import ElevenLabsRealtimeConfig, ElevenLabsRealtimeProvider
 
     config = ElevenLabsRealtimeConfig(api_key=api_key, agent_id=agent_id)
-    return ElevenLabsRealtimeProvider(config), "", agent_id
+    return built_with(ElevenLabsRealtimeProvider(config), config), "", agent_id
 
 
 def _build_xai_realtime(settings: dict) -> tuple[Any, str, str]:
@@ -274,7 +273,7 @@ def _build_xai_realtime(settings: dict) -> tuple[Any, str, str]:
     model = settings.get("xai_model", "") or "grok-2-audio"
     voice = settings.get("xai_voice", "") or "eve"
 
-    from roomkit.providers.xai.realtime import XAIRealtimeProvider
+    from roomkit.providers.xai import XAIRealtimeProvider
 
     return XAIRealtimeProvider(api_key=api_key, model=model), voice, model
 
@@ -305,7 +304,7 @@ def _build_openai_live(settings: dict) -> tuple[Any, str, str]:
     model = settings.get("openai_live_model", "") or "gpt-live-1"
     voice = settings.get("openai_live_voice", "") or "marin"
 
-    from roomkit.providers.openai.live import HostedReasoning, OpenAILiveProvider
+    from roomkit.providers.openai import HostedReasoning, OpenAILiveProvider
 
     backend = HostedReasoning(
         model=settings.get("openai_live_backend_model", "") or "gpt-5.6-terra",
@@ -396,7 +395,10 @@ def _apply_gemini_generation(provider_config: dict[str, Any], settings: dict) ->
     warning in the log; filtering here keeps a setting from being a silent
     no-op on one model and sent on another.
     """
-    from roomkit.providers.gemini.realtime_models import PRE_38_PROFILE, live_model_profile
+    from roomkit.providers.gemini.realtime_models import (  # TODO(roomkit): not exported yet
+        PRE_38_PROFILE,
+        live_model_profile,
+    )
 
     profile = live_model_profile(settings.get("model", "") or _GEMINI_DEFAULT_MODEL)
     if settings.get("gemini_proactive_audio") and profile.proactivity:

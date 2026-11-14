@@ -13,7 +13,7 @@ import httpx
 import pytest
 import roomkit.providers.vllm as vllm
 import shiboken6
-from roomkit.providers.ai.base import AIContext, AIMessage
+from roomkit.providers.ai import AIContext, AIMessage
 
 from roomkit_ui.providers import local
 from roomkit_ui.settings import _DEFAULTS

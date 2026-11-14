@@ -12,8 +12,8 @@ import asyncio
 
 import pytest
 import roomkit
-import roomkit.providers.openai.realtime as openai_realtime
-import roomkit.voice.backends.local as local_backend
+import roomkit.providers.openai as openai_realtime
+import roomkit.voice.backends as local_backend
 
 from roomkit_ui import stt_engine, stt_sessions
 from roomkit_ui.stt_engine import STTEngine

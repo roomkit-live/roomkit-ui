@@ -54,7 +54,7 @@ def test_private_continuation_does_not_overwrite_saved_messages():
 
 
 async def _append(kit, room_id, text, **event_fields):
-    from roomkit.models.event import EventSource, RoomEvent, TextContent
+    from roomkit.models import EventSource, RoomEvent, TextContent
 
     return await kit.store.add_event_auto_index(
         room_id,
@@ -96,7 +96,7 @@ async def test_catalogue_coexists_with_roomkit_and_legacy_import_is_idempotent()
 @pytest.mark.parametrize("already_imported", [False, True])
 async def test_legacy_import_reads_messages_and_repairs_old_snapshots(already_imported):
     from roomkit import RoomKit
-    from roomkit.store.sqlite import SQLiteStore
+    from roomkit.store import SQLiteStore
 
     store = ConversationStore()
     kit = RoomKit(store=memory.build_store({}))

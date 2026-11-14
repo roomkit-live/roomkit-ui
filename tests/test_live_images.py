@@ -56,7 +56,7 @@ def test_a_session_that_cannot_see_says_why(qtbot, picture):
 
 
 async def test_a_voice_channel_session_gets_the_image_as_the_users_turn(qapp, picture):
-    from roomkit.models.event import CompositeContent, MediaContent
+    from roomkit.models import CompositeContent, MediaContent
 
     from roomkit_ui.engine import Engine
 
@@ -91,8 +91,8 @@ async def test_a_realtime_voice_answers_once_every_image_is_in(qapp, picture):
 
 
 def test_only_a_voice_that_injects_images_can_see_one():
-    from roomkit.providers.gemini.realtime import GeminiLiveProvider
-    from roomkit.voice.realtime.mock import MockRealtimeProvider
+    from roomkit.providers.gemini import GeminiLiveProvider
+    from roomkit.voice.realtime import MockRealtimeProvider
 
     from roomkit_ui.engine_realtime import _injects_images
 

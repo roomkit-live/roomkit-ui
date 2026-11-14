@@ -11,18 +11,18 @@ import asyncio
 
 import pytest
 from roomkit import AIChannelTurnConfig, RoomKit
+from roomkit.channels import AIChannel
 from roomkit.channels._voice_speakers import default_sender_name
-from roomkit.channels.ai import AIChannel
-from roomkit.models.enums import ChannelCategory, EventType
-from roomkit.voice.audio_frame import AudioFrame
-from roomkit.voice.backends.mock import MockVoiceBackend
-from roomkit.voice.base import SpeakerSegment, TranscriptionResult
+from roomkit.models import ChannelCategory, EventType
+from roomkit.voice import AudioFrame, SpeakerSegment, TranscriptionResult
+from roomkit.voice.backends import MockVoiceBackend
 from roomkit.voice.pipeline import AudioPipelineConfig
-from roomkit.voice.stt.base import STTProvider
+from roomkit.voice.stt import STTProvider
 from vc_harness import FakeEngine, TokenAI, until
 
 from roomkit_ui.engine_vc import VoiceChannelMixin, _build_voice_channel
 from roomkit_ui.hooks import register_vc_hooks
+from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.speaker_naming import (
     FIRST_VOICE_NOTICE,
     NAMING_NOTICE,
@@ -191,9 +191,9 @@ def test_speaker_identification_switches_muse_to_its_diarization_mode():
     stt = build_meta_stt({**base, "diarization_enabled": True}, lambda _s: None)
     plain = build_meta_stt(base, lambda _s: None)
 
-    assert stt._config.mode == "DIARIZATION"
+    assert built_config(stt).mode == "DIARIZATION"
     assert stt.supports_diarization
-    assert plain._config.mode == "ENDPOINTING"
+    assert built_config(plain).mode == "ENDPOINTING"
 
 
 def test_a_label_is_named_as_roomkit_names_it():
