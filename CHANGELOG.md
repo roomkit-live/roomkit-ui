@@ -16,8 +16,16 @@ Each released section is the source for that version's GitHub release notes.
   messages) — since roomkit 0.112 a trace names an error's type only, and leaves out the
   addresses messages came from and went to, as either can quote personal data. The switch
   records them again; off by default.
+- **GPT-Live 1.1** (Settings → Conversation → Voice setup, OpenAI GPT-Live) — OpenAI's
+  newer live model is now the default: same session, same price, its concurrent sessions
+  counted apart from GPT-Live 1's. A GPT-Live 1 saved as the old default moves to it, and
+  the chat says so once; GPT-Live 1 stays in the list. Nine voices come with it, for
+  French (Brise, Sillage), German, Hindi, Japanese and Korean.
 
 ### Changed
+- **OpenAI's conversation model is GPT-6 Luna by default** (Think · LLM), where it was
+  GPT-4o, which OpenAI shuts down on 2027-01-14. A GPT-4o saved as the old default moves
+  to it, and the chat says so once.
 - **RoomKit UI now requires roomkit 0.116.** The conversation history migrates to
   roomkit's new database schema the first time it opens; an earlier RoomKit UI release
   can no longer open it afterwards.

@@ -301,7 +301,7 @@ def _build_openai_live(settings: dict) -> tuple[Any, str, str]:
     api_key = settings.get("openai_api_key", "")
     if not api_key:
         raise MissingKeyError("OpenAI API key is required. Open Settings to enter it.")
-    model = settings.get("openai_live_model", "") or "gpt-live-1"
+    model = settings.get("openai_live_model", "") or "gpt-live-1.1"
     voice = settings.get("openai_live_voice", "") or "marin"
 
     from roomkit.providers.openai import HostedReasoning, OpenAILiveProvider

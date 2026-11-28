@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QWidget
 
-LIVE_MODELS = ["gpt-live-1"]  # used only if roomkit's catalog cannot be read
+LIVE_MODELS = ["gpt-live-1.1", "gpt-live-1"]  # used only if roomkit's catalog cannot be read
 LIVE_VOICES = ["marin"]
 BACKEND_EFFORTS = [("Low (fastest)", "low"), ("Medium", "medium"), ("High", "high")]
 
@@ -53,7 +53,7 @@ class GPTLiveFields:
     def __init__(self, settings: dict, form: QFormLayout) -> None:
         self.model = QComboBox()
         self.model.addItems(_live_models())
-        _select_text(self.model, settings.get("openai_live_model", "") or "gpt-live-1")
+        _select_text(self.model, settings.get("openai_live_model", "") or "gpt-live-1.1")
 
         self.voice = QComboBox()
         for vid, traits in _live_voices():

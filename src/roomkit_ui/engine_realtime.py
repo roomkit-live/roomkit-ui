@@ -89,6 +89,8 @@ class RealtimeMixin:
     _pending_tool_calls: int
 
     async def _start_realtime(self, settings: dict) -> None:
+        from roomkit_ui.settings import take_model_notices
+
         try:
             provider_name = settings.get("provider", "gemini")
             system_prompt = self._compose_session_prompt(settings)  # type: ignore[attr-defined]
@@ -118,6 +120,10 @@ class RealtimeMixin:
 
             # Built before the tools: a missing key fails before MCP connects.
             media = build_media()
+            # A saved default moved on (settings._RETIRED_DEFAULTS, GPT-Live 1
+            # included): said once, in whichever session opens first.
+            for notice in take_model_notices():
+                self.session_notice.emit(notice)  # type: ignore[attr-defined]
             notify_missing_aec(aec_mode, media.aec, self.session_notice.emit)  # type: ignore[attr-defined]
             if self._call_apps:
                 self.session_notice.emit(call_notice(self._call_apps))  # type: ignore[attr-defined]

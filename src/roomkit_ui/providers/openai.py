@@ -17,6 +17,6 @@ def create(settings: dict) -> Any:
     return OpenAIAIProvider(
         OpenAIConfig(
             api_key=api_key,
-            model=settings.get("vc_openai_model", "gpt-4o"),
+            model=settings.get("vc_openai_model", "gpt-6-luna"),
         )
     )

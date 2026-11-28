@@ -183,7 +183,7 @@ VC_GEMINI_MODELS = _catalog_models("gemini")
 
 # A cloud provider's model before the user picks one: its factory's default
 # (Claude's is the catalog's first).
-_DEFAULT_MODELS = {"openai": "gpt-4o", "gemini": "gemini-3.8-flash"}
+_DEFAULT_MODELS = {"openai": "gpt-6-luna", "gemini": "gemini-3.8-flash"}
 
 
 def cloud_model_combo(provider: str, model_id: str) -> QComboBox:

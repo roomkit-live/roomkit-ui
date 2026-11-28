@@ -109,3 +109,24 @@ def test_another_elevenlabs_pick_is_kept():
     save_settings({"elevenlabs_model": "eleven_flash_v2_5"})
 
     assert load_settings()["elevenlabs_model"] == "eleven_flash_v2_5"
+
+
+def test_the_old_gpt_live_default_moves_to_1_1_and_says_so_once():
+    save_settings({"openai_live_model": "gpt-live-1"})
+
+    assert load_settings()["openai_live_model"] == _DEFAULTS["openai_live_model"] == "gpt-live-1.1"
+    notices = take_model_notices()
+    assert any("GPT-Live now runs on GPT-Live 1.1" in n for n in notices)
+    assert take_model_notices() == []
+
+
+def test_the_old_openai_default_moves_to_gpt_6_luna_and_says_so_once():
+    from roomkit.providers.openai import OpenAIAIProvider
+
+    save_settings({"vc_openai_model": "gpt-4o"})
+
+    model = load_settings()["vc_openai_model"]
+    assert model == _DEFAULTS["vc_openai_model"] == "gpt-6-luna"
+    assert model in {m.id for m in OpenAIAIProvider.available_models() if not m.deprecated}
+    assert any("GPT-4o is shut down on 2027-01-14" in n for n in take_model_notices())
+    assert take_model_notices() == []

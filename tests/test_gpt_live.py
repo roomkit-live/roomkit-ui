@@ -35,7 +35,7 @@ def test_gpt_live_defaults_mirror_roomkits_example():
 
     assert isinstance(provider, OpenAILiveProvider)
     assert provider.full_duplex
-    assert (model, voice) == ("gpt-live-1", "marin")
+    assert (model, voice) == ("gpt-live-1.1", "marin")  # roomkit 0.116's default
     backend = provider.delegation
     assert isinstance(backend, HostedReasoning)
     assert (backend.model, backend.reasoning_effort) == ("gpt-5.6-terra", "low")
@@ -177,11 +177,13 @@ def test_gpt_live_combos_come_from_its_catalogs_and_round_trip(section):
     voices = [fields.voice.itemData(i) for i in range(fields.voice.count())]
 
     assert "marin" in voices and "bossa" in voices  # GPT-Live's voices, not Realtime's
+    assert "brise" in voices and "sillage" in voices  # its French voices (roomkit 0.116)
+    assert fields.model.findText("gpt-live-1.1") >= 0
     assert fields.model.findText("gpt-live-1") >= 0
     out = page.get_settings()
     assert out["provider"] == "openai_live"
     assert out["openai_live_voice"] == "cedar"
-    assert out["openai_live_model"] == "gpt-live-1"
+    assert out["openai_live_model"] == "gpt-live-1.1"
     assert out["openai_live_backend_model"] == "gpt-5.6-terra"
     assert out["openai_live_backend_effort"] == "low"
 

@@ -104,7 +104,7 @@ _DEFAULTS = {
     "vc_llm_provider": "anthropic",  # "anthropic" | "openai" | "gemini"
     "anthropic_api_key": "",
     "vc_anthropic_model": "claude-sonnet-5-5",
-    "vc_openai_model": "gpt-4o",
+    "vc_openai_model": "gpt-6-luna",
     "vc_gemini_model": "gemini-3.8-flash",
     "vc_stt_provider": "local",  # voice_setup.VC_STT_PROVIDERS
     "vc_tts_provider": "piper",  # voice_setup.VC_TTS_PROVIDERS
@@ -241,7 +241,7 @@ _DEFAULTS = {
     "vc_tts_audio_tags": False,
     # OpenAI GPT-Live (roomkit 0.70+, full-duplex): the live model talks, a backend
     # model OpenAI hosts reasons and calls the tools
-    "openai_live_model": "gpt-live-1",
+    "openai_live_model": "gpt-live-1.1",  # roomkit's default since 0.116
     "openai_live_voice": "marin",
     "openai_live_backend_model": "gpt-5.6-terra",  # roomkit's example backend
     "openai_live_backend_effort": "low",  # low | medium | high
@@ -360,6 +360,20 @@ _RETIRED_DEFAULTS: dict[str, tuple[str, str, str]] = {
         "eleven_v4",
         "ElevenLabs now uses v4, which starts speaking while the reply is written. "
         "v3 is still in Settings → AI Provider → TTS.",
+    ),
+    # Deprecated in roomkit 0.115's catalog, shut down by OpenAI on 2027-01-14.
+    "vc_openai_model": (
+        "gpt-4o",
+        "gpt-6-luna",
+        "GPT-4o is shut down on 2027-01-14: the voice channel now uses GPT-6 Luna. "
+        "Pick another model in Settings → AI Provider → LLM.",
+    ),
+    # roomkit 0.116 opens GPT-Live on 1.1: same session, events and price.
+    "openai_live_model": (
+        "gpt-live-1",
+        "gpt-live-1.1",
+        "GPT-Live now runs on GPT-Live 1.1, OpenAI's newer live model. "
+        "GPT-Live 1 is still in Settings → Conversation → Voice setup.",
     ),
 }
 _NOTICES_GROUP = "notices"
