@@ -358,12 +358,17 @@ def _voice_error_notice(prefix: str, data: dict) -> str:
     return f"{notice}: {error}" if error else notice
 
 
-def register_realtime_hooks(kit: Any, engine: Any) -> None:
+def register_realtime_hooks(kit: Any, engine: Any, *, full_duplex: bool = False) -> None:
     """Register framework hooks for RealtimeVoiceChannel.
 
     Audio levels, and both transcription triggers routed to the chat.  A
     realtime session has no speaker source (diarization is voice-channel
     only, see engine_realtime), so its transcripts carry no speaker.
+
+    *full_duplex* (GPT-Live): the model handles being talked over itself,
+    so roomkit reports no barge-in and the reply's transcript runs on as
+    one turn.  The user's turn opening over it is said to the chat
+    (``reply_talked_over``), which ends the reply's entry there.
     """
     import logging
 
@@ -391,6 +396,8 @@ def register_realtime_hooks(kit: Any, engine: Any) -> None:
             if event.is_final:
                 cut = False
             return HookResult.allow()
+        if full_duplex:
+            _say_talk_over(engine, role)
         _show_realtime_transcript(engine, text, role, final=event.is_final)
         return HookResult.allow()
 
@@ -406,6 +413,8 @@ def register_realtime_hooks(kit: Any, engine: Any) -> None:
         role = str(getattr(event, "role", "user") or "user")
         if role == "assistant" and cut:
             return
+        if full_duplex:
+            _say_talk_over(engine, role)
         _show_realtime_transcript(engine, str(event.text), role, final=False)
 
     # The user's speech cut the reply.  roomkit reports it for a provider
@@ -428,6 +437,19 @@ def register_realtime_hooks(kit: Any, engine: Any) -> None:
         # A cut reply whose final never came leaves the next reply alone.
         nonlocal cut
         cut = False
+
+
+def _say_talk_over(engine: Any, role: str) -> None:
+    """The user's turn opens while the assistant's reply is still coming:
+    say so before the turn's first words reach the chat."""
+    if role == "assistant" or engine._partial_buffers.get(role):
+        return  # not the user, or a turn already open
+    if not engine._partial_buffers.get("assistant"):
+        return  # no reply being said
+    try:
+        engine.reply_talked_over.emit()
+    except Exception:
+        pass
 
 
 def _show_realtime_transcript(engine: Any, text: str, role: str, *, final: bool) -> None:

@@ -169,3 +169,66 @@ async def test_a_cut_after_the_final_holds_nothing_back(qapp):
     await final(_final("It will rain.", "assistant"), None)
 
     assert engine.emitted[-1] == ("It will rain.", "assistant", True)
+
+
+class _FullDuplexEngine(_FakeEngine):
+    reply_talked_over = Signal()
+
+
+async def test_the_user_opening_a_turn_over_a_full_duplex_reply_is_said_once(qapp):
+    engine = _FullDuplexEngine()
+    kit = _FakeKit()
+    register_realtime_hooks(kit, engine, full_duplex=True)
+    talked_over = []
+    engine.reply_talked_over.connect(lambda: talked_over.append(len(engine.emitted)))
+    partial = _hook(kit, "on_partial_transcription")
+    final = _hook(kit, "on_transcription")
+
+    await partial(_event("Un drum kit ?", "assistant"), None)
+    await partial(_event("Non,", "user"), None)
+    await partial(_event(" room kit", "user"), None)
+    await final(_final("Non, room kit", "user"), None)
+    await partial(_event(" Ah, pardon.", "assistant"), None)
+
+    assert talked_over == [1]  # once, before the user's first words reached the chat
+    assert engine.emitted[1] == ("Non,", "user", False)
+
+
+async def test_a_user_final_alone_over_a_full_duplex_reply_is_said(qapp):
+    engine = _FullDuplexEngine()
+    kit = _FakeKit()
+    register_realtime_hooks(kit, engine, full_duplex=True)
+    talked_over = []
+    engine.reply_talked_over.connect(lambda: talked_over.append(True))
+
+    await _hook(kit, "on_partial_transcription")(_event("Ça te va ?", "assistant"), None)
+    await _hook(kit, "on_transcription")(_final("Ouais, ça me va", "user"), None)
+
+    assert talked_over == [True]
+
+
+async def test_the_user_speaking_after_the_reply_talks_over_nothing(qapp):
+    engine = _FullDuplexEngine()
+    kit = _FakeKit()
+    register_realtime_hooks(kit, engine, full_duplex=True)
+    talked_over = []
+    engine.reply_talked_over.connect(lambda: talked_over.append(True))
+    final = _hook(kit, "on_transcription")
+
+    await final(_final("Ça te va ?", "assistant"), None)
+    await _hook(kit, "on_partial_transcription")(_event("Oui", "user"), None)
+
+    assert talked_over == []
+
+
+async def test_a_half_duplex_provider_leaves_the_reply_to_its_barge_in(qapp):
+    engine = _FullDuplexEngine()
+    kit = _FakeKit()
+    register_realtime_hooks(kit, engine)
+    talked_over = []
+    engine.reply_talked_over.connect(lambda: talked_over.append(True))
+
+    await _hook(kit, "on_partial_transcription")(_event("Tomorrow it", "assistant"), None)
+    await _hook(kit, "on_partial_transcription")(_event("Wait", "user"), None)
+
+    assert talked_over == []

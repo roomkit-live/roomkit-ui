@@ -21,6 +21,8 @@ Each released section is the source for that version's GitHub release notes.
   counted apart from GPT-Live 1's. A GPT-Live 1 saved as the old default moves to it, and
   the chat says so once; GPT-Live 1 stays in the list. Nine voices come with it, for
   French (Brise, Sillage), German, Hindi, Japanese and Korean.
+- **A light "Interrupted" mark** — a raised hand and one word under a reply you cut or,
+  with GPT-Live, spoke over. It replaces the "— interrupted" text.
 
 ### Changed
 - **OpenAI's conversation model is GPT-6 Luna by default** (Think · LLM), where it was
@@ -41,6 +43,13 @@ Each released section is the source for that version's GitHub release notes.
   module path inside roomkit can move in any release.
 
 ### Fixed
+- **GPT-Live's words come after yours when you speak over it** — it answers within the
+  reply it was saying, and the chat kept writing that answer into the reply's entry,
+  above what you had said. The entry now ends where you started speaking, and what it
+  says next follows your words.
+- **A tool called in the middle of a spoken sentence no longer splits it** (GPT-Live
+  speaks on while its tools run): the sentence ends above the tool's row, where "je mets",
+  the row, then "la fiche à jour." showed.
 - **The assistant reads who said what again when several people speak** (Voice Channel,
   with Meta Muse or the enrolled-voice identification) — roomkit 0.112 counts a
   conversation's speakers by participant, so every voice of the microphone read as one

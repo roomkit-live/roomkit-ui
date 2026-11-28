@@ -131,6 +131,7 @@ class MainWindow(QMainWindow):
         self._engine.mic_audio_level.connect(self._vu.set_mic_level)
         self._engine.speaker_audio_level.connect(self._vu.set_speaker_level)
         self._engine.reply_interrupted.connect(self._on_reply_interrupted)
+        self._engine.reply_talked_over.connect(self._on_reply_talked_over)
         self._engine.error_occurred.connect(self._on_error)
         # The engine logged it already, as what it is: a backend not installed.
         self._engine.component_missing.connect(
@@ -466,6 +467,12 @@ class MainWindow(QMainWindow):
 
     def _on_reply_interrupted(self, heard_ms: int) -> None:
         self._chat.interrupt_reply(heard_ms)
+        self._history.changed()
+
+    def _on_reply_talked_over(self) -> None:
+        if self._engine.state != EngineState.ACTIVE:
+            return
+        self._chat.talk_over_reply()
         self._history.changed()
 
     def _ask_voice_name(self, voice: str) -> None:

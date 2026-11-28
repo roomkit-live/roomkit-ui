@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
@@ -34,6 +35,32 @@ if TYPE_CHECKING:
 
 # Entrance fade for new rows (bubbles, tool/info pills).
 _FADE_IN_MS = 220
+
+# Where a sentence ends: its punctuation, closing quotes or brackets, then a
+# space or the end ("3.5" goes on).
+_SENTENCE_END = re.compile(r"[.!?…]+[\"'»”)\]]*(?=\s|$)")
+_ENDS_SENTENCE = re.compile(r"[.!?…][\"'»”)\]]*$")
+# What a sentence's next words may start with when they go on with it.
+_CONTINUING_PUNCTUATION = ",.;:!?…)]»”"
+
+
+def _mid_sentence(text: str) -> bool:
+    """Whether *text* stops inside a sentence."""
+    stripped = text.rstrip()
+    return bool(stripped) and _ENDS_SENTENCE.search(stripped) is None
+
+
+def _goes_on(text: str) -> bool:
+    """Whether *text* goes on with the sentence before it: it opens on a
+    lower-case word or on that sentence's punctuation."""
+    stripped = text.lstrip()
+    return bool(stripped) and (stripped[0].islower() or stripped[0] in _CONTINUING_PUNCTUATION)
+
+
+def _sentence_end(text: str) -> int | None:
+    """Where the first sentence of *text* ends, None if it does not."""
+    match = _SENTENCE_END.search(text)
+    return match.end() if match else None
 
 
 def _fade_in(widget: QWidget) -> None:
@@ -96,6 +123,10 @@ class ChatView(QScrollArea):
         # and the next entry shows only the words after what that one did.
         self._reply_text = ""
         self._reply_shown = ""
+        # A spoken entry a tool row closed in the middle of a sentence (a
+        # realtime voice goes on speaking while its tools run): the words
+        # that end that sentence still go to it, above the row.
+        self._reply_tail: ChatBubble | None = None
         self._tool_calls: dict[str, ToolActivity] = {}
 
         self._empty_state = ConversationWelcome()
@@ -199,15 +230,29 @@ class ChatView(QScrollArea):
         final while its words are still revealing.  A reply fully shown is
         left as it is.
         """
-        reply = self._reply or self._last_assistant_bubble
-        self._reply = None
+        reply = self._reply or self._reply_tail or self._last_assistant_bubble
+        self._reply = self._reply_tail = None
         self._end_reply()
         if reply is not None and not reply.finalized:
             reply.cut_short(heard_ms)
 
+    def talk_over_reply(self) -> None:
+        """The user started speaking over the reply being said, which a
+        full-duplex voice (GPT-Live) handles alone: nothing is cut, but the
+        reply's entry ends here, marked, and its next words open an entry
+        after the user's.  The reply's text goes on whole (_unshown)."""
+        reply = self._reply or self._reply_tail
+        self._reply = self._reply_tail = None
+        if reply is None:
+            return
+        self._reply_shown = self._reply_text
+        reply.talked_over()
+
     def _add_reply_text(self, text: str, is_final: bool, speaker_name: str) -> None:
         self._reply_text = text
         text = self._unshown(text)
+        if self._reply_tail is not None:
+            text = self._end_tail_sentence(text, is_final)
         if not text:
             if is_final:  # every word of it is in the entries before
                 self._end_reply()
@@ -248,8 +293,41 @@ class ChatView(QScrollArea):
             matched += 1
         return ""
 
+    def _end_tail_sentence(self, text: str, is_final: bool) -> str:
+        """Give the entry a tool row closed mid-sentence the words of *text*
+        that end its sentence; return the rest, for the entry after the row.
+
+        Words that do not go on with that sentence (a capital, the reply's
+        next thought) leave it as it is.
+        """
+        tail = self._reply_tail
+        if tail is None or not text.strip():
+            if is_final:
+                self._close_tail()
+            return text
+        if not _goes_on(text):
+            self._close_tail()
+            return text
+        end = _sentence_end(text)
+        head, rest = (text, "") if end is None else (text[:end], text[end:])
+        # _unshown drops the space between the two parts; punctuation takes none.
+        head = head.lstrip()
+        space = "" if head[0] in _CONTINUING_PUNCTUATION else " "
+        tail.update_stream(tail.text().rstrip() + space + head)
+        self._reply_shown += head
+        if end is not None or is_final:
+            self._close_tail()
+        return rest
+
+    def _close_tail(self) -> None:
+        """The sentence a tool row cut will not end in its entry any more."""
+        tail, self._reply_tail = self._reply_tail, None
+        if tail is not None and not tail.finalized:
+            tail.finalize()
+
     def _end_reply(self) -> None:
         self._reply_text = self._reply_shown = ""
+        self._close_tail()
 
     def _add_turn_text(self, text: str, role: str, is_final: bool, speaker_name: str) -> None:
         turn = self._current_bubble
@@ -259,6 +337,8 @@ class ChatView(QScrollArea):
             if speaker_name:
                 self._label_bubble(turn, speaker_name)
         else:
+            # A sentence a tool row cut is not finished above the user's words.
+            self._close_tail()
             if turn is not None:
                 # Same utterance re-classified by diarization (user↔other):
                 # replace the old bubble instead of keeping both.
@@ -342,11 +422,22 @@ class ChatView(QScrollArea):
         _fade_in(widget)
         self._scroll_to_bottom()
 
-    def _finalize_current_bubble(self) -> None:
-        if self._reply is not None:
+    def _finalize_current_bubble(self, *, keep_sentence: bool = False) -> None:
+        """Close the entries open before a row is added below them.
+
+        *keep_sentence* (a tool row): a spoken reply closed in the middle of
+        a sentence stays open for the words that end it (``_reply_tail``).
+        """
+        reply = self._reply
+        if reply is not None:
             # Closed inside its reply: the reply's next words open an entry
             # of their own, and show only themselves.
             self._reply_shown = self._reply_text
+            # _reply_text is a spoken reply's (a written one never sets it).
+            if keep_sentence and self._reply_text and _mid_sentence(reply.text()):
+                self._reply_tail, self._reply = reply, None
+        if not keep_sentence:
+            self._close_tail()
         for bubble in (self._current_bubble, self._reply):
             if bubble is not None and not bubble.finalized:
                 bubble.finalize()
@@ -362,7 +453,7 @@ class ChatView(QScrollArea):
         """Insert one compact row, updated by invocation ID when it finishes."""
         if call.id in self._tool_calls:
             return self._tool_calls[call.id]
-        self._finalize_current_bubble()
+        self._finalize_current_bubble(keep_sentence=True)
         self._hide_live_prompt()
         row = ToolActivity(call, self._container)
         self._tool_calls[call.id] = row
@@ -501,7 +592,7 @@ class ChatView(QScrollArea):
                     widget.finalize(interrupted=True)
                 widget.deleteLater()
         self._current_bubble = None
-        self._reply = None
+        self._reply = self._reply_tail = None
         self._end_reply()
         self._last_assistant_bubble = None
         self._tool_calls.clear()

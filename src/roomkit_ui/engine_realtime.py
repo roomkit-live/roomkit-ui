@@ -154,7 +154,11 @@ class RealtimeMixin:
                 skills=skills_registry,
             )
 
-            register_realtime_hooks(self._kit, self)  # type: ignore[attr-defined]
+            register_realtime_hooks(
+                self._kit,
+                self,
+                full_duplex=bool(getattr(media.provider, "full_duplex", False)),
+            )
 
             self._spk_rms_queue.clear()  # type: ignore[attr-defined]
             self._spk_timer.start()  # type: ignore[attr-defined]

@@ -475,9 +475,12 @@ while it runs).
 
 Compact chat window (420 px wide, height resizable): the user's turns in a subtle bubble, the assistant's
 text typeset in the column and rolling out with its voice, cut back to what had been said
-(estimated from the audio played) with an "— interrupted" mark when roomkit's barge-in
-stops the voice (speech it lets through, with barge-in off or an "ok", leaves the reply
-whole); markdown; animated VU meter; a sliding session panel with tools, skills and
+(estimated from the audio played) with an "Interrupted" mark (a raised hand) when
+roomkit's barge-in stops the voice (speech it lets through, with barge-in off or an "ok",
+leaves the reply whole). GPT-Live takes being talked over itself and goes on in the same
+turn: the reply's entry ends where the user started speaking, marked, and the words it
+says next come after the user's. A tool called in the middle of a spoken sentence lets
+that sentence end above its row; markdown; animated VU meter; a sliding session panel with tools, skills and
 reported usage. The panel lists the active STT, LLM, TTS, voice, speaking decision and
 thinker models. Realtime shows integrated audio, separate transcription or delegated
 reasoning when used, and Deepgram's three stages. ElevenLabs agent models managed remotely

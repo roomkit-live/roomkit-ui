@@ -7,8 +7,9 @@ from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from roomkit_ui.icons import svg_icon
 from roomkit_ui.images import ImageAttachment, restore_images
 from roomkit_ui.theme import CHAT_FONT_SIZE_PX, colors, fixed_font_family
 from roomkit_ui.theme_live import bind_theme, themed_style
@@ -114,6 +115,38 @@ class _SpeakerLabel(QLabel):
         if self._clickable and event.button() == Qt.LeftButton:
             self.clicked.emit()
         super().mouseReleaseEvent(event)
+
+
+class _InterruptedMark(QWidget):
+    """The light mark under a reply the user cut or spoke over: a raised
+    hand and one word, in the muted colour, under the reply's first letter."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        layout = QHBoxLayout(self)
+        # The hand's stroke under the reply's first letter: the row margin
+        # (16), the text padding (14), its label's inset, less the icon's own.
+        layout.setContentsMargins(36, 0, 16, 2)
+        layout.setSpacing(4)
+        self._icon = QLabel()
+        self._icon.setFixedSize(13, 13)
+        self._text = QLabel("Interrupted")
+        layout.addWidget(self._icon)
+        layout.addWidget(self._text)
+        layout.addStretch()
+        self.setToolTip("You spoke over this reply")
+        themed_style(
+            self._text,
+            lambda c: (
+                f"QLabel {{ color: {c['TEXT_SECONDARY']}; font-size: 11px;"
+                f" background: transparent; }}"
+            ),
+        )
+        bind_theme(self, self._render_icon)
+
+    def _render_icon(self) -> None:
+        color = colors()["TEXT_SECONDARY"]
+        self._icon.setPixmap(svg_icon("hand-raised", color, 13).pixmap(13, 13))
 
 
 class ChatBubble(QFrame):
@@ -246,21 +279,10 @@ class ChatBubble(QFrame):
             row.addWidget(self._bubble, 1)
             row.addStretch()
 
-        # ── Barge-in marker ── (assistant only; shown when cut short)
-        self._interrupted_label: QLabel | None = None
+        # ── Interruption mark ── (assistant only; shown when cut or talked over)
+        self._interrupted_label: _InterruptedMark | None = None
         if not is_user:
-            self._interrupted_label = QLabel("— interrupted")
-            themed_style(
-                self._interrupted_label,
-                lambda c: (
-                    f"QLabel {{"
-                    f"  color: {c['TEXT_SECONDARY']};"
-                    f"  font-size: 11px;"
-                    f"  background: transparent;"
-                    f"  padding: 0px 14px 2px 14px;"
-                    f"}}"
-                ),
-            )
+            self._interrupted_label = _InterruptedMark()
             self._interrupted_label.setVisible(False)
 
         # ── Outer layout ──
@@ -455,6 +477,14 @@ class ChatBubble(QFrame):
         if heard_ms >= 0:
             self._raw_text = _said_in(self._raw_text, heard_ms)
         self.finalize(interrupted=True)
+
+    def talked_over(self) -> None:
+        """The user spoke over this reply and a full-duplex voice took it from
+        there: its entry ends with the mark.  Nothing was cut, so its words
+        keep revealing at their pace."""
+        if self._interrupted_label is not None:
+            self._interrupted_label.setVisible(True)
+        self.finalize()
 
     def _refresh_markdown(self) -> None:
         if self._finalized and self._role not in ("user", "other"):

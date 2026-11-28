@@ -281,3 +281,178 @@ def test_the_final_after_a_tool_row_finishes_the_entry_it_follows(qapp, monkeypa
         assert (first.text(), second.text()) == ("Je regarde.", "Une seule **campagne**.")
     finally:
         view.deleteLater()
+
+
+def _rows(view):
+    """The transcript in its order: ("assistant"|"user", text) and ("tool", name)."""
+    from roomkit_ui.widgets.tool_activity import ToolActivity
+
+    rows = []
+    for i in range(view._layout.count()):
+        widget = view._layout.itemAt(i).widget()
+        if isinstance(widget, bubble_mod.ChatBubble):
+            rows.append((widget.role, widget.text()))
+        elif isinstance(widget, ToolActivity):
+            rows.append(("tool", widget.call.name))
+    return rows
+
+
+def test_words_said_after_the_user_spoke_over_a_full_duplex_reply_come_after(qapp, monkeypatch):
+    """GPT-Live answers the user within the same turn: "Un drum kit… ?", the
+    user's "Non, room kit", then "Ah, pardon…" — which landed in the entry
+    above the user's words, and nothing said the reply was cut into."""
+    _fast(monkeypatch)
+    view = ChatView()
+    try:
+        asked = "Un drum kit, ou une batterie en français ?"
+        view.add_transcription(asked, "assistant", False)
+        first = view._reply
+
+        view.talk_over_reply()
+        view.add_transcription("Non, room kit", "user", True)
+        view.add_transcription(f"{asked} Ah, pardon.", "assistant", False)
+        view.add_transcription(f"{asked} Ah, pardon. Un room kit ?", "assistant", True)
+
+        assert _rows(view) == [
+            ("assistant", asked),
+            ("user", "Non, room kit"),
+            ("assistant", "Ah, pardon. Un room kit ?"),
+        ]
+        second = _assistant_bubbles(view)[-1]
+        assert _pump_until(lambda: first.finalized and second.finalized)
+        assert first._interrupted_label.isHidden() is False
+        assert first.snapshot()["interrupted"] is True
+        assert second._interrupted_label.isHidden() is True
+    finally:
+        view.deleteLater()
+
+
+def test_talking_over_keeps_the_reply_words_revealing(qapp, monkeypatch):
+    """Nothing was cut: the words already written keep their pace."""
+    monkeypatch.setattr(bubble_mod, "_STREAM_WORD_MS", 10_000)  # reveal frozen mid-way
+    view = ChatView()
+    try:
+        view.add_transcription(REPLY, "assistant", False)
+        reply = view._reply
+
+        view.talk_over_reply()
+
+        assert reply.text() == REPLY  # not trimmed to an estimate
+        assert reply._interrupted_label.isHidden() is False
+        assert view._reply is None
+    finally:
+        view.deleteLater()
+
+
+def test_talking_over_nothing_marks_nothing(qapp, monkeypatch):
+    _fast(monkeypatch)
+    view = ChatView()
+    try:
+        view.add_transcription("Done.", "assistant", True)
+        (reply,) = _assistant_bubbles(view)
+
+        view.talk_over_reply()
+
+        assert reply._interrupted_label.isHidden() is True
+    finally:
+        view.deleteLater()
+
+
+def test_a_tool_row_in_mid_sentence_lets_the_sentence_end_above_it(qapp, monkeypatch):
+    """GPT-Live speaks on while its backend calls a tool: "Je les note et je
+    mets", the row, "la fiche à jour." — the sentence was cut by the row."""
+    from roomkit_ui.tool_events import ToolCall
+
+    _fast(monkeypatch)
+    view = ChatView()
+    try:
+        said = "Très bien. Je les note et je mets"
+        view.add_transcription(said, "assistant", False)
+        view.add_tool_call(ToolCall("c1", "update_character", "{}"))
+        view.add_transcription(f"{said} la fiche", "assistant", False)
+        view.add_transcription(f"{said} la fiche à jour. C'est fait.", "assistant", False)
+        view.add_transcription(f"{said} la fiche à jour. C'est fait.", "assistant", True)
+
+        assert _rows(view) == [
+            ("assistant", "Très bien. Je les note et je mets la fiche à jour."),
+            ("tool", "update_character"),
+            ("assistant", "C'est fait."),
+        ]
+        entries = _assistant_bubbles(view)
+        assert _pump_until(lambda: all(bubble.finalized for bubble in entries))
+    finally:
+        view.deleteLater()
+
+
+def test_a_sentence_ended_by_its_punctuation_alone_keeps_one_entry(qapp, monkeypatch):
+    from roomkit_ui.tool_events import ToolCall
+
+    _fast(monkeypatch)
+    view = ChatView()
+    try:
+        view.add_transcription(" Parfait, merci", "assistant", False)
+        view.add_tool_call(ToolCall("c1", "seat_players", "{}"))
+        view.add_transcription(" Parfait, merci.", "assistant", True)
+
+        assert _rows(view) == [("assistant", " Parfait, merci."), ("tool", "seat_players")]
+        (entry,) = _assistant_bubbles(view)
+        assert _pump_until(lambda: entry.finalized)
+    finally:
+        view.deleteLater()
+
+
+def test_words_after_a_tool_row_that_start_anew_open_their_own_entry(qapp, monkeypatch):
+    from roomkit_ui.tool_events import ToolCall
+
+    _fast(monkeypatch)
+    view = ChatView()
+    try:
+        view.add_transcription("Je regarde", "assistant", False)
+        view.add_tool_call(ToolCall("c1", "list_campaigns", "{}"))
+        view.add_transcription("Je regarde Il y en a une.", "assistant", True)
+
+        assert _rows(view) == [
+            ("assistant", "Je regarde"),
+            ("tool", "list_campaigns"),
+            ("assistant", "Il y en a une."),
+        ]
+        entries = _assistant_bubbles(view)
+        assert _pump_until(lambda: all(bubble.finalized for bubble in entries))
+    finally:
+        view.deleteLater()
+
+
+def test_a_sentence_cut_by_a_tool_row_does_not_end_above_the_user(qapp, monkeypatch):
+    from roomkit_ui.tool_events import ToolCall
+
+    _fast(monkeypatch)
+    view = ChatView()
+    try:
+        view.add_transcription("Je mets", "assistant", False)
+        view.add_tool_call(ToolCall("c1", "update_character", "{}"))
+        view.add_transcription("Oui", "user", True)
+        view.add_transcription("Je mets la fiche à jour.", "assistant", True)
+
+        assert _rows(view) == [
+            ("assistant", "Je mets"),
+            ("tool", "update_character"),
+            ("user", "Oui"),
+            ("assistant", "la fiche à jour."),
+        ]
+    finally:
+        view.deleteLater()
+
+
+def test_a_written_reply_is_closed_by_a_tool_row_as_before(qapp):
+    from roomkit_ui.tool_events import ToolCall
+
+    view = ChatView()
+    try:
+        view.add_text_reply("Je regarde", False)
+        reply = view._reply
+        view.add_tool_call(ToolCall("c1", "list_campaigns", "{}"))
+
+        assert view._reply_tail is None
+        assert reply.finalized is True
+    finally:
+        view.deleteLater()

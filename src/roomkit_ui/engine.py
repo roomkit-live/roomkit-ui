@@ -128,6 +128,9 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     ai_speaking = Signal(bool)
     # roomkit cut the assistant's voice (barge-in): ms of the reply heard, -1 unknown
     reply_interrupted = Signal(int)
+    # The user started speaking over the reply of a full-duplex voice
+    # (GPT-Live), which handles that alone: its entry ends, marked.
+    reply_talked_over = Signal()
     text_reply_stopped = Signal()
     error_occurred = Signal(str)
     component_missing = Signal(str, str)  # feature key, what the chat says
