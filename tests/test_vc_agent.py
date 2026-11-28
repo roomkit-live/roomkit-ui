@@ -420,6 +420,31 @@ def test_tasks_run_on_the_llamacpp_model_set_for_them(made):
     assert notices == []
 
 
+async def test_closing_the_agent_closes_the_tasks_model(made):
+    # Since roomkit 0.115 the worker's AIChannel leaves its provider open.
+    from roomkit_ui.settings import _DEFAULTS
+
+    agent, _ = _build(
+        {
+            **_DEFAULTS,
+            "vc_background": True,
+            "vc_background_model": "llamacpp",
+            "vc_llm_provider": "anthropic",
+        }
+    )
+    ((_, _, provider),) = made
+    closed: list[bool] = []
+
+    async def close():
+        closed.append(True)
+
+    provider.close = close
+    await agent.close()
+    await agent.close()  # once, whatever closes it again
+
+    assert closed == [True]
+
+
 def test_otherwise_the_conversation_model_is_its_own_worker(made):
     agent, _ = _build({"vc_background": True, "vc_background_model": ""})
 

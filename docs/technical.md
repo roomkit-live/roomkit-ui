@@ -261,7 +261,9 @@ configuration; an owned task starts it while the session opens
 `toolset.SESSION_TOOLS` from `ToolSet.turn_config()`, and roomkit refuses a tool its turn
 did not declare. Its usage is priced as its own model (`Engine._task_pricing`), the
 conversation's as the conversation model. roomkit closes neither the classifier nor the
-thinker: `Engine._close_vc_agent()` does, after the kit.
+thinker: `Engine._close_vc_agent()` does, after the kit. Since roomkit 0.115 an AIChannel
+leaves the LLM provider it was handed open too: `VCAgent.close()` closes the tasks' model,
+then `Engine._close_ai_provider()` the conversation's (Voice Channel and typed turns).
 
 Typed turns read their model the same way, `llm_settings(settings, "text")` from the
 Text chat tab (`text_llm_provider`, `text_<field>`), in `text_chat_unavailable()` and

@@ -87,7 +87,8 @@ class VCAgent:
 
     def setup_background(self, kit: Any, ai_channel: Any) -> None:
         """Give *ai_channel* ``work_in_background`` on *kit*, its tasks run on
-        the worker channel when there is one (the kit then closes it)."""
+        the worker channel when there is one (the kit then closes the channel,
+        ``close()`` its model)."""
         if not self.background:
             return
         worker = self.worker_channel
@@ -102,7 +103,8 @@ class VCAgent:
         )
 
     async def close(self) -> None:
-        """Close the clients this agent opened (roomkit closes none of them)."""
+        """Close the clients this agent opened (roomkit closes none of them:
+        since 0.115 not even the worker's model, which its AIChannel is handed)."""
         for part in self._closables:
             try:
                 await part.close()
@@ -308,6 +310,7 @@ def _add_worker(agent: VCAgent, settings: dict, notice: Callable[[str], None]) -
         logger.warning("Background model unavailable: %s", exc)
         notice(f"Background tasks run on the conversation model: {exc}")
         return
+    agent._closables.append(agent.worker)
     agent.worker_provider = name
     agent.worker_model = _model_label(agent.worker)
     if name in _THINKING_FIELDS:

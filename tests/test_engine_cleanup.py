@@ -153,6 +153,33 @@ async def test_cached_tts_is_not_closed(engine):
     assert "tts.close" not in rec.names()
 
 
+class _Closes:
+    def __init__(self, rec, name):
+        self._rec = rec
+        self._name = name
+
+    async def close(self):
+        self._rec.add(self._name)
+
+
+async def test_the_llm_provider_is_closed_after_the_kit_and_the_agent(engine):
+    # Since roomkit 0.115 an AIChannel leaves the provider it was handed open:
+    # the engine closes it once no turn and no classifier can ask it.
+    rec = _Recorder()
+    ch = _Channel()
+    engine._channel = ch
+    engine._kit = _Kit(rec, ch)
+    engine._vc_agent = _Closes(rec, "agent.close")
+    engine._ai_provider = _Closes(rec, "llm.close")
+
+    await _run_cleanup(engine)
+
+    names = rec.names()
+    assert names.index("kit.close") < names.index("agent.close") < names.index("llm.close")
+    assert names.count("llm.close") == 1
+    assert engine._ai_provider is None
+
+
 async def test_cleanup_nullifies_session_state(engine):
     ch = _Channel()
     rec = _Recorder()

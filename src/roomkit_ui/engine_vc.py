@@ -197,6 +197,7 @@ class VoiceChannelMixin:
             self.loading_status.emit("Connecting to LLM…")  # type: ignore[attr-defined]
             llm_provider_name = settings.get("vc_llm_provider", "anthropic")
             ai_provider = create_ai_provider(llm_provider_name, settings)
+            self._ai_provider = ai_provider  # type: ignore[attr-defined]
             self._live_images_reason = (  # type: ignore[attr-defined]
                 ""
                 if getattr(ai_provider, "supports_vision", False)

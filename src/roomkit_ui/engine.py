@@ -149,6 +149,9 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._kit: Any = None
         self._channel: Any = None
         self._ai_channel: Any = None
+        # The conversation's LLM provider: the engine's to close, not the
+        # AIChannel's (``_close_ai_provider``).
+        self._ai_provider: Any = None
         self._session: Any = None
         self._transport: Any = None
         self._backend: Any = None  # LocalAudioBackend for voice channel mode
@@ -825,6 +828,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         await self._close_session_models()
         await self._close_framework()
         await self._close_vc_agent()
+        await self._close_ai_provider()
         await self._close_image_studio()
         # Remove the voice error log handler to prevent handler accumulation.
         logging.getLogger("roomkit.voice").removeHandler(self._log_handler)
@@ -888,6 +892,19 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         if self._vc_agent is not None:
             await self._vc_agent.close()
 
+    async def _close_ai_provider(self) -> None:
+        """Close the conversation's LLM provider.  Since roomkit 0.115 an
+        AIChannel leaves the provider it was handed open (RFC §6.4); this runs
+        after the kit, whose close ends the turns that use it, and after the
+        agent parts that ask it too (classifier, thinker)."""
+        provider, self._ai_provider = self._ai_provider, None
+        if provider is None:
+            return
+        try:
+            await provider.close()
+        except Exception:
+            logger.exception("cleanup: closing the LLM provider failed")
+
     async def _close_image_studio(self) -> None:
         """Close the image provider's client; the session's tool goes with it."""
         if self._images is not None:
@@ -923,6 +940,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._text_images = ()
         self._resume_image_entries = []
         self._ai_channel = None
+        self._ai_provider = None
         self._vc_agent = None
         self._session = None
         self._kit = None

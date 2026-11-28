@@ -18,9 +18,15 @@ Each released section is the source for that version's GitHub release notes.
   records them again; off by default.
 
 ### Changed
-- **RoomKit UI now requires roomkit 0.114.** The conversation history migrates to
+- **RoomKit UI now requires roomkit 0.116.** The conversation history migrates to
   roomkit's new database schema the first time it opens; an earlier RoomKit UI release
   can no longer open it afterwards.
+- **The model lists follow roomkit's catalogs** (Think · LLM, Text chat, background tasks)
+  — Gemini 4 Neon and Gemini 4 Hydrogen join the Gemini list. Models their vendor is
+  shutting down leave the lists: GPT-4o, GPT-4.1 and GPT-4.1 mini (2027-01-14), GPT-5.1 and
+  GPT-5.4 nano (2027-04-01), Gemini 2.5 Flash, 3.1 Flash-Lite, 3.5 Flash and 3.7 Flash;
+  GPT-4.1 nano is gone, as OpenAI shut it down. A saved one is kept, and a Voice Channel
+  session on a deprecated model says it will stop answering.
 - **Nemotron 3.5 Streaming is told the spoken language** (Settings → General) and detects
   it only on Auto-detect; it detected the language on every utterance whatever you chose.
 - RoomKit UI imports roomkit only through its public API (each package's `__all__`): a

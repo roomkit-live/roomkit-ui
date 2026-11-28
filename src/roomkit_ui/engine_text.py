@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 class TextMixin:
     _kit: Any
     _ai_channel: Any
+    _ai_provider: Any
     _channel: Any
     _ai_pricing: Any
     _room_id: str
@@ -67,37 +68,34 @@ class TextMixin:
             provider = create_ai_provider(
                 provider_name, settings, role="text" if own_model else "conversation"
             )
-            try:
-                self._text_vision = provider.supports_vision
-                if self._text_images and not self._text_vision:
-                    raise ValueError(
-                        "This model does not accept images. Choose a vision model in Settings."
-                    )
-                ai = AIChannel(
-                    "ai",
-                    provider=provider,
-                    system_prompt=prompt,
-                    memory=within_window(
-                        ImageSessionWindow(self._resume_image_entries, vision=self._text_vision),
-                        local_window(provider),
-                    ),
-                    tool_handler=self._handle_tool_call,  # type: ignore[attr-defined]
-                    config_provider=toolset.turn_config(),
-                    skills=skills,
-                    retry_policy=RetryPolicy(
-                        max_retries=2, base_delay_seconds=0.5, max_delay_seconds=4.0
-                    ),
-                    **reasoning_options(settings, provider_name),
-                    **toolset.channel_options(),
-                    **tool_search_options(
-                        settings, realtime=False, local_model=provider_name in LOCAL_LLMS
-                    ),
+            self._ai_provider = provider  # the engine closes it, not the channel
+            self._text_vision = provider.supports_vision
+            if self._text_images and not self._text_vision:
+                raise ValueError(
+                    "This model does not accept images. Choose a vision model in Settings."
                 )
-            except BaseException:
-                await provider.close()
-                raise
+            ai = AIChannel(
+                "ai",
+                provider=provider,
+                system_prompt=prompt,
+                memory=within_window(
+                    ImageSessionWindow(self._resume_image_entries, vision=self._text_vision),
+                    local_window(provider),
+                ),
+                tool_handler=self._handle_tool_call,  # type: ignore[attr-defined]
+                config_provider=toolset.turn_config(),
+                skills=skills,
+                retry_policy=RetryPolicy(
+                    max_retries=2, base_delay_seconds=0.5, max_delay_seconds=4.0
+                ),
+                **reasoning_options(settings, provider_name),
+                **toolset.channel_options(),
+                **tool_search_options(
+                    settings, realtime=False, local_model=provider_name in LOCAL_LLMS
+                ),
+            )
             self._ai_channel = ai
-            kit.register_channel(ai)  # kit owns the provider before the next await
+            kit.register_channel(ai)
             self._ai_pricing = _model_pricing(provider)
             await start_local_llm(provider, self.loading_status.emit)  # type: ignore[attr-defined]
             channel = WebSocketChannel("text")

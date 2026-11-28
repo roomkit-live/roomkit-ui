@@ -72,10 +72,11 @@ def test_the_openai_lineup_leaves_out_models_that_refuse_a_voice_turn():
     from roomkit_ui.widgets.settings.llm_fields import VC_OPENAI_MODELS
 
     ids = [model_id for _label, model_id in VC_OPENAI_MODELS]
-    assert "gpt-4o" in ids
     assert "gpt-5.5" in ids
+    assert "gpt-4o" not in ids  # deprecated in roomkit 0.115, shut down 2027-01-14
     assert "gpt-5.5-pro" not in ids  # Responses API only
     assert "gpt-6.1-sol" not in ids  # takes no tools on Chat Completions
+    assert "gpt-6.2-sol" not in ids  # nor does GPT-6.2 (roomkit 0.115)
     assert "gpt-5" not in ids  # deprecated
 
 
