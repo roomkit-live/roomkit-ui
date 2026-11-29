@@ -77,6 +77,7 @@ from PySide6.QtGui import QIcon  # noqa: E402
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon  # noqa: E402
 from qasync import QEventLoop  # noqa: E402
 
+from roomkit_ui import ca_bundle  # noqa: E402
 from roomkit_ui.hotkey import HotkeyListener  # noqa: E402
 from roomkit_ui.paths import migrate_legacy_mac_data  # noqa: E402
 from roomkit_ui.settings import load_settings  # noqa: E402
@@ -386,7 +387,15 @@ def main() -> None:
         print_report()
         return
 
+    # Before the first connection: the macOS build's OpenSSL finds no root
+    # certificates of its own (ca_bundle explains).
+    ca_file = ca_bundle.apply()
     _configure_logging()
+    if ca_file:
+        logging.getLogger(__name__).info(
+            "OpenSSL finds no root certificates; HTTPS verifies against certifi's (%s)",
+            ca_file,
+        )
     # Before anything reads a data folder: older macOS versions kept half of
     # them under ~/.local/share.
     migrate_legacy_mac_data()

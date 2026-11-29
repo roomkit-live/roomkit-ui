@@ -43,6 +43,12 @@ Each released section is the source for that version's GitHub release notes.
   module path inside roomkit can move in any release.
 
 ### Fixed
+- **Models download again in the macOS app** (Models & components) — they failed with
+  `CERTIFICATE_VERIFY_FAILED`: the Python the app is built with finds no root
+  certificates on a Mac, and the downloads relied on them. When it finds none, the app
+  verifies against the certificates it ships (certifi), as its other connections already
+  did; the realtime voices' and streaming TTS's connections rely on them too. A
+  `SSL_CERT_FILE` or `SSL_CERT_DIR` you set is kept ([#3](https://github.com/roomkit-live/roomkit-ui/issues/3)).
 - **GPT-Live's words come after yours when you speak over it** — it answers within the
   reply it was saying, and the chat kept writing that answer into the reply's entry,
   above what you had said. The entry now ends where you started speaking, and what it

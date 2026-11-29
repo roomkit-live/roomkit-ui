@@ -21,6 +21,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from roomkit_ui import ca_bundle
+
 logger = logging.getLogger(__name__)
 
 # A macOS .app launched from Finder inherits only /usr/bin:/bin:/usr/sbin:/sbin,
@@ -67,6 +69,7 @@ def child_env() -> dict[str, str]:
         elif getattr(sys, "frozen", False):
             env.pop(var, None)
     env.pop("_MEIPASS2", None)
+    ca_bundle.drop_from(env)
     env["PATH"] = search_path()
     return env
 
