@@ -71,6 +71,9 @@ Each released section is the source for that version's GitHub release notes.
 - **A local llama.cpp model's conversation is held to its context window** — roomkit
   0.112 replays every earlier tool call of the session in full, which a 32k window
   could not hold for long; the oldest turns now give way first.
+- **Opening Settings no longer flashes small windows** when you have enrolled voices:
+  each one's "Primary" badge or "Set primary" button opened as a window of its own for
+  an instant, before its row held it.
 - **A recordings or debug-audio folder written with `..` or `~`** no longer stops a
   session from starting (debug audio) or from being recorded (recordings).
 - **Stopping a typed reply never shows an error**, and a noise-suppression model roomkit

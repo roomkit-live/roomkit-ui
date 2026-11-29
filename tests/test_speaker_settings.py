@@ -57,3 +57,21 @@ def test_missing_speaker_model_gives_feedback_and_preserves_settings(qapp, monke
         }
     finally:
         shiboken6.delete(page)
+
+
+def test_a_speaker_row_opens_no_window_of_its_own(qapp, monkeypatch, window_shows):
+    """Its "Primary" badge or "Set primary" button, shown before the row held
+    them, opened as windows of their own: they flashed as Settings opened."""
+    profiles = [
+        SpeakerProfile(name="Camille", embeddings=[[1.0]], is_primary=True),
+        SpeakerProfile(name="Marc", embeddings=[[1.0]], is_primary=False),
+    ]
+    monkeypatch.setattr("roomkit_ui.speaker_manager.load_speakers", lambda: profiles)
+    page = _SpeakersPage({})
+    try:
+        assert window_shows == []
+        primary, other = page._speaker_rows
+        assert primary.primary_btn.isHidden() and not other.primary_btn.isHidden()
+        assert not primary._primary_badge.isHidden() and other._primary_badge.isHidden()
+    finally:
+        shiboken6.delete(page)

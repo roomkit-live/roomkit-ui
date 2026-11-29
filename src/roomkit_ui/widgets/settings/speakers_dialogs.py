@@ -180,7 +180,6 @@ class _SpeakerRow(QWidget):
         heading.addWidget(name_label, 1)
         self._primary_badge = StatusBadge()
         self._primary_badge.set_status("Primary", "active")
-        self._primary_badge.setVisible(is_primary)
         heading.addWidget(self._primary_badge)
         layout.addLayout(heading)
         layout.addWidget(
@@ -188,7 +187,6 @@ class _SpeakerRow(QWidget):
         )
         actions = QHBoxLayout()
         self.primary_btn = QPushButton("Set primary")
-        self.primary_btn.setVisible(not is_primary)
         self.sample_btn = QPushButton("Add sample")
         self.delete_btn = QPushButton("Delete")
         self.delete_btn.setObjectName("settingsDanger")
@@ -198,3 +196,7 @@ class _SpeakerRow(QWidget):
             actions.addWidget(button)
         actions.addStretch()
         layout.addLayout(actions)
+        # Once in the row: a widget shown before it has a parent opens as a
+        # window of its own, and flashed on screen as Settings opened.
+        self._primary_badge.setVisible(is_primary)
+        self.primary_btn.setVisible(not is_primary)
