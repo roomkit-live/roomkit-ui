@@ -36,10 +36,6 @@ from roomkit_ui.vc_stt import labels_speakers
 
 logger = logging.getLogger(__name__)
 
-NAMING_NOTICE = "Muse tells the voices apart: click a speaker's name to say who it is."
-
-FIRST_VOICE_NOTICE = "The first voice heard is taken as yours ({name})."
-
 PRIMARY_UNKNOWN_NOTICE = (
     "Listen only to primary speaker is on: nothing reaches the assistant until "
     "you click your voice's name and give yours ({name})."
@@ -106,14 +102,13 @@ def user_name(settings: dict) -> str:
 
 
 def start_notices(roster: SpeakerRoster) -> list[str]:
-    """What the chat says as the session starts: how the voices get their
-    names, and what primary-speaker mode holds back."""
-    notices = [NAMING_NOTICE]
-    if roster.first_voice_is_user:
-        notices.append(FIRST_VOICE_NOTICE.format(name=roster.user_name))
-    elif roster.primary_only:
-        notices.append(PRIMARY_UNKNOWN_NOTICE.format(name=roster.user_name))
-    return notices
+    """What the chat says as the session starts: only what primary-speaker
+    mode holds back, which the user must act on. How the voices get their
+    names shows on its own: the first voice under the user's name, a
+    pointer and "Click to say who this is" on a voice's label."""
+    if roster.primary_only and not roster.first_voice_is_user:
+        return [PRIMARY_UNKNOWN_NOTICE.format(name=roster.user_name)]
+    return []
 
 
 def labelled_turn(engine: Any, event: Any) -> Any:

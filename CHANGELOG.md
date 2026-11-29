@@ -39,6 +39,12 @@ Each released section is the source for that version's GitHub release notes.
   session on a deprecated model says it will stop answering.
 - **Nemotron 3.5 Streaming is told the spoken language** (Settings → General) and detects
   it only on Auto-detect; it detected the language on every utterance whatever you chose.
+- **A Meta Muse session starts without notes in the chat.** "Muse tells the voices
+  apart…" and "The first voice heard is taken as yours…" came back at every start; the
+  labels say it already (your name over your first turn, "Click to say who this is" on
+  the others). The note that remains is the one you must act on: with Listen only to
+  primary speaker on and the first voice not taken as yours, nothing reaches the
+  assistant until you name yours.
 - RoomKit UI imports roomkit only through its public API (each package's `__all__`): a
   module path inside roomkit can move in any release.
 

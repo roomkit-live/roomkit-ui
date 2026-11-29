@@ -382,8 +382,8 @@ class VoiceChannelMixin:
         return with_speaker_note(provide, self)
 
     def _announce_speakers(self) -> None:
-        """Say in the chat how the voices get their names, and what
-        primary-speaker mode holds back until one is known to be the user's."""
+        """Say in the chat what primary-speaker mode holds back until a
+        voice is known to be the user's (start_notices)."""
         if self._speakers is None:
             return
         for notice in start_notices(self._speakers):

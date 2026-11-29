@@ -24,8 +24,6 @@ from roomkit_ui.engine_vc import VoiceChannelMixin, _build_voice_channel
 from roomkit_ui.hooks import register_vc_hooks
 from roomkit_ui.session_models import _config as built_config
 from roomkit_ui.speaker_naming import (
-    FIRST_VOICE_NOTICE,
-    NAMING_NOTICE,
     PRIMARY_UNKNOWN_NOTICE,
     RECLAIM_NOTICE,
     RESTART_NOTICE,
@@ -440,9 +438,14 @@ def test_the_users_name_is_yours_else_the_primary_profiles(monkeypatch):
     assert user_name({"user_name": "  Sly  "}) == "Sly"
 
 
-def test_the_start_says_how_the_voices_get_their_names():
+def test_the_start_says_only_what_the_user_must_act_on():
     first = build_roster(_PRIMARY)
     nobody = build_roster({**_PRIMARY, "speaker_first_voice_is_user": False})
+    plain = build_roster({**_PRIMARY, "primary_speaker_mode": False})
 
-    assert start_notices(first) == [NAMING_NOTICE, FIRST_VOICE_NOTICE.format(name="Sylvain")]
-    assert start_notices(nobody) == [NAMING_NOTICE, PRIMARY_UNKNOWN_NOTICE.format(name="Sylvain")]
+    # The labels show the rest: the first voice under the user's name, a
+    # clickable label on the others.
+    assert start_notices(first) == []
+    assert start_notices(plain) == []
+    # Nothing reaches the assistant until the user names their voice.
+    assert start_notices(nobody) == [PRIMARY_UNKNOWN_NOTICE.format(name="Sylvain")]
