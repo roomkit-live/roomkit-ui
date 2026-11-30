@@ -11,6 +11,8 @@ Each released section is the source for that version's GitHub release notes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
 ### Added
 - **Error messages in traces, on request** (Diagnostics → Telemetry → Include error
   messages) — since roomkit 0.112 a trace names an error's type only, and leaves out the
@@ -1024,7 +1026,8 @@ Each released section is the source for that version's GitHub release notes.
 - Initial release: RoomKit UI desktop voice assistant, with a cross-platform build
   script and a GitHub Actions workflow.
 
-[Unreleased]: https://github.com/roomkit-live/roomkit-ui/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/roomkit-live/roomkit-ui/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/roomkit-live/roomkit-ui/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/roomkit-live/roomkit-ui/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/roomkit-live/roomkit-ui/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/roomkit-live/roomkit-ui/compare/v0.2.1...v0.3.0
