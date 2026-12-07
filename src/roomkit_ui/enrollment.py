@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
@@ -28,8 +29,10 @@ def _record_sync(
     sample_rate: int,
     progress: ProgressCallback | None,
     device: int | None = None,
+    cancelled: threading.Event | None = None,
 ) -> bytes:
-    """Record *duration* seconds of 16-bit mono PCM (blocking)."""
+    """Record *duration* seconds of 16-bit mono PCM (blocking), fewer when
+    *cancelled*: the microphone is let go at once."""
     import sounddevice as sd
 
     frames = int(sample_rate * duration)
@@ -56,7 +59,7 @@ def _record_sync(
         import time
 
         deadline = time.monotonic() + duration
-        while time.monotonic() < deadline:
+        while time.monotonic() < deadline and not (cancelled and cancelled.is_set()):
             time.sleep(0.05)
 
     return b"".join(chunks)
@@ -122,11 +125,12 @@ async def record_and_extract_multi(
     hop_sec: float = 2.0,
     num_threads: int = 1,
     provider: str = "cpu",
+    cancelled: threading.Event | None = None,
 ) -> list[list[float]]:
     """Record audio and extract multiple embeddings from overlapping segments.
 
     Splits the recording into *segment_sec* windows with *hop_sec* stride.
-    Returns a list of embedding vectors (one per segment).
+    Returns a list of embedding vectors (one per segment), none once *cancelled*.
     """
     sample_rate = 16000
     device = _configured_input_device()
@@ -136,7 +140,9 @@ async def record_and_extract_multi(
 
         import sherpa_onnx
 
-        pcm = _record_sync(duration, sample_rate, progress, device)
+        pcm = _record_sync(duration, sample_rate, progress, device, cancelled)
+        if cancelled is not None and cancelled.is_set():
+            return []
 
         config = sherpa_onnx.SpeakerEmbeddingExtractorConfig(
             model=model_path,

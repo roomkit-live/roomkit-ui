@@ -40,7 +40,7 @@ async def test_failed_marketplace_download_stays_installable_after_render(
         assert not page.skills._is_marketplace_source_installed(skill)
         marketplace._render([skill])
         assert marketplace._cards[skill.id].action_btn.isEnabled()
-        assert len(page.skills._sources) == 1
+        assert page.skills._sources == []
         dest = tmp_path / skill_manager.repo_dir_name(skill.github_url)
 
         async def clone(_url):
@@ -53,6 +53,47 @@ async def test_failed_marketplace_download_stays_installable_after_render(
         assert len(page.skills._sources) == 1
         marketplace._render([skill])
         assert not marketplace._cards[skill.id].action_btn.isEnabled()
+    finally:
+        shiboken6.delete(page)
+
+
+async def test_a_skill_downloaded_after_settings_closed_keeps_its_source(
+    qapp, monkeypatch, tmp_path
+):
+    from roomkit_ui import skill_git, skill_manager
+    from roomkit_ui.settings import load_setting
+
+    page = IntegrationsPage({})
+
+    async def clone(_url):
+        shiboken6.delete(page)  # Settings closed while git ran
+
+    monkeypatch.setattr(skill_manager, "get_repos_dir", lambda: tmp_path)
+    monkeypatch.setattr(skill_git, "clone_repo", clone)
+    skill = SkillsShSkill(
+        id="acme/skills/notes", skill_id="notes", name="Notes", source="acme/skills"
+    )
+
+    await page.skills._install_marketplace_source(skill)
+
+    saved = json.loads(load_setting("skill_sources"))
+    assert [source["url"] for source in saved] == [skill.github_url]
+
+
+def test_entries_added_and_never_filled_in_are_not_saved(qapp):
+    page = IntegrationsPage({})
+    try:
+        page.cli._add_tool()
+        page.mcp._add_server()
+        page.skills._add_source()
+        saved = page.get_settings()
+        assert [json.loads(saved[k]) for k in ("cli_tools", "mcp_servers", "skill_sources")] == [
+            [],
+            [],
+            [],
+        ]
+        page.cli._name_edit.setText("GitHub CLI")
+        assert [t["name"] for t in json.loads(page.get_settings()["cli_tools"])] == ["GitHub CLI"]
     finally:
         shiboken6.delete(page)
 

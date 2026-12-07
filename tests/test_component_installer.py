@@ -123,14 +123,12 @@ def test_a_component_needing_a_restart_says_so(runner, qtbot):
 
 
 def test_a_restart_starts_the_same_command_once_this_one_quit(monkeypatch):
+    # On aboutToQuit, which the app emits once per event loop run, the second
+    # one closing its sessions, two copies started.
     started: list[tuple[str, list[str]]] = []
-    hooks: list = []
     quits: list[bool] = []
 
     class _App:
-        class aboutToQuit:  # noqa: N801 — mirrors the Qt signal
-            connect = staticmethod(hooks.append)
-
         @staticmethod
         def quit():
             quits.append(True)
@@ -142,7 +140,8 @@ def test_a_restart_starts_the_same_command_once_this_one_quit(monkeypatch):
 
     ci.restart_app(_App)
     assert quits == [True] and started == []
-    hooks[0]()
+    ci.relaunch_if_asked()  # main()'s last call
+    ci.relaunch_if_asked()
 
     assert started == [("/usr/bin/python3", ["-m", "roomkit_ui"])]
 
@@ -151,11 +150,9 @@ def test_no_restart_while_a_job_runs(runner, qtbot, monkeypatch):
     """Quitting would kill the install midway: a cut uv tool install leaves
     the environment half built."""
     quits: list[bool] = []
+    monkeypatch.setattr(ci, "_relaunch", None)
 
     class _App:
-        class aboutToQuit:  # noqa: N801 — mirrors the Qt signal
-            connect = staticmethod(lambda _hook: None)
-
         @staticmethod
         def quit():
             quits.append(True)

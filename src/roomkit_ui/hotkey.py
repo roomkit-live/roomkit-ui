@@ -101,10 +101,18 @@ class HotkeyListener(QObject):
         self._hotkey_key = hotkey_key
         self._listener: Any = None
         self._monitor: Any = None  # NSEvent global monitor
-        self._matcher: _KeyMatcher | None = None  # swappable key matching logic
+        # What the pynput thread matches keys against, None while the shortcut
+        # is off.  Replaced whole, never edited: that thread reads it at any time.
+        self._matcher: _KeyMatcher | None = None
+
+    @property
+    def active(self) -> bool:
+        """Whether the shortcut is listened for: a pynput listener kept open
+        without a matcher (see ``_pause``) hears keys and does nothing."""
+        return self._monitor is not None or self._matcher is not None
 
     def start(self) -> None:
-        if self._listener is not None or self._monitor is not None:
+        if self.active:
             return
         if not _hotkeys_available():
             return
@@ -218,24 +226,29 @@ class HotkeyListener(QObject):
         # Build a pynput HotKey that handles key canonicalization properly
         # (e.g. Ctrl+K reports vk=40 not char='k').  Use it with a plain
         # Listener instead of GlobalHotKeys to avoid the HIServices crash.
-        self._matcher = _KeyMatcher(self._hotkey, _safe_activate)
-        if not self._matcher.valid:
-            self._matcher = None
+        matcher = _KeyMatcher(self._hotkey, _safe_activate)
+        if not matcher.valid:
             self._report_invalid()
             return
+        self._matcher = matcher
+        if self._listener is not None and self._listener.is_alive():
+            return  # paused on macOS: the new matcher puts it back to work
 
-        matcher = self._matcher
         listener_ref: list[keyboard.Listener] = []
 
         def on_press(key):
+            if (current := self._matcher) is None:
+                return
             if listener_ref:
                 key = listener_ref[0].canonical(key)
-            matcher.press(key)
+            current.press(key)
 
         def on_release(key):
+            if (current := self._matcher) is None:
+                return
             if listener_ref:
                 key = listener_ref[0].canonical(key)
-            matcher.release(key)
+            current.release(key)
 
         self._listener = keyboard.Listener(on_press=on_press, on_release=on_release)
         listener_ref.append(self._listener)
@@ -243,15 +256,32 @@ class HotkeyListener(QObject):
         self._listener.start()
         logger.info("pynput hotkey listener started: %s", self._hotkey)
 
-    def stop(self) -> None:
-        if self._monitor is not None:
-            try:
-                from AppKit import NSEvent
+    def _pause(self) -> None:
+        """Stop listening for the shortcut; it may be started again.
 
-                NSEvent.removeMonitor_(self._monitor)
-            except Exception:
-                pass
-            self._monitor = None
+        On macOS a pynput Listener (CGEventTap) is created once: creating
+        another crashes the process (Trace/BPT trap, SIGTRAP).  It stays open
+        there, without a matcher.
+        """
+        if sys.platform != "darwin":
+            self.stop()
+            return
+        self._remove_monitor()
+        self._matcher = None
+
+    def _remove_monitor(self) -> None:
+        if self._monitor is None:
+            return
+        try:
+            from AppKit import NSEvent
+
+            NSEvent.removeMonitor_(self._monitor)
+        except Exception:
+            pass
+        self._monitor = None
+
+    def stop(self) -> None:
+        self._remove_monitor()
         if self._listener is not None:
             self._listener.stop()
             try:
@@ -264,13 +294,12 @@ class HotkeyListener(QObject):
 
     def reload(self) -> None:
         """Restart the listener with fresh settings."""
-        from roomkit_ui.settings import load_settings
+        from roomkit_ui.settings import load_setting
 
-        settings = load_settings()
-        enabled = settings.get(self._enabled_key, True)
-        new_hotkey = settings.get(self._hotkey_key, "<ctrl>+<shift>+h")
+        enabled = load_setting(self._enabled_key)
+        new_hotkey = load_setting(self._hotkey_key)
 
-        is_running = self._listener is not None or self._monitor is not None
+        is_running = self.active
 
         # Nothing changed — skip the teardown/recreate cycle.
         if new_hotkey == self._hotkey and enabled == is_running:
@@ -287,26 +316,10 @@ class HotkeyListener(QObject):
 
         self._hotkey = new_hotkey
 
+        self._pause()
         if not enabled:
-            self.stop()
             logger.info("Hotkey disabled by settings")
             return
-
-        # On macOS, restarting a pynput Listener (CGEventTap) causes a
-        # Trace/BPT trap (SIGTRAP) crash.  If we already have a running
-        # pynput listener, hot-swap the matcher instead of stop/start.
-        if sys.platform == "darwin" and self._listener is not None:
-            # Switching between pynput and NSEvent requires a full restart,
-            # but pynput→pynput can be done with a matcher swap.
-            if new_hotkey not in _MAC_KEYCODES:
-                new_matcher = _KeyMatcher(new_hotkey)
-                if new_matcher.valid and self._matcher is not None:
-                    self._matcher.swap(new_matcher)
-                    logger.info("Hotkey reloaded (matcher swap): %s", new_hotkey)
-                    return
-
-        # Full stop/start for non-macOS or when switching listener type
-        self.stop()
         self.start()
         logger.info("Hotkey reloaded: %s", new_hotkey)
 
@@ -377,12 +390,10 @@ def _modifier_tap_handler(
 
 
 class _KeyMatcher:
-    """Hotkey matching that can be swapped at runtime.
+    """One shortcut's matching: another shortcut is another matcher.
 
     Wraps pynput's ``HotKey`` for multi-key combos, and does simple
-    key-set matching for single-modifier hotkeys.  The ``swap()`` method
-    allows updating the target keys without destroying the pynput Listener
-    (avoids the macOS SIGTRAP crash on CGEventTap re-creation).
+    key-set matching for single-modifier hotkeys.
     """
 
     def __init__(self, hotkey: str, callback: Any = None) -> None:
@@ -417,17 +428,6 @@ class _KeyMatcher:
     def _on_activate(self) -> None:
         if self._callback:
             self._callback()
-
-    def swap(self, other: _KeyMatcher) -> None:
-        """Replace matching logic with *other*'s configuration."""
-        self._is_combo = other._is_combo
-        self._hotkey = other._hotkey
-        if hasattr(other, "_match_keys"):
-            self._match_keys = other._match_keys
-        self._tap = _ModifierTap()
-        # Re-point the swapped HotKey's callback to our own
-        if self._hotkey is not None:
-            self._hotkey._on_activate = self._on_activate
 
     def press(self, key) -> None:
         """Feed a canonicalized key press."""

@@ -149,3 +149,33 @@ def test_each_attempt_builds_its_own_provider_transport_and_aec(engine):
     assert retry.transport is not first.transport
     assert retry.aec is not None and retry.aec is not first.aec  # Deepgram's transport AEC
     assert engine._transport is retry.transport
+
+
+async def test_a_channel_roomkit_refuses_to_build_closes_what_it_was_given(engine, monkeypatch):
+    # Refused before the kit had the channel: closing the kit closed neither
+    # the provider nor the transport and its AEC.
+    import roomkit
+
+    real = roomkit.RealtimeVoiceChannel
+    closed = []
+
+    def refusing(*args, tools, **kwargs):
+        if any(tool["name"] == "mcp_lookup" for tool in tools):
+            raise ValueError("tool name declared twice")
+        return real(*args, tools=tools, **kwargs)
+
+    monkeypatch.setattr(roomkit, "RealtimeVoiceChannel", refusing)
+    build, built = _builder(lambda names: None)
+    first = build()
+
+    async def close_transport():
+        closed.append(first.transport)
+
+    monkeypatch.setattr(first.transport, "close", close_transport)
+    pending = [first]
+
+    await _open(engine, lambda: pending.pop() if pending else build())
+
+    assert first.provider.closed and closed == [first.transport]
+    assert len(built) == 2 and not built[1].provider.closed
+    await engine._cleanup()

@@ -1,7 +1,13 @@
 """Tests for secure OAuth token storage."""
 
+import asyncio
+
+import httpx
 import pytest
+from mcp.client.auth import OAuthFlowError
+from mcp.shared._httpx_utils import create_mcp_http_client
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
+from oauth_server import AuthServer
 from PySide6.QtCore import QSettings
 
 import roomkit_ui.mcp_auth as mcp_auth
@@ -144,3 +150,54 @@ async def test_tokens_saved_before_the_binding_are_adopted_by_their_url(secure_s
 
     assert (await reader.get_tokens()).access_token == "access"
     assert secure_store.get_secret("mcp_oauth:srv:url") == "https://a.test/mcp"
+
+
+# -- the browser's answer ------------------------------------------------------
+
+
+async def test_only_the_redirect_answers_the_callback():
+    server = mcp_auth.LocalOAuthCallbackServer()
+    await server.start()
+    try:
+        origin = server.redirect_uri.removesuffix("/callback")
+        async with httpx.AsyncClient() as client:
+            stray = await client.get(f"{origin}/favicon.ico?code=forged&state=x")
+            assert stray.status_code == 404
+            await client.get(server.redirect_uri, params={"code": "c", "state": "s", "iss": "i"})
+        assert await server.wait_for_callback(timeout=1) == ("c", "s", "i")
+    finally:
+        await server.stop()
+
+
+async def _authorize(server: AuthServer) -> None:
+    provider, callback = await mcp_auth.create_oauth_provider(
+        server.url, "srv", open_url=server.consent
+    )
+    try:
+        async with create_mcp_http_client(auth=provider) as client:
+            await asyncio.wait_for(client.get(server.url), 10)
+    finally:
+        await callback.stop()
+
+
+async def test_an_answer_from_another_issuer_is_refused(secure_store):
+    with (
+        AuthServer(iss="https://evil.test") as server,
+        pytest.raises(OAuthFlowError, match="iss mismatch"),
+    ):
+        await _authorize(server)
+    assert has_oauth_tokens("srv") is False
+
+
+async def test_a_registered_client_keeps_its_redirect_uri(secure_store):
+    # An authorization server may refuse any URI but the registered one.
+    with AuthServer() as server:
+        await _authorize(server)
+        secure_store.delete_secret("mcp_oauth:srv:tokens")  # expired, say
+
+        await _authorize(server)
+
+        assert len(server.redirects) == 1  # registered once
+        assert len(server.opened) == 2
+        for url in server.opened:
+            assert httpx.URL(url).params["redirect_uri"] == server.redirects[0]

@@ -20,6 +20,7 @@ from roomkit_ui.cli_exec import resolve_command
 from roomkit_ui.cli_tools_config import (
     DEFAULT_HELP_DEPTH,
     DEFAULT_TIMEOUT,
+    is_blank_cli_tool,
     parse_cli_tools,
     slugify_tool_name,
 )
@@ -319,5 +320,5 @@ class _CliToolsPage(QWidget):
     # -- persistence ---------------------------------------------------------
 
     def get_settings(self) -> dict:
-        """Return this page's settings slice."""
-        return {"cli_tools": json.dumps(self._tools)}
+        """Return this page's settings slice, blank entries left out."""
+        return {"cli_tools": json.dumps([t for t in self._tools if not is_blank_cli_tool(t)])}

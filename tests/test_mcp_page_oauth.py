@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import shiboken6
+from oauth_server import AuthServer
 
 import roomkit_ui.mcp_auth as mcp_auth
 from roomkit_ui.widgets.settings.mcp_page import _MCPPage
@@ -90,42 +91,36 @@ async def test_authorization_keeps_its_credentials_and_does_not_report_on_anothe
         shiboken6.delete(page)
 
 
-async def test_a_probe_without_a_token_is_not_reported_as_authorized(qapp, monkeypatch):
-    import httpx
+async def test_a_probe_without_a_token_is_not_reported_as_authorized(qapp):
+    # The server answers without asking for a token: nothing was authorized.
+    with AuthServer(protected=False) as server:
+        page = _MCPPage({})
+        try:
+            page._add_server()
+            page._name_edit.setText("Public endpoint")
+            page._url_edit.setText(server.url)
+            await page._run_oauth_flow(page._current_server_id(), page._url_edit.text())
+            assert page._oauth_status.text() == "No OAuth token received"
+            assert page._authorize_btn.isEnabled()
+        finally:
+            shiboken6.delete(page)
 
-    stopped = []
 
-    class Callback:
-        async def stop(self):
-            stopped.append(True)
+async def test_authorizing_in_the_browser_stores_a_token(qapp, monkeypatch):
+    # mcp 2.0's provider is an httpx2.Auth: the page handed it to an httpx
+    # client, which refused it, and no server could be authorized.
+    with AuthServer() as server:
+        monkeypatch.setattr(mcp_auth.webbrowser, "open", server.consent)
+        page = _MCPPage({})
+        try:
+            page._add_server()
+            page._name_edit.setText("Notes")
+            page._url_edit.setText(server.url)
+            server_id = page._current_server_id()
 
-    class Client:
-        def __init__(self, **kwargs):
-            pass
+            await asyncio.wait_for(page._run_oauth_flow(server_id, server.url), 10)
 
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            pass
-
-        async def get(self, url):
-            return httpx.Response(200)
-
-    async def provider(**kwargs):
-        return None, Callback()
-
-    monkeypatch.setattr(mcp_auth, "create_oauth_provider", provider)
-    monkeypatch.setattr(mcp_auth, "has_oauth_tokens", lambda *args: False)
-    monkeypatch.setattr(httpx, "AsyncClient", Client)
-    page = _MCPPage({})
-    try:
-        page._add_server()
-        page._name_edit.setText("Public endpoint")
-        page._url_edit.setText("https://public.example/mcp")
-        await page._run_oauth_flow(page._current_server_id(), page._url_edit.text())
-        assert page._oauth_status.text() == "No OAuth token received"
-        assert page._authorize_btn.isEnabled()
-        assert stopped == [True]
-    finally:
-        shiboken6.delete(page)
+            assert page._oauth_status.text() == "Token stored · server connectivity not tested"
+            assert mcp_auth.has_oauth_tokens(server_id, server.url)
+        finally:
+            shiboken6.delete(page)

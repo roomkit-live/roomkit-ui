@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 import types
 
 import pytest
+import shiboken6
 
 from roomkit_ui import enrollment, settings
 
@@ -83,3 +85,32 @@ async def test_no_configured_device_means_the_system_default(fakes, monkeypatch)
     await enrollment.record_and_extract("/model.onnx", duration=0.01)
 
     assert FakeStream.opened_with["device"] is None
+
+
+async def test_cancelling_an_enrolment_lets_go_of_the_microphone(qapp, fakes, monkeypatch):
+    """Before: it recorded its 10 seconds all the same, then accepted the closed dialog."""
+    from PySide6.QtWidgets import QDialog
+
+    from roomkit_ui.widgets.settings.speakers_dialogs import _EnrollDialog
+
+    released = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    monkeypatch.setattr(settings, "load_settings", lambda: {"input_device": None})
+    monkeypatch.setattr(
+        FakeStream, "__exit__", lambda *_exc: loop.call_soon_threadsafe(released.set) and None
+    )
+    dialog = _EnrollDialog("/model.onnx")
+    try:
+        dialog._name_input.setText("Alice")
+        before = asyncio.all_tasks()
+        dialog._start_recording()
+        (recording,) = asyncio.all_tasks() - before
+        await asyncio.sleep(0.05)
+        dialog.reject()
+
+        await asyncio.wait_for(released.wait(), 2)
+        await asyncio.wait_for(recording, 2)
+        assert dialog.result() == QDialog.Rejected
+        assert dialog.result_embeddings == []
+    finally:
+        shiboken6.delete(dialog)

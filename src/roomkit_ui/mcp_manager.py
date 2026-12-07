@@ -17,6 +17,8 @@ import json
 import logging
 import shlex
 import sys
+import webbrowser
+from collections.abc import Callable
 from contextlib import AsyncExitStack
 from typing import Any
 
@@ -196,6 +198,30 @@ def _request_headers(cfg: dict[str, Any]) -> dict[str, str] | None:
     return headers or None
 
 
+def _unique_names(configs: list[dict[str, Any]]) -> list[str]:
+    """Each server's name, made its own: "Notes", then "Notes (2)".
+
+    A tool is tied to its server by that name, and an MCP App may only call its
+    own server's tools: two servers named alike would answer for each other.
+    """
+    names: list[str] = []
+    for cfg in configs:
+        base = name = cfg.get("name") or "<unnamed>"
+        count = 1
+        while name in names:
+            count += 1
+            name = f"{base} ({count})"
+        names.append(name)
+    return names
+
+
+def _first_cause(exc: BaseException) -> BaseException:
+    """The error inside the group(s) an anyio task group wraps it in."""
+    while isinstance(exc, BaseExceptionGroup):
+        exc = exc.exceptions[0]
+    return exc
+
+
 class MCPManager:
     """Manages connections to one or more MCP servers."""
 
@@ -213,6 +239,9 @@ class MCPManager:
         self._tasks: list[asyncio.Task] = []  # one long-lived task per server
         self._hook_installed = False
         self.failed_servers: list[str] = []  # names of servers that failed
+        # Those that failed because the user must authorize the app first.
+        self._sign_in_needed: set[str] = set()
+        self._connected: set[str] = set()
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -231,21 +260,20 @@ class MCPManager:
 
         self._close_event = asyncio.Event()
         ready_events: list[asyncio.Event] = []
-        for cfg in self._configs:
+        for cfg, name in zip(self._configs, _unique_names(self._configs), strict=True):
             ready = asyncio.Event()
             ready_events.append(ready)
-            self._tasks.append(asyncio.create_task(self._run_server(cfg, ready)))
+            self._tasks.append(asyncio.create_task(self._run_server(cfg, name, ready)))
         # Wait for every server to finish connecting (success or failure)
         await asyncio.gather(*(e.wait() for e in ready_events))
 
-    async def _run_server(self, cfg: dict[str, Any], ready: asyncio.Event) -> None:
+    async def _run_server(self, cfg: dict[str, Any], name: str, ready: asyncio.Event) -> None:
         """Long-lived task owning ONE server's MCP context managers.
 
         anyio requires cancel scopes to be entered and exited in the same
         task, so each server's AsyncExitStack lives entirely inside its own
         task — this is what allows the servers to connect in parallel.
         """
-        name = cfg.get("name") or "<unnamed>"
         problem = mcp_server_problem(cfg)
         if problem is not None:
             # A config error, said once: launching it would only fail (an empty
@@ -255,12 +283,12 @@ class MCPManager:
             ready.set()
             return
         stack = AsyncExitStack()
-        connected = False
+        aborted = False
         try:
             await stack.__aenter__()
             logger.info("Connecting to MCP server %r ...", name)
             session = await asyncio.wait_for(
-                self._connect_one(cfg, stack),
+                self._connect_one(cfg, name, stack),
                 timeout=_CONNECT_TIMEOUT,
             )
             tools = await asyncio.wait_for(
@@ -271,7 +299,7 @@ class MCPManager:
             if uses_skills(cfg) and declares_skills(session):
                 self._skill_sessions.append((name, session))
             self._keep_instructions(cfg, session, name)
-            connected = True
+            self._connected.add(name)
             logger.info("MCP server %r: %d tools", name, len(tools))
             ready.set()
 
@@ -284,12 +312,7 @@ class MCPManager:
             logger.error("MCP server %r: timed out after %ds", name, _CONNECT_TIMEOUT)
             self.failed_servers.append(name)
         except asyncio.CancelledError:
-            if not connected:
-                logger.warning(
-                    "MCP server %r: connection aborted (session ended before it connected)",
-                    name,
-                )
-                self.failed_servers.append(name)
+            aborted = name not in self._connected
         except OSError as exc:
             # Its command is missing or not executable: the user's to fix, no traceback.
             logger.error("MCP server %r could not be started: %s", name, exc)
@@ -298,12 +321,42 @@ class MCPManager:
             logger.exception("Failed to connect to MCP server %r", name)
             self.failed_servers.append(name)
         finally:
-            ready.set()  # unblock connect_all on any exit path
+            if not aborted:
+                ready.set()  # unblock connect_all on any exit path
             # Closed HERE, in the task that entered the stack: anyio cancel
             # scopes must exit in their own task.  Closing from another task
             # made anyio cancel this one instead, and the close then hung.
-            await self._safe_close_stack(stack, name)
+            error = await self._safe_close_stack(stack, name)
+            if aborted:
+                self._report_aborted(name, error)
+                ready.set()
             logger.info("MCP server %r: stack closed", name)
+
+    def _report_aborted(self, name: str, error: BaseException | None) -> None:
+        """Say why *name* was cancelled while connecting.
+
+        Either the session ended first, or its transport broke: anyio then
+        cancels this task, and only closing the stack gives the error back.
+        """
+        self.failed_servers.append(name)
+        cause = _first_cause(error) if error is not None else None
+        if isinstance(cause, Exception):
+            logger.error(
+                "MCP server %r could not be reached: %s: %s", name, type(cause).__name__, cause
+            )
+        else:
+            logger.warning(
+                "MCP server %r: connection aborted (session ended before it connected)", name
+            )
+
+    def describe_failures(self) -> str:
+        """The servers that failed, in a line for the chat; empty when none did."""
+        return ", ".join(
+            f"{name} (sign in first: Settings → Integrations → MCP servers → Authorize in browser)"
+            if name in self._sign_in_needed
+            else name
+            for name in self.failed_servers
+        )
 
     def _register_tools(self, session: Any, tools: list[Any], name: str) -> None:
         """Record a server's tools in the shared lookup tables."""
@@ -361,22 +414,43 @@ class MCPManager:
         logger.info("MCP server %r: %d characters of instructions", name, len(text))
 
     @staticmethod
-    async def _safe_close_stack(stack: AsyncExitStack, name: str) -> None:
-        """Exit an exit stack, swallowing any errors."""
+    async def _safe_close_stack(stack: AsyncExitStack, name: str) -> BaseException | None:
+        """Exit an exit stack; what it raises is returned, never raised."""
         try:
             await stack.__aexit__(None, None, None)
-        except BaseException:
+        except BaseException as exc:
             logger.debug(
                 "Suppressed error closing MCP stack for %r",
                 name,
             )
+            return exc
+        return None
+
+    def _consent_opener(self, name: str) -> Callable[[str], None]:
+        """How *name*'s consent page is shown during a session.
+
+        Never while it connects: a connection step is given ten seconds, too
+        few to sign in, and the browser would open on a page whose answer
+        nobody waits for any more.  The chat sends the user to Settings, where
+        the wait is long enough.  Once connected (a token that could not be
+        renewed, a scope a tool needs), the call waits for the browser.
+        """
+
+        def open_consent(url: str) -> None:
+            if name not in self._connected:
+                self._sign_in_needed.add(name)
+                raise RuntimeError("the server asks the user to sign in; authorize it in Settings")
+            webbrowser.open(url)
+
+        return open_consent
 
     async def _get_auth_provider(
         self,
         cfg: dict[str, Any],
+        name: str,
         stack: AsyncExitStack,
     ) -> Any | None:
-        """Return an ``OAuthClientProvider`` (httpx.Auth) if OAuth is configured."""
+        """Return an ``OAuthClientProvider`` (httpx2.Auth) if OAuth is configured."""
         if cfg.get("auth") != "oauth2":
             return None
 
@@ -388,6 +462,7 @@ class MCPManager:
             client_id=cfg.get("oauth_client_id") or None,
             client_secret=cfg.get("oauth_client_secret") or None,
             scopes=cfg.get("oauth_scopes") or None,
+            open_url=self._consent_opener(name),
         )
         stack.push_async_callback(callback_server.stop)
         return provider
@@ -395,6 +470,7 @@ class MCPManager:
     async def _connect_one(
         self,
         cfg: dict[str, Any],
+        name: str,
         stack: AsyncExitStack,
     ) -> Any:
         """Open transport + ClientSession for a single server config."""
@@ -420,7 +496,7 @@ class MCPManager:
             from mcp.client.sse import sse_client
 
             url = validate_mcp_http_url(cfg.get("url", ""))
-            auth = await self._get_auth_provider(cfg, stack)
+            auth = await self._get_auth_provider(cfg, name, stack)
             streams = await stack.enter_async_context(
                 sse_client(url, headers=_request_headers(cfg), auth=auth)
             )
@@ -430,7 +506,7 @@ class MCPManager:
             from mcp.client.streamable_http import streamable_http_client
 
             url = validate_mcp_http_url(cfg.get("url", ""))
-            auth = await self._get_auth_provider(cfg, stack)
+            auth = await self._get_auth_provider(cfg, name, stack)
             headers = _request_headers(cfg)
             http_client = None
             if auth is not None or headers:
@@ -495,6 +571,7 @@ class MCPManager:
         self._app_tools.clear()
         self._skill_sessions.clear()
         self._instructions.clear()
+        self._connected.clear()
         if self._hook_installed:
             _uninstall_unraisable_hook()
             self._hook_installed = False

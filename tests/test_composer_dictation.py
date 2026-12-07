@@ -353,3 +353,26 @@ async def test_cancel_while_startup_cleans_up_still_waits_for_the_microphone(win
     capture.closed.set()
     await until(lambda: not window._stt.busy)
     assert capture.closes == 1
+
+
+def test_a_session_s_states_do_not_read_the_keyring(window, settings, monkeypatch):
+    # Each state of a session asked the OS keyring for every secret, on the UI
+    # thread: six rounds for one typed message.
+    from roomkit_ui.engine_state import EngineState
+
+    reads: list[int] = []
+
+    def counted():
+        reads.append(1)
+        return dict(settings)
+
+    for module in ("widgets.main_window", "widgets.composer_dictation"):
+        monkeypatch.setattr(f"roomkit_ui.{module}.load_settings", counted)
+    for state in (EngineState.CONNECTING, EngineState.READY, EngineState.IDLE):
+        window._engine._set_state(state)
+    assert reads == []
+
+    # What Settings changes is still picked up when it closes.
+    settings["deepgram_api_key"] = ""
+    window.settings_saved.emit()
+    assert "Deepgram key" in window._controls._dictation_unavailable

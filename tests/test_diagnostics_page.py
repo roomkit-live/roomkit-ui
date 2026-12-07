@@ -288,3 +288,27 @@ def test_about_works_without_distribution_metadata(qapp, monkeypatch):
     page = about_page._AboutPage()
     assert page.version.text() == "Development build"
     shiboken6.delete(page)
+
+
+@pytest.mark.skipif(not recordings_page._HAS_MULTIMEDIA, reason="QtMultimedia unavailable")
+def test_typing_a_name_reads_no_disk_and_keeps_the_playback(browser, tmp_path, monkeypatch):
+    for name in ("meeting", "memo"):
+        wav(tmp_path / "sessions" / f"{name}.wav")
+    browser.refresh_files()
+    player = MagicMock()
+    monkeypatch.setattr(browser, "_player", player)
+    meeting = next(row for row in browser._rows if row.entry.path.stem == "meeting")
+    player.source.return_value = QUrl.fromLocalFile(str(meeting.entry.path))
+    player.playbackState.return_value = recordings_page.QMediaPlayer.PlayingState
+
+    def no_walk(*_args, **_kwargs):
+        raise AssertionError("the folders were read again")
+
+    monkeypatch.setattr(recordings_page.os, "walk", no_walk)
+    browser.search.setText("me")
+    browser.search.setText("meet")
+    assert browser._rows == [meeting]
+    player.stop.assert_not_called()
+
+    browser.search.setText("memo")  # the file playing is no longer listed
+    player.stop.assert_called_once()

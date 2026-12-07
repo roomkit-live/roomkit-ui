@@ -311,12 +311,15 @@ def _utterance_speaker(event: Any) -> str:
 def _primary_may_speak(engine: Any, event: Any) -> bool:
     """Whether primary-speaker mode lets this utterance reach the assistant.
 
-    Only an utterance attributed to the primary speaker does.  roomkit carries
+    Only an utterance attributed to the primary speaker does, and none while
+    there is no one to recognize (setup_diarization said why).  roomkit carries
     a name as its speaker label, which drops a leading "Speaker" word: the
     primary's name is compared the same way.
     """
-    if not (engine._primary_speaker_mode and engine._primary_speaker_name):
+    if not engine._primary_speaker_mode:
         return True
+    if not engine._primary_speaker_name:
+        return False
     from roomkit.voice import speaker_label
 
     label = getattr(event, "speaker", None)

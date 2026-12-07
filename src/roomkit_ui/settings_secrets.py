@@ -48,6 +48,7 @@ _ENV_SECRET_MARKERS = frozenset(
     }
 )
 _MCP_OAUTH_SECRET_SUFFIXES = ("tokens", "client_info")
+_MCP_OAUTH_NAMES = (*_MCP_OAUTH_SECRET_SUFFIXES, "url")  # all mcp_auth stores for a server
 
 
 def _settings_secret_name(key: str) -> str:
@@ -454,3 +455,51 @@ def sanitize_cli_tools(raw: Any, store: SecretStore, *, persist: bool) -> Any:
             persist=persist,
         )
     return json.dumps(tools)
+
+
+def forget_removed_secrets(before: set[str], after: set[str], store: SecretStore) -> None:
+    """Delete the secrets saved entries no longer name.
+
+    A removed server, tool, env variable or header took nothing with it: its
+    credential stayed in the keyring for good.
+    """
+    for name in sorted(before - after):
+        store.delete_secret(name)
+
+
+def mcp_secret_names(raw: Any) -> set[str]:
+    """Where the secrets of *raw* are in the store: the MCP servers JSON as
+    QSettings keeps it, the values already out of it."""
+    names: set[str] = set()
+    for server_id, server in _saved_entries(raw):
+        names.update(_mcp_server_env_secret_name(server_id, key) for key in _secret_env(server))
+        for line in str(server.get("headers") or "").splitlines():
+            if pair := split_header_line(line):
+                names.add(_mcp_server_header_secret_name(server_id, pair[0]))
+        names.update(_mcp_server_secret_name(server_id, f) for f in _MCP_SERVER_SECRET_FIELDS)
+        names.update(_mcp_oauth_secret_name(server_id, s) for s in _MCP_OAUTH_NAMES)
+    return names
+
+
+def cli_secret_names(raw: Any) -> set[str]:
+    """Same as ``mcp_secret_names``, for the CLI tools JSON."""
+    return {
+        _cli_tool_env_secret_name(tool_id, key)
+        for tool_id, tool in _saved_entries(raw)
+        for key in _secret_env(tool)
+    }
+
+
+def _saved_entries(raw: Any) -> list[tuple[str, dict[str, Any]]]:
+    """The saved entries with an id, which is what their secrets are named after."""
+    return [
+        (entry_id, entry)
+        for entry in _parse_json_list(raw) or []
+        if isinstance(entry, dict) and (entry_id := str(entry.get("id") or "").strip())
+    ]
+
+
+def _secret_env(entry: dict[str, Any]) -> list[str]:
+    """The env variables whose value may be in the store: saved without one."""
+    lines = [line.partition("=") for line in str(entry.get("env") or "").splitlines()]
+    return [key.strip() for key, eq, value in lines if eq and key.strip() and not value.strip()]

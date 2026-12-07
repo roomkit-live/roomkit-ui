@@ -187,6 +187,7 @@ class ComponentInstaller(QObject):
 
 
 _installer: ComponentInstaller | None = None
+_relaunch: list[str] | None = None  # the command line to start once this app is gone
 
 
 def busy_reason() -> str:
@@ -236,6 +237,17 @@ def restart_app(app: QCoreApplication | None = None) -> None:
     app = app or QCoreApplication.instance()
     if app is None:
         return
-    argv = list(getattr(sys, "orig_argv", None) or [sys.executable, *sys.argv])
-    app.aboutToQuit.connect(lambda: QProcess.startDetached(argv[0], argv[1:]))
+    global _relaunch
+    _relaunch = list(getattr(sys, "orig_argv", None) or [sys.executable, *sys.argv])
     app.quit()
+
+
+def relaunch_if_asked() -> None:
+    """Start the app again after :func:`restart_app`, as the last thing this
+    process does: the session is closed, the microphone and the databases free.
+    Not on ``aboutToQuit``, which comes before that, and once per event loop
+    run: the app ends its sessions in a second run, and started twice."""
+    global _relaunch
+    argv, _relaunch = _relaunch, None
+    if argv:
+        QProcess.startDetached(argv[0], argv[1:])

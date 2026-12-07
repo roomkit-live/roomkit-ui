@@ -236,6 +236,7 @@ class _SpeakersPage(QWidget):
                 )
                 save_speaker(profile)
             self._refresh_speakers()
+        dlg.deleteLater()
 
     def _set_primary(self, name: str) -> None:
         from roomkit_ui.speaker_manager import set_primary_speaker
@@ -261,6 +262,7 @@ class _SpeakersPage(QWidget):
                 existing[0].embeddings.extend(dlg.result_embeddings)
                 save_speaker(existing[0])
             self._refresh_speakers()
+        dlg.deleteLater()
 
     def _delete_speaker(self, name: str) -> None:
         from roomkit_ui.speaker_manager import delete_speaker
@@ -301,7 +303,7 @@ class _SpeakersPage(QWidget):
                 import math
 
                 def _cosine_sim(a: list[float], b: list[float]) -> float:
-                    dot = sum(x * y for x, y in zip(a, b, strict=False))
+                    dot = sum(x * y for x, y in zip(a, b, strict=True))
                     na = math.sqrt(sum(x * x for x in a))
                     nb = math.sqrt(sum(x * x for x in b))
                     return dot / (na * nb) if na > 0 and nb > 0 else 0.0
@@ -311,15 +313,19 @@ class _SpeakersPage(QWidget):
                 best_score = 0.0
 
                 for sp in speakers:
-                    if not sp.embeddings:
+                    # Only samples this model made can be compared with it.
+                    samples = [e for e in sp.embeddings if len(e) == len(embedding)]
+                    if not samples:
+                        if sp.embeddings:
+                            lines.append(f"{sp.name}: no sample made with this model")
                         continue
                     # Score against each enrolled embedding, take the best
-                    scores = [_cosine_sim(embedding, e) for e in sp.embeddings]
+                    scores = [_cosine_sim(embedding, e) for e in samples]
                     avg_score = sum(scores) / len(scores)
                     max_score = max(scores)
                     lines.append(
                         f"{sp.name}: best={max_score:.3f} avg={avg_score:.3f}"
-                        f" ({len(sp.embeddings)} sample{'s' if len(sp.embeddings) != 1 else ''})"
+                        f" ({len(samples)} sample{'s' if len(samples) != 1 else ''})"
                     )
                     if max_score > best_score:
                         best_score = max_score

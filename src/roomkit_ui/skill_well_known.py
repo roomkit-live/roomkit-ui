@@ -16,6 +16,7 @@ from urllib.parse import quote, urljoin, urlparse
 
 import httpx
 
+from roomkit_ui.cleanup import app_sockets
 from roomkit_ui.skill_manager import well_known_skill_dir
 
 logger = logging.getLogger(__name__)
@@ -306,12 +307,15 @@ async def install_well_known_skill(
     executing external commands. It downloads only declared files and writes them
     as a local source that RoomKit can discover normally.
     """
-    async with httpx.AsyncClient(
-        timeout=_WELL_KNOWN_TIMEOUT,
-        follow_redirects=True,
-        transport=transport,
-        event_hooks={"request": [_require_https]},
-    ) as client:
+    async with (
+        app_sockets(),
+        httpx.AsyncClient(
+            timeout=_WELL_KNOWN_TIMEOUT,
+            follow_redirects=True,
+            transport=transport,
+            event_hooks={"request": [_require_https]},
+        ) as client,
+    ):
         entries = await _fetch_well_known_entries(client, install_url)
         if not entries:
             raise ValueError("No valid well-known skills index was found")

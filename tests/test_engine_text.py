@@ -325,9 +325,12 @@ async def test_cancel_response_can_continue_on_the_same_channel(setup_text):
     task = asyncio.create_task(engine.start(SETTINGS, text="First", conversation_id="thread"))
     await asyncio.wait_for(arrived.wait(), 3)
     kit = engine._kit
+    killed = []
+    engine._cli = SimpleNamespace(terminate_all=lambda: killed.append(1), has_tool=lambda _: False)
     await engine.cancel_response()
     await task
     assert engine.state == EngineState.READY
+    assert killed == [1]  # a command the reply was running stops with it
     assert engine._kit is kit and not provider.closed
     provider.release.set()
     await engine.start(SETTINGS, text="Continue", conversation_id="thread")

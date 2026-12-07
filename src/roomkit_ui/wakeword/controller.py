@@ -96,7 +96,11 @@ class WakeWordController(QObject):
         if listener is None:
             self._release_source()
             return
-        self._acquire_source()
+        if not self._acquire_source():
+            # Armed on a source that captures nothing, it would look on and
+            # hear nobody; saving Settings tries the device again.
+            listener.close()
+            return
         self._adopt(listener)
 
     def _adopt(self, listener: Any) -> None:
@@ -139,18 +143,21 @@ class WakeWordController(QObject):
         self._source_key = key
         return self._source
 
-    def _acquire_source(self) -> None:
+    def _acquire_source(self) -> bool:
+        """Hold the shared device, and whether there is audio to listen to: an
+        install without a shared source lets the listener open its own."""
         if self._source is None:
-            return
+            return True
         if not self._source_running:
             try:
                 self._source.start()
             except Exception as exc:  # a device unplugged since it was chosen
                 logger.exception("Wake word: shared microphone failed to open")
                 self.error.emit(f"Wake word: the microphone could not be opened ({exc})")
-                return
+                return False
             self._source_running = True
         self._engine.set_capture_source(self._source)
+        return True
 
     def _release_source(self) -> None:
         """Stop holding the device; sessions open their own from now on."""

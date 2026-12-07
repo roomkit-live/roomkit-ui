@@ -73,6 +73,7 @@ class ImagesSetup(QFrame):
             label = QLabel("Model")
             form.addRow(label, combo)
             self.models[provider] = (label, combo)
+        self._shown_models = {provider: self._model(provider) for provider in self.models}
 
         # The chosen model's settings, rebuilt when the model changes; what
         # was picked is kept by (provider, field) while the tab is open.
@@ -81,6 +82,7 @@ class ImagesSetup(QFrame):
             for _label, provider in IMAGE_PROVIDERS[1:]
             for field in IMAGE_CONTROL_FIELDS
         }
+        self._saved_values = dict(self._values)
         # field → its dropdown, for the model shown
         self.controls: dict[str, QComboBox] = {}
         self.model_settings = QWidget()
@@ -136,18 +138,35 @@ class ImagesSetup(QFrame):
         self._values[key] = str(combo.currentData() or "")
 
     def get_settings(self) -> dict:
+        """The provider and what its model draws with; another provider's as
+        saved, unless the user changed it before choosing this one."""
         current = self.current()
         out: dict = {"image_provider": current}
-        for provider, (_label, combo) in self.models.items():
+        for provider in self.models:
             key = f"image_{provider}_model"
-            if provider == current:
-                out[key] = combo.currentData() or ""
+            if provider == current or self._edited(provider):
+                out[key] = self._model(provider)
+                out.update(self._model_values(provider))
             elif key in self._settings:
                 out[key] = self._settings[key]
-        if current:
-            # A setting the model does not take is cleared, not left to apply
-            # to a model that would refuse it.
-            for field in IMAGE_CONTROL_FIELDS:
-                setting = self.controls.get(field)
-                out[f"image_{current}_{field}"] = (setting.currentData() or "") if setting else ""
         return out
+
+    def _edited(self, provider: str) -> bool:
+        return self._model(provider) != self._shown_models[provider] or any(
+            self._values[provider, field] != self._saved_values[provider, field]
+            for field in IMAGE_CONTROL_FIELDS
+        )
+
+    def _model_values(self, provider: str) -> dict[str, str]:
+        """What the provider's model is set to.  A setting it does not take is
+        cleared, not left to apply to a model that would refuse it."""
+        taken = {
+            control.field: {value for _label, value in control.choices}
+            for control in image_controls(provider, self._model(provider))
+        }
+        return {
+            f"image_{provider}_{field}": value
+            if (value := self._values[provider, field]) in taken.get(field, ())
+            else ""
+            for field in IMAGE_CONTROL_FIELDS
+        }

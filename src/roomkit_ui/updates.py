@@ -29,6 +29,7 @@ from typing import Any
 
 import httpx
 
+from roomkit_ui.cleanup import app_sockets
 from roomkit_ui.components import Installer, InstallPlan, installer_argv, shown_command, uv_path
 from roomkit_ui.env_extras import installed_extras, kept_extras
 from roomkit_ui.features import DISTRIBUTION
@@ -129,7 +130,7 @@ async def fetch_latest(
     headers = {"User-Agent": f"{DISTRIBUTION}/{current_version() or 'dev'}"}
     if etag:
         headers["If-None-Match"] = etag
-    async with httpx.AsyncClient(timeout=TIMEOUT, transport=transport) as client:
+    async with app_sockets(), httpx.AsyncClient(timeout=TIMEOUT, transport=transport) as client:
         response = await client.get(url, headers=headers)
     if response.status_code == 304:
         return LatestRelease(None, etag, unchanged=True)

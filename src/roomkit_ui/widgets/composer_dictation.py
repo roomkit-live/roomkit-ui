@@ -23,6 +23,10 @@ class ComposerDictation(QObject):
         self.engine = window._stt
         self.composer = window._controls
         self._settings_open = False
+        # The saved setup, read again when it may have changed: load_settings()
+        # asks the OS keyring for every secret, on this thread, and refresh()
+        # runs on each state of a session.
+        self._settings = load_settings()
         self.composer.dictation_requested.connect(self.toggle)
         self.composer.dictation_cancelled.connect(self.cancel)
         self.composer.draft_cleared.connect(self.cancel)
@@ -36,10 +40,10 @@ class ComposerDictation(QObject):
 
     @Slot()
     def refresh(self) -> None:
-        self.composer.set_dictation_availability(dictation_unavailable(load_settings()))
+        self.composer.set_dictation_availability(dictation_unavailable(self._settings))
+        # Not a closed window: dictation into other apps runs from the tray.
         blocked = (
             self._settings_open
-            or self.window._closed
             or self.window._start_pending
             or self.window._engine.state
             not in (EngineState.IDLE, EngineState.ERROR, EngineState.READY)
@@ -54,8 +58,8 @@ class ComposerDictation(QObject):
             if self.engine.to_input:
                 self.engine.toggle_recording()
             return
+        self._settings = settings = load_settings()
         self.refresh()
-        settings = load_settings()
         if reason := text_chat_unavailable(settings) or dictation_unavailable(settings):
             self.composer.show_dictation_error(reason)
             return
@@ -91,4 +95,5 @@ class ComposerDictation(QObject):
     @Slot()
     def _settings_saved(self) -> None:
         self._settings_open = False
+        self._settings = load_settings()
         self.refresh()

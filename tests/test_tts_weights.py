@@ -1,5 +1,6 @@
 """Vui's and Pocket's weights, fetched before a session into the Hugging Face cache."""
 
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -154,7 +155,13 @@ async def test_a_fetch_takes_whole_repositories_and_named_files_with_progress(
     installed, monkeypatch
 ):
     hub = _Hub(monkeypatch)
-    monkeypatch.setattr(tts_weights, "_huggingface_token", lambda: "hf_test")
+    caller = threading.get_ident()
+
+    def token():
+        assert threading.get_ident() == caller  # QSettings and the keyring: never a worker's
+        return "hf_test"
+
+    monkeypatch.setattr(tts_weights, "_huggingface_token", token)
     seen: list[tuple[int, int]] = []
 
     await tts_weights.download("vui", lambda done, total: seen.append((done, total)))

@@ -32,6 +32,8 @@ from urllib.parse import quote
 
 import httpx
 
+from roomkit_ui.cleanup import app_sockets
+
 HF_URL = "https://huggingface.co"
 _TIMEOUT = 30.0
 _CHUNK = 1 << 20
@@ -274,9 +276,12 @@ class HubClient:
 
     async def _get(self, path: str, params: list[tuple[str, str]]) -> object:
         headers = {"Authorization": f"Bearer {self._token}"} if self._token else {}
-        async with httpx.AsyncClient(
-            timeout=_TIMEOUT, follow_redirects=True, transport=self._transport
-        ) as client:
+        async with (
+            app_sockets(),
+            httpx.AsyncClient(
+                timeout=_TIMEOUT, follow_redirects=True, transport=self._transport
+            ) as client,
+        ):
             try:
                 resp = await client.get(
                     f"{self._base_url}{path}", params=tuple(params), headers=headers
@@ -591,6 +596,8 @@ def _fetch(
                     fp.write(chunk)
                     hasher.update(chunk)
                     offset += len(chunk)
+                    if offset > part.size:
+                        break  # not the file listed: do not fill the disk with it
                     on_bytes(len(chunk))
     except httpx.HTTPError as exc:
         raise HubError(f"The download of {part.name} stopped: {exc}") from exc

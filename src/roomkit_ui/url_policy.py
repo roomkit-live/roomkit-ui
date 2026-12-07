@@ -8,8 +8,9 @@ Three ways around a hostname-only check are closed here:
   standard says, so it is judged as the address the browser will dial;
 * a public name that resolves to a private address (``localtest.me``,
   ``127.0.0.1.nip.io``) — names are resolved and every address checked;
-* address space ``is_private`` misses (100.64.0.0/10, NAT64, 6to4) —
-  ``not is_global`` decides, with the embedded IPv4 checked where there is one.
+* address space ``is_private`` misses (100.64.0.0/10, NAT64, 6to4,
+  IPv4-compatible ``::127.0.0.1``) — ``not is_global`` decides, with the
+  embedded IPv4 checked where there is one.
 
 DNS rebinding (a name that resolves publicly here and privately a moment
 later, when the browser connects) is not closed by a check made before the
@@ -31,7 +32,9 @@ _PUBLIC_WEB_SCHEMES = {"http", "https", "ws", "wss"}
 
 IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 
-_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+# IPv6 ranges whose last 32 bits are an IPv4 address: NAT64, and the deprecated
+# IPv4-compatible form, which ``ipaddress`` calls global whatever it embeds.
+_IPV4_IN_LOW_BITS = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("::/96"))
 
 # A slow resolver must not freeze the UI thread the checks run on; an
 # unanswered name is refused, not waved through.
@@ -89,10 +92,10 @@ def _ipv4_number(part: str, host: str) -> int:
 
 def is_global_address(ip: IPAddress) -> bool:
     """True for a globally routable unicast address, judged on its IPv4 part
-    when it embeds one (IPv4-mapped, NAT64, 6to4)."""
+    when it embeds one (IPv4-mapped, IPv4-compatible, NAT64, 6to4)."""
     if isinstance(ip, ipaddress.IPv6Address):
         embedded = ip.ipv4_mapped or ip.sixtofour
-        if embedded is None and ip in _NAT64:
+        if embedded is None and any(ip in network for network in _IPV4_IN_LOW_BITS):
             embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
         if embedded is not None:
             return is_global_address(embedded)

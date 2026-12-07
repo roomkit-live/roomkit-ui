@@ -12,7 +12,7 @@ import logging
 import threading
 from collections.abc import Iterable
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +31,9 @@ APP_CSP = (
 
 class _AppHTTPHandler(BaseHTTPRequestHandler):
     """Serves MCP App HTML from an in-memory dict."""
+
+    # A connection that sends no request gives its thread back.
+    timeout = 10
 
     def do_GET(self) -> None:  # noqa: N802
         content = self.server.content_map.get(self.path)  # type: ignore[attr-defined]
@@ -52,8 +55,12 @@ class _AppHTTPHandler(BaseHTTPRequestHandler):
         logger.debug("MCPAppHTTP: %s", format % args)
 
 
-class AppHTTPServer(HTTPServer):
-    """HTTPServer with an attached content_map."""
+class AppHTTPServer(ThreadingHTTPServer):
+    """HTTP server with an attached content_map.
+
+    One thread per connection: Chromium opens some ahead of any request, and
+    a single thread waiting on one of those served no other app.
+    """
 
     content_map: dict[str, str]
 

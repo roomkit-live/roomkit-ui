@@ -35,9 +35,19 @@ def parse_cli_tools(raw: Any) -> list[dict[str, Any]]:
     return [dict(item) for item in data if isinstance(item, dict)]
 
 
+def is_blank_cli_tool(tool: dict[str, Any]) -> bool:
+    """An entry "Add tool" made and nobody filled in."""
+    fields = ("name", "command", "description", "env")
+    return not any(str(tool.get(key) or "").strip() for key in fields)
+
+
 def enabled_cli_tools(raw: Any) -> list[dict[str, Any]]:
-    """Return enabled CLI tool configs only."""
-    return [tool for tool in parse_cli_tools(raw) if tool.get("enabled", True)]
+    """Return enabled CLI tool configs only, blank entries left out."""
+    return [
+        tool
+        for tool in parse_cli_tools(raw)
+        if tool.get("enabled", True) and not is_blank_cli_tool(tool)
+    ]
 
 
 def has_enabled_cli_tools(raw: Any) -> bool:

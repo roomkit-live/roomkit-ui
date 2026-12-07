@@ -40,9 +40,10 @@ class ConversationHistory(QObject):
         self._save_timer.setInterval(400)
         self._save_timer.timeout.connect(self.save)
         self._title_settings: dict = {}
+        self._title_role = "conversation"
         self._title_tasks: dict[str, asyncio.Task] = {}
         self._title_attempted: set[str] = set()
-        self._title_pending: tuple[str, dict] | None = None
+        self._title_pending: tuple[str, dict, str] | None = None
         self._title_timer = QTimer(self)
         self._title_timer.setSingleShot(True)
         self._title_timer.timeout.connect(self._start_title)
@@ -60,7 +61,7 @@ class ConversationHistory(QObject):
             )
         )
 
-    def prepare(self, settings: dict) -> tuple[str, str]:
+    def prepare(self, settings: dict, *, typed: bool = False) -> tuple[str, str]:
         if self.current is None:
             self.current = Conversation(persistent=bool(settings.get("conversation_memory", True)))
             self.window._chat.clear()
@@ -69,6 +70,7 @@ class ConversationHistory(QObject):
         # A private continuation stays private, including RoomKit's own events.
         settings["conversation_memory"] = self.current.persistent
         self._title_settings = dict(settings)
+        self._title_role = "text" if typed else "conversation"
         self._title_attempted.discard(self.current.id)
         self.window._header.set_conversation(self.current.title)
         return self.current.id, conversation_context(self.current.entries)
@@ -76,7 +78,7 @@ class ConversationHistory(QObject):
     def suggest_title(self, *, ended: bool = False) -> None:
         if self.current is None or self.current.title_source != "fallback":
             return
-        self._title_pending = (self.current.id, dict(self._title_settings))
+        self._title_pending = (self.current.id, dict(self._title_settings), self._title_role)
         # The engine does a final FD cleanup 100 ms after hangup. Requests
         # started afterwards keep their sockets until the next owned teardown.
         self._title_timer.start(250 if ended else 1000)
@@ -89,7 +91,7 @@ class ConversationHistory(QObject):
             EngineState.READY,
         ):
             return
-        conversation_id, settings = pending
+        conversation_id, settings, role = pending
         if conversation_id in self._title_tasks or conversation_id in self._title_attempted:
             return
         try:
@@ -107,7 +109,7 @@ class ConversationHistory(QObject):
                 return
             self._title_attempted.add(conversation_id)
             self._title_tasks[conversation_id] = self.window._engine._create_owned_task(
-                self._generate_title(conversation_id, transcript, settings),
+                self._generate_title(conversation_id, transcript, settings, role),
                 name="conversation_title",
             )
         except RuntimeError:
@@ -115,9 +117,11 @@ class ConversationHistory(QObject):
         except Exception:
             logger.exception("Could not prepare a conversation title")
 
-    async def _generate_title(self, conversation_id: str, transcript: str, settings: dict) -> None:
+    async def _generate_title(
+        self, conversation_id: str, transcript: str, settings: dict, role: str
+    ) -> None:
         try:
-            title = await generate_title(transcript, settings)
+            title = await generate_title(transcript, settings, role=role)
             if title and isValid(self.window):
                 self._apply_title(conversation_id, title, source="generated")
         except asyncio.CancelledError:
@@ -261,17 +265,21 @@ class ConversationHistory(QObject):
             return
         entries = self.window._chat.snapshot()
         if entries == self.current.entries:
+            self.store.retry_unsaved()
             return
         self.current.update(entries)
         try:
             self.store.save(self.current)
         except Exception:
-            logger.exception("Could not save the conversation")
-            self.current.persistent = False
-            self.store.save(self.current)
-            self.window._chat.add_error(
-                "Could not save this conversation. It remains available until the app closes."
-            )
+            # A database another write holds, a full disk: kept, and written
+            # with the next message or when the app quits.
+            if self.store.keep_unsaved(self.current):
+                logger.exception("Could not save the conversation")
+                self.window._chat.add_error(
+                    "Could not save this conversation yet. It is tried again as you go on."
+                )
+        else:
+            self.store.retry_unsaved()
         self.window._header.set_conversation(self.current.title)
 
         if not self.drawer.isHidden():

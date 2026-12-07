@@ -97,14 +97,35 @@ class CallbackMixin:
     def _on_response_end(self, _s: Any) -> None:
         self._safe_emit(self.ai_speaking, False)  # type: ignore[attr-defined]
 
-    def _on_provider_error(self, _s: Any, code: str, message: str) -> None:
+    def _on_provider_error(self, session: Any, code: str, message: str) -> None:
         # Suppress errors during shutdown — WebSocket close races are expected
         if self._state not in (EngineState.ACTIVE, EngineState.CONNECTING):  # type: ignore[attr-defined]
             logger.debug("Suppressed provider error (%s): %s: %s", self._state, code, message)  # type: ignore[attr-defined]
             return
         friendly = friendly_error(code, message)
         logger.warning("Provider error: %s: %s → %s", code, message, friendly)
+        if self._state == EngineState.ACTIVE and _has_ended(session):  # type: ignore[attr-defined]
+            # The connection is gone, not one reply: without this the app stayed
+            # Live, microphone open, in front of nobody.  (A start that fails
+            # on it tears itself down.)
+            self._create_owned_task(  # type: ignore[attr-defined]
+                self._end_lost_session(friendly), name="engine_stop_connection_lost"
+            )
+            return
         self._safe_emit(self.error_occurred, friendly)  # type: ignore[attr-defined]
+
+    async def _end_lost_session(self, message: str) -> None:
+        """Close a session its provider ended, then say why: an error shown
+        before could go with the chat the end of a session resets."""
+        await self.stop()  # type: ignore[attr-defined]
+        self._safe_emit(self.error_occurred, message)  # type: ignore[attr-defined]
+
+
+def _has_ended(session: Any) -> bool:
+    """Whether roomkit gave *session* up: it marks it ended, then reports why."""
+    from roomkit.voice import VoiceSessionState
+
+    return getattr(session, "state", None) == VoiceSessionState.ENDED
 
 
 def _token_counts(usage: dict) -> dict[str, int]:

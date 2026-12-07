@@ -6,7 +6,7 @@ import asyncio
 import logging
 import re
 
-from roomkit_ui.providers import create_ai_provider
+from roomkit_ui.providers import create_ai_provider, has_own_llm, llm_settings
 
 logger = logging.getLogger(__name__)
 
@@ -44,8 +44,16 @@ def clean_title(text: str) -> str | None:
     return " ".join(title.split())
 
 
-async def generate_title(transcript: str, settings: dict) -> str | None:
-    """One bounded, tool-free request. Failure keeps the readable provisional title."""
+async def generate_title(
+    transcript: str, settings: dict, *, role: str = "conversation"
+) -> str | None:
+    """One bounded, tool-free request. Failure keeps the readable provisional title.
+
+    *role* is whose words these are: typed ones ("text") go to the model that
+    answered them, which may be local when Think · LLM's is not.
+    """
+    own_model = has_own_llm(settings, role)
+    settings = llm_settings(settings, role)
     name = title_provider(settings)
     if name is None or not transcript:
         return None
@@ -54,7 +62,7 @@ async def generate_title(transcript: str, settings: dict) -> str | None:
 
     provider = None
     try:
-        provider = create_ai_provider(name, settings)
+        provider = create_ai_provider(name, settings, role=role if own_model else "conversation")
         async with asyncio.timeout(15):
             response = await provider.generate(
                 AIContext(

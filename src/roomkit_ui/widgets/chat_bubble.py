@@ -26,7 +26,9 @@ def _markdown_to_html(text: str, c: dict[str, str]) -> str:
 
     from markdown_it import MarkdownIt
 
-    md = MarkdownIt().enable("table")
+    # No raw HTML: "<ctrl>" or "List<T>" is text the model wrote, and QLabel
+    # would drop it as an unknown tag.
+    md = MarkdownIt("commonmark", {"html": False}).enable("table")
     body = md.render(text)
 
     code_bg = c["CODE_BG"]

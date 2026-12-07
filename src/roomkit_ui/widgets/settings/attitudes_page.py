@@ -198,7 +198,17 @@ class _AttitudesPage(QWidget):
     # -- public API ----------------------------------------------------------
 
     def get_custom_json(self) -> str:
-        return json.dumps(self._custom)
+        """The user's personalities, without one added and never filled in."""
+        return json.dumps([att for att in self._custom if att.get("name") or att.get("text")])
+
+    def custom_attitude(self, name: str) -> dict | None:
+        """The user's personality *name* stands for (a built-in one comes first)."""
+        if not name or any(name == preset for preset, _text in ATTITUDE_PRESETS):
+            return None
+        return next((att for att in self._custom if att.get("name") == name), None)
+
+    def holds(self, attitude: dict) -> bool:
+        return any(att is attitude for att in self._custom)
 
     def all_attitude_names(self) -> list[str]:
         names = [name for name, _text in ATTITUDE_PRESETS]

@@ -157,15 +157,20 @@ def is_downloaded(key: str) -> bool:
 
 
 async def download(key: str, progress: Progress | None = None) -> None:
-    """Fetch what *key* loads, in a worker thread."""
+    """Fetch what *key* loads, in a worker thread.
+
+    The settings are read here, on the caller's: they go through QSettings and
+    the keyring, and may be migrated on the way.
+    """
     require(feature_of(key))
-    await asyncio.to_thread(_download_sync, key, progress)
+    weights = weights_for(key, pocket_settings() if key == "pocket" else None)
+    await asyncio.to_thread(_download_sync, weights, _huggingface_token(), progress)
 
 
 @single_flight
-def _download_sync(key: str, progress: Progress | None = None) -> None:
-    weights = weights_for(key, pocket_settings() if key == "pocket" else None)
-    token = _huggingface_token()
+def _download_sync(
+    weights: tuple[HubWeights, ...], token: str | None, progress: Progress | None = None
+) -> None:
     from huggingface_hub import hf_hub_download
 
     plan = _plan(weights, token)

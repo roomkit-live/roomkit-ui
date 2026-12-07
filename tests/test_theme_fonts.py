@@ -50,3 +50,20 @@ def test_code_and_logs_name_the_fixed_font_qt_knows(qapp):
         assert _families(page._log.styleSheet()) == [f'"{family}"']
     finally:
         shiboken6.delete(page)
+
+
+def test_angle_brackets_in_a_reply_are_text(qapp):
+    # Raw HTML let "<ctrl>" through as a tag, which QLabel drops.
+    from PySide6.QtGui import QTextDocument
+
+    from roomkit_ui.widgets.chat_bubble import _markdown_to_html
+
+    html = _markdown_to_html(
+        "Press <ctrl>+<shift>+h for a List<T>.\n\n| a | b |\n|---|---|\n| 1 | 2 |",
+        {"CODE_BG": "#000", "ACCENT_BLUE": "#00f", "BUBBLE_AI_TEXT": "#fff"},
+    )
+    shown = QTextDocument()
+    shown.setHtml(html)
+
+    assert "Press <ctrl>+<shift>+h for a List<T>." in shown.toPlainText()
+    assert "<table" in html

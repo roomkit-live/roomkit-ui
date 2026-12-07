@@ -10,9 +10,12 @@ from PySide6.QtCore import QSettings
 
 from roomkit_ui.secret_store import get_secret_store
 from roomkit_ui.settings_secrets import (
+    cli_secret_names,
+    forget_removed_secrets,
     hydrate_cli_tool_secrets,
     hydrate_mcp_server_secrets,
     load_secret_setting,
+    mcp_secret_names,
     sanitize_cli_tools,
     sanitize_mcp_servers,
     save_secret_setting,
@@ -490,7 +493,11 @@ def save_settings(settings: dict) -> None:
             continue
         if key == "mcp_servers":
             val = sanitize_mcp_servers(val, store, persist=True)
+            before = mcp_secret_names(qs.value("room/mcp_servers", ""))
+            forget_removed_secrets(before, mcp_secret_names(val), store)
         elif key == "cli_tools":
             val = sanitize_cli_tools(val, store, persist=True)
+            before = cli_secret_names(qs.value("room/cli_tools", ""))
+            forget_removed_secrets(before, cli_secret_names(val), store)
         qs.setValue(f"room/{key}", val)
     qs.sync()

@@ -17,9 +17,12 @@ import shlex
 import shutil
 import subprocess  # nosec B404 — argv lists only, never shell=True
 import sys
+import threading
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 from roomkit_ui import ca_bundle
 
@@ -37,6 +40,10 @@ _PYI_LIBRARY_VARS = ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "DYLD_FRAMEWORK_PAT
 # How long to wait, after a kill, for the output pipes to close — and for
 # taskkill to finish. A grandchild the kill missed can hold them open forever.
 _DRAIN_TIMEOUT = 2.0
+
+# Bytes kept of each output stream: far above what a model is shown.
+MAX_OUTPUT = 4 * 1024 * 1024
+_CHUNK = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -121,8 +128,6 @@ def run_sync(
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             stdin=subprocess.DEVNULL,
-            encoding="utf-8",
-            errors="replace",
             env=env,
             start_new_session=True,
         )
@@ -131,51 +136,76 @@ def run_sync(
 
     registry.add(proc)
     try:
-        stdout, stderr = proc.communicate(timeout=timeout)
-        return CliResult(exit_code=proc.returncode, stdout=stdout, stderr=stderr)
-    except subprocess.TimeoutExpired:
-        _kill(proc)
-        stdout, stderr = _drain(proc)
+        assert proc.stdout is not None and proc.stderr is not None  # both PIPE
+        outputs = (_Output(proc.stdout), _Output(proc.stderr))
+        timed_out = not _ended(proc, outputs, timeout)
+        if timed_out:
+            _kill(proc)
+            if not _ended(proc, outputs, _DRAIN_TIMEOUT):
+                logger.warning("pid %s: a child process still holds its output open", proc.pid)
+                proc.poll()
         return CliResult(
             exit_code=proc.returncode if proc.returncode is not None else -1,
-            stdout=stdout,
-            stderr=stderr,
-            timed_out=True,
+            stdout=outputs[0].text(),
+            stderr=outputs[1].text(),
+            timed_out=timed_out,
         )
     finally:
         registry.discard(proc)
 
 
-def _drain(proc: subprocess.Popen) -> tuple[str, str]:
-    """Collect what a killed child wrote, without waiting on its grandchildren.
+class _Output(threading.Thread):
+    """Reads one of a child's output pipes to its end, keeping the start of it.
 
-    A grandchild the kill missed — one that left our process group, a node.exe
-    behind a Windows ``.cmd`` shim if ``taskkill`` failed — still holds the
-    output pipes, and reading them to EOF would wait for it to exit. Past
-    ``_DRAIN_TIMEOUT`` the partial output is dropped and the pipes closed.
+    All of it is read, or the child would block on a full pipe; past
+    ``MAX_OUTPUT`` it is dropped: a command that prints without end (``yes``)
+    filled the memory until its timeout.  A daemon, and never closed from
+    outside: a grandchild the kill missed may hold the pipe open for good.
     """
-    try:
-        return proc.communicate(timeout=_DRAIN_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        logger.warning("pid %s: a child process still holds its output open", proc.pid)
-    for pipe in (proc.stdout, proc.stderr):
+
+    def __init__(self, pipe: IO[bytes]) -> None:
+        super().__init__(name="cli-output", daemon=True)
+        self._pipe = pipe
+        self._kept = bytearray()
+        self.start()
+
+    def run(self) -> None:
         try:
-            if pipe is not None:
-                pipe.close()
-        except OSError:
-            pass
+            with self._pipe as pipe:
+                while chunk := pipe.read1(_CHUNK):  # type: ignore[attr-defined]
+                    self._kept += chunk[: max(0, MAX_OUTPUT - len(self._kept))]
+        except (OSError, ValueError):
+            logger.debug("A child's output could not be read", exc_info=True)
+
+    def text(self) -> str:
+        text = bytes(self._kept).decode("utf-8", errors="replace")
+        return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _ended(proc: subprocess.Popen, outputs: tuple[_Output, _Output], timeout: float) -> bool:
+    """Whether the child ends within *timeout*, everything it wrote read.
+
+    The output first: once the child is waited for, its process group can no
+    longer be found, nor killed if a grandchild holds the pipes.
+    """
+    deadline = time.monotonic() + timeout
+    for output in outputs:
+        output.join(max(0.0, deadline - time.monotonic()))
+        if output.is_alive():
+            return False
     try:
-        proc.wait(timeout=_DRAIN_TIMEOUT)
+        proc.wait(max(0.0, deadline - time.monotonic()))
     except subprocess.TimeoutExpired:
-        pass
-    return "", ""
+        return False
+    return True
 
 
 def truncate(text: str, limit: int) -> str:
     """Clip *text* to *limit* chars, saying so rather than lying by omission."""
     if len(text) <= limit:
         return text
-    return f"{text[:limit]}\n… [truncated, {len(text)} chars total]"
+    total = f"over {len(text)}" if len(text) >= MAX_OUTPUT else str(len(text))
+    return f"{text[:limit]}\n… [truncated, {total} chars total]"
 
 
 def _kill(proc: subprocess.Popen) -> None:

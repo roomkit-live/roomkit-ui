@@ -306,17 +306,6 @@ class _SkillsPage(QWidget):
         skill: SkillsShSkill,
         github_url: str,
     ) -> None:
-        row = self._matching_git_source_index(github_url)
-        if row < 0:
-            src: dict = {
-                "type": "git",
-                "url": github_url,
-                "path": "",
-                "label": f"skills.sh · {skill.source}",
-            }
-            self._sources.append(src)
-            self._append_source(src)
-
         from roomkit_ui.skill_git import clone_repo, pull_repo
         from roomkit_ui.skill_manager import get_repos_dir, repo_dir_name
 
@@ -327,6 +316,18 @@ class _SkillsPage(QWidget):
                 raise RuntimeError("Git update failed")
         else:
             await clone_repo(github_url)
+        # Only now: a failed download left a source with nothing behind it.
+        src: dict = {
+            "type": "git",
+            "url": github_url,
+            "path": "",
+            "label": f"skills.sh · {skill.source}",
+        }
+        if not isValid(self):
+            _save_source_after_close(src)
+        elif self._matching_git_source_index(github_url) < 0:
+            self._sources.append(src)
+            self._append_source(src)
 
     async def _install_well_known_marketplace_source(self, skill: SkillsShSkill) -> None:
         resolved = await SkillsShClient().with_install_url(skill)
@@ -454,8 +455,10 @@ class _SkillsPage(QWidget):
     # -- serialization -------------------------------------------------------
 
     def get_sources_json(self) -> str:
-        """Return source configs as a JSON string for saving."""
-        return json.dumps(self._sources)
+        """Return source configs as a JSON string for saving, without one
+        added and never filled in."""
+        filled = [s for s in self._sources if s.get("url") or s.get("path") or s.get("label")]
+        return json.dumps(filled)
 
     def get_enabled_json(self) -> str:
         """Return enabled skill names as a JSON string for saving."""
@@ -470,14 +473,15 @@ class _SkillsPage(QWidget):
 
 
 def _save_source_after_close(src: dict) -> None:
-    """Add *src* to the saved skill sources, unless one already has its path."""
+    """Add *src* to the saved skill sources, unless it is one of them."""
     from roomkit_ui.settings import load_setting, save_settings
 
     try:
         sources = json.loads(load_setting("skill_sources") or "[]")
     except (TypeError, ValueError):
         sources = []
-    if any(s.get("type") == "local" and s.get("path") == src["path"] for s in sources):
+    place = "url" if src["type"] == "git" else "path"
+    if any(s.get("type") == src["type"] and s.get(place) == src[place] for s in sources):
         return
     sources.append(src)
     save_settings({"skill_sources": json.dumps(sources)})

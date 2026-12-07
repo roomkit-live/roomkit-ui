@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import inspect
 import logging
 import weakref
 from datetime import UTC, datetime
@@ -214,6 +215,9 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._fds_before_session: frozenset[int] = frozenset()
         # The session start in flight, which stop() cancels (see start()).
         self._start_task: asyncio.Task[None] | None = None
+        # A start waiting for the typed session before it to close; a stop()
+        # asked for meanwhile drops it.
+        self._start_waiting = False
         self._end_conv_handle: asyncio.TimerHandle | None = None
         # Tasks explicitly spawned by the engine.  Avoid sweeping
         # asyncio.all_tasks(): UI/settings/dictation tasks may legitimately
@@ -293,13 +297,20 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         if close is None:
             return
         try:
-            await close()
+            closing = close()
+            if inspect.isawaitable(closing):  # the diarization's is not
+                await closing
         except Exception:
             logger.exception("cleanup: cached %s.close() failed", model_type)
 
-    def clear_model_cache(self) -> None:
-        """Release all cached models (call on app quit)."""
-        self._cached_models.clear()
+    async def shutdown(self) -> None:
+        """End the session, whoever began to, and release the cached models:
+        the app is quitting.  The caller bounds the wait."""
+        while self._state != EngineState.IDLE:
+            await self.stop()  # returns at once while another one runs
+            await asyncio.sleep(0.02)
+        for model_type in list(self._cached_models):
+            await self._evict_cached(model_type)
 
     def _is_cached_instance(self, model_type: str, provider: Any) -> bool:
         """Whether *provider* is the instance the cache keeps for the next session."""
@@ -516,7 +527,11 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             and settings == self._session_settings
         )
         if self._state == EngineState.READY and not reuse:
+            self._start_waiting = True
             await self.stop()
+            if not self._start_waiting:
+                return  # stopped again meanwhile: the window was closed
+            self._start_waiting = False
         self._text_request = text
         self._text_images = images
         self._session_generation += 1
@@ -752,8 +767,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         discovered = self._mcp.get_tools()
 
         if self._mcp.failed_servers:
-            failed = ", ".join(self._mcp.failed_servers)
-            self.mcp_status.emit(f"MCP failed: {failed}")
+            self.mcp_status.emit(f"MCP failed: {self._mcp.describe_failures()}")
 
         if discovered:
             names = ", ".join(t["name"] for t in discovered)
@@ -780,6 +794,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             )
             and not cancelling_reply
         ):
+            self._start_waiting = False
             return
         self._cancelling_text_response = False
         # Guard re-entrancy immediately — before any await — so a second
@@ -984,13 +999,14 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         generation = self._session_generation
 
         def finish_cleanup() -> None:
-            # A typed reply can be followed immediately by another request.
-            # The previous turn must never remove its new provider's sockets.
+            # A typed reply can be followed immediately by another request,
+            # whose timers are its own to handle.
             if self._session_generation == generation and self.state in (
                 EngineState.IDLE,
                 EngineState.ERROR,
             ):
-                cleanup_stale_fds(keep=keep)
+                # Timers only: a socket opened since the pass above is the app's.
+                cleanup_stale_fds(timers_only=True)
 
         asyncio.get_running_loop().call_later(0.1, finish_cleanup)
         # Monitor CPU after cleanup to verify the fix worked

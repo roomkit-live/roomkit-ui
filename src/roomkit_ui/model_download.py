@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import tarfile
 import tempfile
@@ -181,10 +182,17 @@ def _fetch_or_plan(raw_url: str, target: Path) -> tuple[Path, str, int, str] | N
         raw_bytes = resp.read()
     lfs = _resolve_lfs_pointer(raw_bytes)
     if lfs is None:
-        target.write_bytes(raw_bytes)
+        _write_whole(target, raw_bytes)
         return None
     oid, size = lfs
     return target, _lfs_download_url(oid, size), size, oid
+
+
+def _write_whole(target: Path, data: bytes) -> None:
+    """Write *target* all or nothing: a file that exists counts as downloaded."""
+    tmp = target.with_name(target.name + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(target)
 
 
 def _download_planned(
@@ -468,6 +476,8 @@ def _fetch_espeak_file(entry: dict, dest: Path) -> None:
     # entry["path"] is like "tts/espeak-ng-data/lang/roa/fr"
     rel = entry["path"].removeprefix("tts/espeak-ng-data/")
     target = dest / rel
+    if not Path(os.path.normpath(target)).is_relative_to(dest):
+        raise RuntimeError(f"espeak-ng-data: {rel!r} is not a file of the folder")
     expected = entry.get("sha")
     if target.is_file() and (not expected or _git_blob_sha(target.read_bytes()) == expected):
         return
@@ -478,9 +488,7 @@ def _fetch_espeak_file(entry: dict, dest: Path) -> None:
     if expected and _git_blob_sha(data) != expected:
         raise RuntimeError(f"espeak-ng-data/{rel}: download does not match the repository")
     target.parent.mkdir(parents=True, exist_ok=True)
-    tmp = target.with_name(target.name + ".part")
-    tmp.write_bytes(data)
-    tmp.replace(target)
+    _write_whole(target, data)
 
 
 def _git_blob_sha(data: bytes) -> str:

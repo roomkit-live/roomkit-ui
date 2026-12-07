@@ -18,15 +18,16 @@ from vc_harness import FakeEngine, TokenAI, open_session, until, utterance
 from roomkit_ui.engine_vc import _build_voice_channel
 
 
-def _heard(*speakers: str) -> MockDiarizationProvider:
-    """One verdict per utterance, on its closing frame (sherpa-onnx's moment)."""
+def _heard(*speakers: str | None) -> MockDiarizationProvider:
+    """One verdict per utterance, on its closing frame (sherpa-onnx's moment);
+    None for a voice matched to nobody."""
     results: list[DiarizationResult | None] = []
     for speaker in speakers:
         results += [None, None, DiarizationResult(speaker, 1.0, is_new_speaker=False)]
     return MockDiarizationProvider(results=results)
 
 
-async def _conversation(*speakers: str, primary: str = "") -> tuple[FakeEngine, TokenAI]:
+async def _conversation(*speakers: str | None, primary: str = "") -> tuple[FakeEngine, TokenAI]:
     """The utterances of *speakers* in turn: the chat as the user saw it, and the LLM."""
     engine = FakeEngine()
     engine._primary_speaker_mode = bool(primary)
@@ -63,7 +64,7 @@ def _said(engine: FakeEngine) -> list[tuple[str, str, str]]:
 
 
 async def test_an_unknown_voice_after_the_primary_is_not_answered():
-    engine, ai = await _conversation("Alice", "unknown", primary="Alice")
+    engine, ai = await _conversation("Alice", None, primary="Alice")
 
     assert _said(engine) == [
         ("utterance 0", "user", "Alice"),
@@ -80,7 +81,7 @@ async def test_another_enrolled_voice_is_shown_but_not_answered():
 
 
 async def test_without_primary_mode_every_voice_is_answered_under_its_name():
-    engine, ai = await _conversation("Alice", "unknown", "Bob")
+    engine, ai = await _conversation("Alice", None, "Bob")
 
     assert _said(engine) == [
         ("utterance 0", "user", "Alice"),

@@ -274,7 +274,9 @@ def test_a_device_that_fails_to_open_is_reported_not_fatal(world):
 
     class BrokenSource(FakeSource):
         def start(self) -> None:
-            raise OSError("device unavailable")
+            if self.settings.get("input_device") is None:
+                raise OSError("device unavailable")
+            super().start()
 
     world.build_source = BrokenSource
     wake = world.controller()
@@ -285,6 +287,12 @@ def test_a_device_that_fails_to_open_is_reported_not_fatal(world):
 
     assert errors and "device unavailable" in errors[0]
     assert world.engine.capture_source is None
+    # Nor is it armed on a source nothing comes from.
+    assert not wake.listening
+    assert world.listeners[0].closed
+
+    wake.apply({**ENABLED, "input_device": 2})  # another microphone, chosen in Settings
+    assert wake.listening
 
 
 def test_the_real_source_is_built_stopped():

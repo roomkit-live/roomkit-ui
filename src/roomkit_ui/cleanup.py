@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
-from collections.abc import Collection
+from collections.abc import AsyncIterator, Collection
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,26 @@ def _orphaned_cancel_retry(callback: object) -> bool:
             return False
         scopes.extend(getattr(current, "_child_scopes", ()))
     return True
+
+
+_app_requests = 0
+
+
+@contextlib.asynccontextmanager
+async def app_sockets() -> AsyncIterator[None]:
+    """Around a request of the app's own (Settings, the update check).
+
+    Begun while a session runs, its sockets are not among those
+    ``registered_fds()`` saw, and nothing tells them from the session's: while
+    one is open, the end of a session leaves every FD alone.  What that session
+    leaked then waits for the next one's end.
+    """
+    global _app_requests
+    _app_requests += 1
+    try:
+        yield
+    finally:
+        _app_requests -= 1
 
 
 def registered_fds() -> frozenset[int]:
@@ -74,7 +95,8 @@ def cleanup_stale_fds(*, timers_only: bool = False, keep: Collection[int] = ()) 
     When *timers_only* is True, skip FD notifier cleanup (Layers 1-2).
     Use this during an active session where FDs may still be needed.
     FDs in *keep* — what ``registered_fds()`` saw when the session started —
-    are never removed: they belong to the app, not to the session.
+    are never removed: they belong to the app, not to the session.  Nor is any
+    while the app has a request of its own under way (``app_sockets``).
     """
     loop = asyncio.get_running_loop()
     self_pipe_fd = getattr(getattr(loop, "_ssock", None), "fileno", lambda: -1)()
@@ -82,7 +104,7 @@ def cleanup_stale_fds(*, timers_only: bool = False, keep: Collection[int] = ()) 
 
     removed = 0
 
-    if not timers_only:
+    if not timers_only and not _app_requests:
         # --- Layer 1: _QEventLoop notifiers (_add_reader / _add_writer) ---
         for attr in ("_read_notifiers", "_write_notifiers"):
             notifiers: dict | None = getattr(loop, attr, None)

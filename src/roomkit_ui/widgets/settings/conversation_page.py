@@ -65,6 +65,9 @@ class ConversationPage(QWidget):
         self.attitude_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.attitude_combo.setMinimumContentsLength(10)
         self._saved_attitude = settings.get("selected_attitude", "")
+        # The chosen personality when it is one of the user's: followed while
+        # its name is typed, which is all the dropdown and the settings know.
+        self._own_attitude: dict | None = None
         selection.add_row(
             "Default personality",
             "Adds a communication style to your instructions.",
@@ -75,7 +78,7 @@ class ConversationPage(QWidget):
         self.personality_preview.setContentsMargins(20, 0, 20, 18)
         self.personality_preview.setAccessibleName("Selected personality instructions")
         selection.content.addWidget(self.personality_preview)
-        self.attitude_combo.currentIndexChanged.connect(self._update_personality_preview)
+        self.attitude_combo.currentIndexChanged.connect(self._on_attitude_chosen)
         personality_layout.addWidget(selection)
         personality_layout.addWidget(instructions)
         self.attitudes = _AttitudesPage(settings)
@@ -100,16 +103,26 @@ class ConversationPage(QWidget):
             self.voice.refresh_vc_model_combos()
 
     def _refresh_attitudes(self) -> None:
-        target = (
-            self.attitude_combo.currentText()
-            if self.attitude_combo.count()
-            else self._saved_attitude
-        )
+        first = not self.attitude_combo.count()
+        target = self._saved_attitude if first else self.attitude_combo.currentData()
+        own = self._own_attitude
+        if own is not None:
+            target = own.get("name", "") if self.attitudes.holds(own) else ""
+        self.attitude_combo.blockSignals(True)
         self.attitude_combo.clear()
         self.attitude_combo.addItem("None", "")
         for name in self.attitudes.all_attitude_names():
             self.attitude_combo.addItem(name, name)
         self.attitude_combo.setCurrentIndex(max(0, self.attitude_combo.findData(target)))
+        self.attitude_combo.blockSignals(False)
+        if first:
+            self._own_attitude = self.attitudes.custom_attitude(target)
+        self._update_personality_preview()
+
+    def _on_attitude_chosen(self) -> None:
+        self._own_attitude = self.attitudes.custom_attitude(
+            self.attitude_combo.currentData() or ""
+        )
         self._update_personality_preview()
 
     def _update_personality_preview(self) -> None:

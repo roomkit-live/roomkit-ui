@@ -358,3 +358,52 @@ def test_an_emptied_mcp_header_value_does_not_come_back(secure_store):
     save_settings({"mcp_servers": json.dumps([{**saved, "headers": "Authorization:"}])})
 
     assert json.loads(load_settings()["mcp_servers"])[0]["headers"] == "Authorization:"
+
+
+def _saved_accounts(store) -> set[str]:
+    return {account.removeprefix("ns:") for _service, account in store._keyring.values}
+
+
+def test_a_removed_mcp_server_takes_its_secrets_with_it(secure_store):
+    kept = {
+        "id": "kept",
+        "name": "Kept",
+        "transport": "http",
+        "headers": "Authorization: Bearer one\nX-Api-Key: two",
+    }
+    removed = {
+        "id": "removed",
+        "name": "Removed",
+        "transport": "stdio",
+        "env": "API_TOKEN=secret\nMODE=fast",
+        "headers": "X-Api-Key: three",
+        "oauth_client_secret": "four",
+    }
+    save_settings({"mcp_servers": json.dumps([kept, removed])})
+    for suffix in ("tokens", "client_info", "url"):
+        secure_store.set_secret(f"mcp_oauth:removed:{suffix}", "x")
+        secure_store.set_secret(f"mcp_oauth:kept:{suffix}", "x")
+    assert any(name.startswith("mcp_server:removed:") for name in _saved_accounts(secure_store))
+
+    # The kept server also loses one of its headers.
+    kept["headers"] = "Authorization: Bearer one"
+    save_settings({"mcp_servers": json.dumps([kept])})
+
+    assert _saved_accounts(secure_store) == {
+        "mcp_server:kept:header:authorization",
+        "mcp_oauth:kept:tokens",
+        "mcp_oauth:kept:client_info",
+        "mcp_oauth:kept:url",
+    }
+
+
+def test_a_removed_cli_tool_takes_its_secrets_with_it(secure_store):
+    tools = [
+        {"id": tool_id, "name": tool_id, "command": "gh", "env": "GH_TOKEN=secret"}
+        for tool_id in ("kept", "removed")
+    ]
+    save_settings({"cli_tools": json.dumps(tools)})
+    save_settings({"cli_tools": json.dumps(tools[:1])})
+
+    assert _saved_accounts(secure_store) == {"cli_tool:kept:env:GH_TOKEN"}
+    assert "GH_TOKEN=secret" in load_settings()["cli_tools"]

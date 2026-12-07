@@ -7,6 +7,7 @@ settings dict (plus emit callbacks for UI status/errors).
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import logging
 from typing import Any
@@ -331,3 +332,32 @@ async def start_local_llm(provider: Any, emit_status) -> None:
         return
     emit_status("Starting llama.cpp — the first run downloads the model…")
     await provider.start()
+
+
+# Providers closing on their own, held so the loop does not drop them.
+_closing: set[asyncio.Task[None]] = set()
+
+
+async def warm_up(provider: Any) -> None:
+    """Load *provider*'s model; one whose start ends here is closed.
+
+    No session owns it yet: cancelled or failed, the start left it open, with
+    Vui's thread or a cloud voice's connection.  A model cannot stop loading
+    half-way, so it is closed once loaded, without holding up the Cancel.
+    """
+    loading = asyncio.ensure_future(provider.warmup())
+    try:
+        await asyncio.shield(loading)
+    except BaseException:
+        task = asyncio.ensure_future(_close_once_loaded(provider, loading))
+        _closing.add(task)
+        task.add_done_callback(_closing.discard)
+        raise
+
+
+async def _close_once_loaded(provider: Any, loading: asyncio.Future[Any]) -> None:
+    await asyncio.gather(loading, return_exceptions=True)
+    try:
+        await provider.close()
+    except Exception:
+        logger.warning("Closing a model the start gave up failed", exc_info=True)

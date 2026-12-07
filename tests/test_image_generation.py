@@ -307,6 +307,22 @@ def test_the_tab_offers_what_the_chosen_model_takes(qapp):
     assert set(page.controls) == {"size", "quality"}  # GPT Image 2
 
 
+def test_the_tab_keeps_what_was_set_on_a_provider_left_since(qapp):
+    from roomkit_ui.widgets.settings.images_setup import ImagesSetup
+
+    page = ImagesSetup({"image_provider": "gemini", "image_openai_quality": "high"})
+    shape = page.controls["aspect_ratio"]
+    shape.setCurrentIndex(shape.findData("16:9"))
+    page.provider.setCurrentIndex(0)  # the assistant no longer draws
+
+    out = page.get_settings()
+
+    assert out["image_provider"] == ""
+    assert out["image_gemini_aspect_ratio"] == "16:9"
+    assert out["image_gemini_model"] == "gemini-nano-banana-2.1"
+    assert "image_openai_quality" not in out  # untouched: stays as saved
+
+
 def test_each_model_takes_what_its_catalog_declares():
     controls = {
         control.field: [value for _label, value in control.choices]

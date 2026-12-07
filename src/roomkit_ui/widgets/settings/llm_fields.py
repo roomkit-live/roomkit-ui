@@ -372,6 +372,8 @@ class LLMFields:
         # provider → its widgets, and its field name → how to read it
         self._rows: dict[str, list[QWidget]] = {}
         self._readers: dict[str, dict[str, Callable[[], Any]]] = {}
+        # field name → what it read before the user touched it
+        self._shown: dict[str, Any] = {}
         # field name ("anthropic_model", "llamacpp_thinking" …) → its input
         self.fields: dict[str, QWidget] = {}
         self.reasoning = QWidget()
@@ -404,6 +406,9 @@ class LLMFields:
             if isinstance(field, QComboBox | QLineEdit):
                 field.setProperty("settingsFormField", True)
         self.provider.currentIndexChanged.connect(lambda _i: self.update_visibility())
+        self._shown = {
+            name: read() for readers in self._readers.values() for name, read in readers.items()
+        }
 
     def _add_cloud(self, form: QFormLayout, provider: str) -> None:
         name = f"{provider}_model"
@@ -594,14 +599,17 @@ class LLMFields:
         self._update_reasoning_note()
 
     def get_settings(self) -> dict:
-        """The provider, the chosen provider's fields; the others' as saved."""
+        """The provider and its fields; another provider's as saved, save what
+        the user changed there before choosing this one (a field may show
+        Think · LLM's value without holding one of its own)."""
         current = self.current()
         out: dict[str, Any] = {self._provider_key: current}
         for provider, readers in self._readers.items():
             for name, read in readers.items():
                 key = self._prefix + name
-                if provider == current:
-                    out[key] = read()
+                value = read()
+                if provider == current or value != self._shown[name]:
+                    out[key] = value
                 elif key in self._settings:
                     out[key] = self._settings[key]
         return out

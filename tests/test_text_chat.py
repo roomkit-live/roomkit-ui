@@ -102,3 +102,22 @@ def test_the_text_chat_tab_sets_the_model_of_typed_messages(qapp):
         "text_local_tools": False,
         "text_local_thinking": False,
     }
+
+
+def test_a_field_edited_on_another_provider_is_saved_too(qapp):
+    # Only the chosen provider's fields were read: a model typed for the local
+    # server, then Claude chosen, was lost when Settings closed.
+    from roomkit_ui.widgets.settings.text_chat_setup import TextChatSetup
+
+    page = TextChatSetup({"vc_anthropic_model": "claude-opus-5-5", "text_gemini_model": "kept"})
+    page.llm.fields["local_model"].setText("qwen3:8b")
+    providers = [value for _label, value in page.llm.entries]
+    page.llm.provider.setCurrentIndex(providers.index("openai"))
+
+    out = page.get_settings()
+
+    assert out["text_local_model"] == "qwen3:8b"
+    assert out["text_gemini_model"] == "kept"
+    # Shown from Think · LLM, never chosen here: it stays Think · LLM's.
+    assert "text_anthropic_model" not in out
+    assert "text_local_base_url" not in out

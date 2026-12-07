@@ -27,6 +27,9 @@ from roomkit_ui.widgets.mcp_app_widget import MCPAppWidget
 
 holder = QWidget()
 widget = MCPAppWidget("tool", "server", holder)
+if FULLSCREEN:
+    widget._on_display_mode("fullscreen")
+    widget._fullscreen_dialog.close()
 print("children:", ",".join(type(c).__name__ for c in widget.children()), flush=True)
 # Deleted with its parent, the way a cleared chat drops it: no override runs.
 holder.deleteLater()
@@ -36,9 +39,11 @@ print("released:", any("Release of profile requested" in m for m in seen), flush
 """
 
 
-def test_the_profile_outlives_its_page_on_teardown():
+@pytest.mark.parametrize("fullscreen", [False, True], ids=["inline", "back from full screen"])
+def test_the_profile_outlives_its_page_on_teardown(fullscreen):
+    script = f"FULLSCREEN = {fullscreen}\n{_SCRIPT}"
     proc = subprocess.run(
-        [sys.executable, "-c", _SCRIPT], capture_output=True, text=True, timeout=60
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=60
     )
     lines = dict(
         line.split(": ", 1)

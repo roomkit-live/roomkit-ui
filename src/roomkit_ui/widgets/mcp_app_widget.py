@@ -80,6 +80,7 @@ class MCPAppWidget(QFrame):
         self._bridge: Any = None  # MCPAppBridge (set up only when WebEngine is used)
         self._view: Any = None  # QWebEngineView | None
         self._page: Any = None  # AppPage | None
+        self._profile: Any = None  # QWebEngineProfile | None
         self._request_interceptor: Any = None  # AppRequestInterceptor | None
         self._http_paths: list[str] = []  # HTTP paths to clean up
         self._fullscreen_dialog: QDialog | None = None
@@ -133,11 +134,11 @@ class MCPAppWidget(QFrame):
         # Parented last: Qt deletes children in the order they were added, and
         # a profile added before its page went first ("Release of profile
         # requested but WebEnginePage still not deleted", and possible crashes).
-        profile = QWebEngineProfile()
+        self._profile = QWebEngineProfile()
         try:
-            self._setup_page_and_view(profile)
+            self._setup_page_and_view(self._profile)
         finally:
-            profile.setParent(self)
+            self._profile.setParent(self)
 
     def _setup_page_and_view(self, profile: QWebEngineProfile) -> None:
         from roomkit_ui.mcp_app_bridge import MCPAppBridge
@@ -204,6 +205,7 @@ class MCPAppWidget(QFrame):
             host, port = srv.server_address[:2]
 
             # Unique token so multiple widgets don't collide
+            self._cleanup_http()  # what an earlier load served
             token = secrets.token_hex(8)
             app_path = f"/{token}/app.html"
             wrapper_path = f"/{token}/wrapper.html"
@@ -298,6 +300,10 @@ class MCPAppWidget(QFrame):
         self._view.setFixedHeight(_DEFAULT_VIEW_HEIGHT)
         self._view.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self._layout.addWidget(self._view)
+        # Back as the last child, the view would be deleted after the profile
+        # its page runs on (see _setup_webengine): the profile goes last again.
+        self._profile.setParent(None)
+        self._profile.setParent(self)
 
         self._fullscreen_dialog = None
         dialog.deleteLater()

@@ -305,3 +305,38 @@ def test_the_settings_page_offers_llamacpp_with_its_fields(qapp):
         assert out["vc_llamacpp_thinking"] is True
     finally:
         shiboken6.delete(page)
+
+
+async def test_a_server_stops_once_no_model_runs_on_it():
+    # Only a role's next llama.cpp session replaced its server: moved to a
+    # cloud model, the old one kept its memory until the app quit.
+    on_llama = {"vc_llm_provider": "llamacpp", "vc_llamacpp_model": "a/model-GGUF:Q4_K_M"}
+    await _provider(**on_llama).start()
+    text = {**on_llama, "vc_llamacpp_model": "b/model-GGUF:Q4_K_M"}
+    await create_ai_provider("llamacpp", text, role="text").start()
+    conversation, typed = _FakeServer.instances
+
+    factory.release_unused({**on_llama, "text_llm_provider": "llamacpp"})
+    await _settle()
+    assert (conversation.stops, typed.stops) == (0, 0)
+
+    factory.release_unused({**on_llama, "text_llm_provider": "anthropic"})
+    await _settle()
+    assert (conversation.stops, typed.stops) == (0, 1)
+
+    # Typed messages on Think · LLM's model keep the conversation's server.
+    factory.release_unused({"vc_llm_provider": "anthropic", "text_llm_provider": ""})
+    await _settle()
+    assert (conversation.stops, typed.stops) == (1, 1)
+    assert factory._servers == {}
+
+
+async def test_a_server_two_roles_share_stops_with_the_last():
+    settings = {"vc_llm_provider": "llamacpp", "vc_llamacpp_model": "a/model-GGUF:Q4_K_M"}
+    await _provider(**settings).start()
+    await create_ai_provider("llamacpp", settings, role="background").start()
+    (shared,) = _FakeServer.instances
+
+    factory.release_unused(settings)  # background tasks back on Think · LLM's model
+    await _settle()
+    assert shared.stops == 0 and set(factory._servers) == {"conversation"}

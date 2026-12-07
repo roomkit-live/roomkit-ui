@@ -2,8 +2,9 @@
 
 Implements token storage (SecretStore-backed), a local callback server for the
 Authorization Code + PKCE flow, and a factory that wires everything together
-into an ``OAuthClientProvider`` (``httpx.Auth`` subclass) that the MCP SDK
-transports accept directly.
+into an ``OAuthClientProvider`` that the MCP SDK transports accept directly.  It
+is an ``httpx2.Auth``: an ``httpx`` client refuses it, so its requests go through
+the SDK's own client (``create_mcp_http_client``).
 """
 
 from __future__ import annotations
@@ -11,7 +12,9 @@ from __future__ import annotations
 import asyncio
 import html
 import logging
-import socket
+import webbrowser
+from collections.abc import Callable
+from typing import Any, NamedTuple
 from urllib.parse import parse_qs, urlparse
 
 from PySide6.QtCore import QSettings
@@ -150,6 +153,17 @@ QSettingsTokenStorage = SecretTokenStorage
 # ---------------------------------------------------------------------------
 
 
+_CALLBACK_PATH = "/callback"
+
+
+class OAuthCallback(NamedTuple):
+    """What the authorization server put in its redirect."""
+
+    code: str
+    state: str | None
+    iss: str | None  # RFC 9207: who answered, checked by the SDK
+
+
 class LocalOAuthCallbackServer:
     """Tiny HTTP server on ``127.0.0.1`` that receives the OAuth redirect.
 
@@ -160,23 +174,26 @@ class LocalOAuthCallbackServer:
     def __init__(self) -> None:
         self._port: int = 0
         self._server: asyncio.Server | None = None
-        self._future: asyncio.Future[tuple[str, str | None]] | None = None
+        self._future: asyncio.Future[OAuthCallback] | None = None
 
-    async def start(self) -> None:
-        # Find a free port
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 0))
-            self._port = s.getsockname()[1]
+    async def start(self, port: int = 0) -> None:
+        """Listen on *port* when it is free, else on any."""
         self._future = asyncio.get_running_loop().create_future()
-        self._server = await asyncio.start_server(self._handle_connection, "127.0.0.1", self._port)
+        try:
+            self._server = await asyncio.start_server(self._handle_connection, "127.0.0.1", port)
+        except OSError:
+            if not port:
+                raise
+            self._server = await asyncio.start_server(self._handle_connection, "127.0.0.1", 0)
+        self._port = self._server.sockets[0].getsockname()[1]
         logger.info("OAuth callback server listening on port %d", self._port)
 
     @property
     def redirect_uri(self) -> str:
-        return f"http://127.0.0.1:{self._port}/callback"
+        return f"http://127.0.0.1:{self._port}{_CALLBACK_PATH}"
 
-    async def wait_for_callback(self, timeout: float = 300) -> tuple[str, str | None]:
-        """Wait for the browser redirect. Returns ``(code, state)``."""
+    async def wait_for_callback(self, timeout: float = 300) -> OAuthCallback:
+        """Wait for the browser redirect."""
         assert self._future is not None  # noqa: S101
         return await asyncio.wait_for(self._future, timeout=timeout)
 
@@ -192,6 +209,10 @@ class LocalOAuthCallbackServer:
             parts = request_line.split(" ")
             path = parts[1] if len(parts) > 1 else ""
             parsed = urlparse(path)
+            if parsed.path != _CALLBACK_PATH:
+                # A favicon, or a page trying ports: not the redirect.
+                await self._send_response(writer, 404, "")
+                return
             params = parse_qs(parsed.query)
 
             error = params.get("error", [None])[0]
@@ -211,6 +232,7 @@ class LocalOAuthCallbackServer:
 
             code = params.get("code", [None])[0]
             state = params.get("state", [None])[0]
+            iss = params.get("iss", [None])[0]
 
             if code:
                 body = (
@@ -222,7 +244,7 @@ class LocalOAuthCallbackServer:
                 )
                 await self._send_response(writer, 200, body)
                 if self._future and not self._future.done():
-                    self._future.set_result((code, state))
+                    self._future.set_result(OAuthCallback(code, state, iss))
             else:
                 body = (
                     "<html><body style='font-family:sans-serif;text-align:center;"
@@ -242,7 +264,7 @@ class LocalOAuthCallbackServer:
 
     @staticmethod
     async def _send_response(writer: asyncio.StreamWriter, status: int, body: str) -> None:
-        reason = "OK" if status == 200 else "Bad Request"
+        reason = {200: "OK", 404: "Not Found"}.get(status, "Bad Request")
         encoded = body.encode("utf-8")
         header = (
             f"HTTP/1.1 {status} {reason}\r\n"
@@ -270,19 +292,34 @@ class LocalOAuthCallbackServer:
 # ---------------------------------------------------------------------------
 
 
+def _registered_port(client_info: Any) -> int:
+    """The callback port *client_info* was registered with, 0 for none.
+
+    An authorization server may compare the redirect URI to the registered one
+    to the letter: a new port each time would be refused once registered.
+    """
+    for uri in getattr(client_info, "redirect_uris", None) or []:
+        parsed = urlparse(str(uri))
+        if parsed.hostname == "127.0.0.1" and parsed.port:
+            return parsed.port
+    return 0
+
+
 async def create_oauth_provider(
     server_url: str,
     server_name: str,
     client_id: str | None = None,
     client_secret: str | None = None,
     scopes: str | None = None,
+    open_url: Callable[[str], Any] | None = None,
 ) -> tuple:
     """Create an ``OAuthClientProvider`` + callback server for *server_url*.
 
     Returns ``(provider, callback_server)`` — the caller must manage the
-    callback server's lifecycle (call ``stop()`` when done).
+    callback server's lifecycle (call ``stop()`` when done).  *open_url* shows
+    the user the consent page, in the browser by default; it may raise to
+    refuse, and the request that needed a token then fails.
     """
-    import webbrowser
     from typing import Literal
 
     from mcp.client.auth import OAuthClientProvider
@@ -292,10 +329,9 @@ async def create_oauth_provider(
         OAuthClientMetadata,
     )
 
-    callback_server = LocalOAuthCallbackServer()
-    await callback_server.start()
-
     storage = SecretTokenStorage(server_name, server_url=server_url)
+    callback_server = LocalOAuthCallbackServer()
+    await callback_server.start(_registered_port(await storage.get_client_info()))
 
     redirect_uri = callback_server.redirect_uri
     auth_method: Literal["none", "client_secret_post"] = (
@@ -334,12 +370,12 @@ async def create_oauth_provider(
             parsed.path,
         )
         logger.debug("OAuth authorization URL: %s", auth_url)
-        webbrowser.open(auth_url)
+        (open_url or webbrowser.open)(auth_url)
 
     async def callback_handler() -> AuthorizationCodeResult:
         # mcp 2.0 takes a model here, not the (code, state) tuple of 1.x.
-        code, state = await callback_server.wait_for_callback()
-        return AuthorizationCodeResult(code=code, state=state)
+        answer = await callback_server.wait_for_callback()
+        return AuthorizationCodeResult(code=answer.code, state=answer.state, iss=answer.iss)
 
     provider = OAuthClientProvider(
         server_url=server_url,

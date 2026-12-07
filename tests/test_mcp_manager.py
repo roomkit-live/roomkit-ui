@@ -6,6 +6,7 @@ import os
 import sys
 
 import pytest
+from oauth_server import AuthServer
 from roomkit import ToolFailedError
 
 from roomkit_ui.mcp_manager import MCPManager, _clean_schema, _parse_stdio_config
@@ -453,3 +454,54 @@ def test_the_settings_page_does_not_save_a_blank_entry(qapp):
         assert json.loads(page.get_servers_json()) == []
     finally:
         shiboken6.delete(page)
+
+
+# -- why a server failed -------------------------------------------------------
+
+
+async def test_a_server_nobody_answers_for_is_not_called_aborted(caplog):
+    # anyio cancels the connecting task when its transport breaks: it read as
+    # "session ended before it connected", and the cause was lost.
+    mgr = MCPManager(
+        [{"name": "web", "transport": "streamable_http", "url": "http://127.0.0.1:1/mcp"}]
+    )
+
+    with caplog.at_level("WARNING", logger="roomkit_ui.mcp_manager"):
+        await mgr.connect_all()
+        assert mgr.failed_servers == ["web"]
+        await mgr.close_all()
+
+    said = [r.getMessage() for r in caplog.records if r.name == "roomkit_ui.mcp_manager"]
+    assert len(said) == 1
+    assert said[0].startswith("MCP server 'web' could not be reached: ConnectError")
+
+
+async def test_a_session_does_not_open_the_browser_to_sign_in(monkeypatch):
+    # Ten seconds are too few to sign in: the page opened for nobody.
+    import webbrowser
+
+    with AuthServer() as server:
+        monkeypatch.setattr(webbrowser, "open", server.consent)
+        for transport in ("streamable_http", "sse"):
+            mgr = MCPManager(
+                [{"name": "notes", "transport": transport, "url": server.url, "auth": "oauth2"}]
+            )
+            await mgr.connect_all()
+            await mgr.close_all()
+
+            assert mgr.failed_servers == ["notes"]
+            assert "Authorize" in mgr.describe_failures()
+        assert server.opened == []
+
+
+def test_servers_named_alike_are_told_apart():
+    from roomkit_ui.mcp_manager import _unique_names
+
+    configs = [{"name": "Notes"}, {"name": "Notes (2)"}, {"name": "Notes"}, {}, {"name": ""}]
+    assert _unique_names(configs) == [
+        "Notes",
+        "Notes (2)",
+        "Notes (3)",
+        "<unnamed>",
+        "<unnamed> (2)",
+    ]

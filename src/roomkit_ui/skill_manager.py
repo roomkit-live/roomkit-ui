@@ -9,10 +9,15 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from roomkit_ui.paths import data_dir
+
+if TYPE_CHECKING:
+    from roomkit.skills import Skill, SkillMetadata, SkillRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -111,9 +116,50 @@ def _find_skill_dirs(root: Path) -> list[Path]:
     return results
 
 
+def _text(value: str | list[str] | None) -> str:
+    """A frontmatter value as text: a YAML list where text belongs is joined,
+    as roomkit's strict parser does."""
+    if isinstance(value, list):
+        return ", ".join(value)
+    return value or ""
+
+
+def _read_lenient(skill_dir: Path) -> Skill | None:
+    """The skill of *skill_dir*, its folder's name apart.
+
+    roomkit wants a skill's folder named like the skill.  A marketplace install
+    (``<source>--<skill>``), a repository that is one skill (``org--repo``) and
+    many imported folders are named otherwise.  None when SKILL.md has no name
+    or no description.
+    """
+    from roomkit.skills import Skill, SkillMetadata, parse_frontmatter
+    from roomkit.skills.parser import find_skill_md  # TODO(roomkit): not exported yet
+
+    root = skill_dir.resolve()
+    md_path = find_skill_md(root)
+    # As roomkit's parser: a link out of the folder is not the skill's text.
+    if md_path is None or not md_path.resolve().is_relative_to(root):
+        return None
+    data, instructions = parse_frontmatter(md_path.read_text(encoding="utf-8"))
+    name = _text(data.get("name"))
+    description = _text(data.get("description"))
+    if not name or not description:
+        return None
+    known = {"name", "description", "license", "compatibility", "allowed_tools"}
+    metadata = SkillMetadata(
+        name=name,
+        description=description,
+        license=_text(data.get("license")) or None,
+        compatibility=_text(data.get("compatibility")) or None,
+        allowed_tools=data.get("allowed_tools"),
+        extra_metadata={k: _text(v) for k, v in data.items() if k not in known},
+    )
+    return Skill(metadata=metadata, instructions=instructions, path=root)
+
+
 def discover_all_skills(
     sources: list[dict],
-) -> list[tuple[object, Path, str]]:
+) -> list[tuple[SkillMetadata, Path, str]]:
     """Discover all skills from configured sources.
 
     Recursively scans each source for directories containing SKILL.md,
@@ -126,47 +172,9 @@ def discover_all_skills(
     Returns a list of ``(SkillMetadata, skill_path, source_label)`` tuples.
     Invalid skills are logged and skipped.
     """
-    from roomkit.skills import SkillMetadata, parse_frontmatter
-    from roomkit.skills.parser import (  # TODO(roomkit): not exported yet
-        find_skill_md,
-        parse_skill_metadata,
-    )
+    from roomkit.skills.parser import parse_skill_metadata  # TODO(roomkit): not exported yet
 
-    def _lenient_parse(skill_dir: Path) -> SkillMetadata | None:
-        """Parse frontmatter without enforcing name-vs-directory match.
-
-        Useful for imported or marketplace-listed skills where the directory
-        name may be a slug rather than the skill name.
-        """
-        md_path = find_skill_md(skill_dir)
-        if md_path is None:
-            return None
-        content = md_path.read_text(encoding="utf-8")
-        data, _ = parse_frontmatter(content)
-
-        def _text(value: str | list[str] | None) -> str:
-            # A YAML list where text belongs is joined, as roomkit's strict
-            # parser does; only allowed_tools keeps its list form.
-            if isinstance(value, list):
-                return ", ".join(value)
-            return value or ""
-
-        name = _text(data.get("name"))
-        desc = _text(data.get("description"))
-        if not name or not desc:
-            return None
-        _known = {"name", "description", "license", "compatibility", "allowed_tools"}
-        extra = {k: _text(v) for k, v in data.items() if k not in _known}
-        return SkillMetadata(
-            name=name,
-            description=desc,
-            license=_text(data.get("license")) or None,
-            compatibility=_text(data.get("compatibility")) or None,
-            allowed_tools=data.get("allowed_tools"),
-            extra_metadata=extra,
-        )
-
-    results: list[tuple[object, Path, str]] = []
+    results: list[tuple[SkillMetadata, Path, str]] = []
     for source in sources:
         src_type = source.get("type", "")
         raw_label = source.get("label", source.get("url", source.get("path", "unknown")))
@@ -186,12 +194,13 @@ def discover_all_skills(
             except Exception:
                 # Strict parse failed; try lenient parsing for slug/name mismatches.
                 try:
-                    meta = _lenient_parse(skill_dir)
+                    skill = _read_lenient(skill_dir)
                 except Exception:
-                    meta = None
-                if meta is None:
+                    skill = None
+                if skill is None:
                     logger.debug("Skipping invalid skill in %s", skill_dir, exc_info=True)
                     continue
+                meta = skill.metadata
             results.append((meta, skill_dir, label))
     return results
 
@@ -204,21 +213,39 @@ def discover_all_skills(
 def build_registry(
     sources: list[dict],
     enabled_names: list[str],
-) -> object:
+    notice: Callable[[str], None] | None = None,
+) -> SkillRegistry:
     """Build a ``SkillRegistry`` containing only the enabled skills.
 
     Discovers all skills from sources, then registers only those whose
     name appears in *enabled_names*.  Returns the registry (may be empty).
+    Every skill Settings lists can be enabled, so each is loaded the way it
+    was discovered; one roomkit refuses even so is told to *notice*.
     """
     from roomkit.skills import SkillRegistry
 
-    all_skills = discover_all_skills(sources)
     registry = SkillRegistry()
     enabled_set = set(enabled_names)
-    for meta, skill_path, _label in all_skills:
-        if meta.name in enabled_set:
-            try:
-                registry.register(skill_path)
-            except Exception:
-                logger.exception("Failed to register skill %s from %s", meta.name, skill_path)
+    for meta, skill_path, _label in discover_all_skills(sources):
+        if meta.name not in enabled_set:
+            continue
+        try:
+            _register(registry, skill_path)
+        except Exception as exc:
+            logger.exception("Failed to register skill %s from %s", meta.name, skill_path)
+            if notice is not None:
+                notice(f"The skill \u201c{meta.name}\u201d was not loaded: {exc}")
     return registry
+
+
+def _register(registry: SkillRegistry, skill_path: Path) -> None:
+    from roomkit.skills import SkillValidationError
+
+    try:
+        registry.register(skill_path)
+    except SkillValidationError:
+        # Refused for its folder's name, most often: handed over as read.
+        skill = _read_lenient(skill_path)
+        if skill is None:
+            raise
+        registry.add(skill)

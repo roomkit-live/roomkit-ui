@@ -200,6 +200,9 @@ class TextMixin:
         self._cancelling_text_response = True
         self._set_state(EngineState.STOPPING)  # type: ignore[attr-defined]
         await self._cancel_start()  # type: ignore[attr-defined]
+        if self._cli is not None:  # type: ignore[attr-defined]
+            # The cancelled call left its command running, to its timeout.
+            self._cli.terminate_all()  # type: ignore[attr-defined]
         # A full stop (window close, for example) can take over while cancelling.
         if self._cancelling_text_response:
             self._cancelling_text_response = False

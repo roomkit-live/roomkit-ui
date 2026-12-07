@@ -46,6 +46,7 @@ from roomkit_ui.engine_vc_helpers import (
     start_local_llm,
     tts_context,
     turn_incomplete_wait_ms,
+    warm_up,
 )
 from roomkit_ui.features import (
     STT_PROVIDER_FEATURES,
@@ -514,7 +515,7 @@ class VoiceChannelMixin:
         # Remote providers (gradium, deepgram) may also have warmup
         if stt_provider_name != "local" and hasattr(stt, "warmup"):
             self.loading_status.emit("Warming up STT…")  # type: ignore[attr-defined]
-            await stt.warmup()
+            await warm_up(stt)
         return stt, stt_provider_name
 
     async def _build_local_stt(
@@ -537,6 +538,7 @@ class VoiceChannelMixin:
             logger.info("STT: reusing cached %s", stt_model_id)
             return cached_stt
 
+        await self._evict_cached("stt")  # type: ignore[attr-defined]  # before the next loads
         self.loading_status.emit("Loading STT model…")  # type: ignore[attr-defined]
         local_stt_config = build_stt_config(
             stt_model_id,
@@ -548,7 +550,7 @@ class VoiceChannelMixin:
         logger.info("STT: model=%s, language=%s", stt_model_id, stt_language or "detected")
         if hasattr(stt, "warmup"):
             self.loading_status.emit("Warming up STT model…")  # type: ignore[attr-defined]
-            await stt.warmup()
+            await warm_up(stt)
         self._set_cached("stt", stt_key, stt)  # type: ignore[attr-defined]
         return stt
 
@@ -571,7 +573,7 @@ class VoiceChannelMixin:
             tts, output_sample_rate = create_tts_provider(tts_provider_name, settings)
             if hasattr(tts, "warmup"):
                 self.loading_status.emit("Warming up TTS model…")  # type: ignore[attr-defined]
-                await tts.warmup()
+                await warm_up(tts)
             # Cache local TTS providers (ONNX models are expensive to load)
             if is_cached_tts(tts_provider_name):
                 self._set_cached("tts", tts_key, (tts, output_sample_rate))  # type: ignore[attr-defined]
@@ -665,13 +667,14 @@ class VoiceChannelMixin:
             if not sources or not enabled:
                 return None
             self.loading_status.emit("Loading skills…")  # type: ignore[attr-defined]
-            registry = build_registry(sources, enabled)
+            registry = build_registry(sources, enabled, notice=self.session_notice.emit)  # type: ignore[attr-defined]
             if registry.skill_count == 0:
                 return None
             logger.info("Skills loaded: %s", ", ".join(registry.skill_names))
             return registry
-        except Exception:
+        except Exception as exc:
             logger.exception("Failed to load skills")
+            self.session_notice.emit(f"Skills are off for this session: {exc}")  # type: ignore[attr-defined]
             return None
 
 

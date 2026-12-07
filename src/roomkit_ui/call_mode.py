@@ -141,9 +141,28 @@ def build_call_backend(
         block_duration_ms=block_duration_ms,
         input_device=settings.get("input_device"),
         mic_source=source,
-        passthrough=not relayed,
+        passthrough=False if relayed else relayed_microphone(settings),
         monitor=True if output is None else output,
     )
+
+
+def relayed_microphone(settings: dict) -> str | bool:
+    """The microphone the call hears the user on, as ``VirtualMicrophone(passthrough=)``
+    takes it: the one chosen in Settings, by its uid; ``True``, the system's default input,
+    when none is chosen or the chosen one is gone."""
+    device = settings.get("input_device")
+    if device is None:
+        return True
+    try:
+        import roomkit_devices as rd
+        import sounddevice as sd
+
+        name = sd.query_devices(device)["name"]
+        return next((d.uid for d in rd.list_input_devices() if d.name == name), True)
+    except Exception:
+        logger.warning("The chosen microphone is unknown: the call hears the default one")
+        logger.debug("Input device %r", device, exc_info=True)
+        return True
 
 
 def call_notice(apps: list[tuple[str, str]]) -> str:
@@ -168,6 +187,8 @@ class CallRelay:
     def __init__(self) -> None:
         self._microphone: Any = None
         self._enabled = False
+        self._input_device: Any = None
+        self._failure = ""  # why the last try did not open, said once per reason
 
     @property
     def running(self) -> bool:
@@ -176,8 +197,11 @@ class CallRelay:
     def apply(self, settings: dict) -> None:
         """Turn the relay on or off as *settings* say; ``poll`` opens it once a call is on."""
         self._enabled = join_call(settings) and unavailable_reason() is None
-        if not self._enabled:
-            self.close()
+        device = settings.get("input_device")
+        if not self._enabled or device != self._input_device:
+            self.close()  # another microphone: poll opens the relay on it
+        self._input_device = device
+        self._failure = ""
         self.poll()
 
     def poll(self) -> None:
@@ -194,12 +218,17 @@ class CallRelay:
     def _open(self) -> None:
         import roomkit_devices as rd
 
-        microphone = rd.VirtualMicrophone(passthrough=True)
+        source = relayed_microphone({"input_device": self._input_device})
+        microphone = rd.VirtualMicrophone(passthrough=source)
         try:
             microphone.start()
-        except Exception:
-            logger.warning("Your microphone is not relayed into the call", exc_info=True)
+        except Exception as exc:
+            # Tried again at each poll, every second of the call: said once.
+            if str(exc) != self._failure:
+                self._failure = str(exc)
+                logger.warning("Your microphone is not relayed into the call", exc_info=True)
             return
+        self._failure = ""
         self._microphone = microphone
         logger.info("Relaying %s into RoomKit Microphone", microphone.passthrough_device)
 

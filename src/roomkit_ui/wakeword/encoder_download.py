@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 
+from roomkit_ui.download_flight import single_flight
 from roomkit_ui.model_catalog import (
     WAKEWORD_ENCODER_BYTES,
     WAKEWORD_ENCODER_SHA256,
@@ -21,6 +22,7 @@ from roomkit_ui.model_catalog import (
 ProgressCallback = Callable[[int, int], None]
 
 
+@single_flight
 def download_encoder_sync(progress: ProgressCallback | None = None) -> None:
     """Download the encoder (blocking), checked against its pinned digest."""
     from roomkit_ui.model_download import _download_file

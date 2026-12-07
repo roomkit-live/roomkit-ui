@@ -152,6 +152,26 @@ def _shared_server(model: str, context_size: int | None, role: str) -> _ServerTh
     return server
 
 
+def release_unused(settings: dict) -> None:
+    """Stop the servers no role of *settings* runs on any more.
+
+    A model moved to a cloud provider kept its gigabytes until the app quit:
+    only a role's next llama.cpp session replaced its server.  Called with no
+    session open.
+    """
+    from roomkit_ui.providers import LLM_ROLES, has_own_llm, llm_settings
+
+    used = {
+        role if has_own_llm(settings, role) else "conversation"
+        for role in LLM_ROLES
+        if llm_settings(settings, role).get("vc_llm_provider") == "llamacpp"
+    }
+    for role in set(_servers) - used:
+        _key, server = _servers.pop(role)
+        if all(s is not server for _, s in _servers.values()):
+            server.shutdown()
+
+
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -197,4 +217,4 @@ class _ServerThread:
         """Stop the server, then the thread, without waiting for either."""
         future = asyncio.run_coroutine_threadsafe(self._server.stop(), self._loop)
         future.add_done_callback(lambda _: self._loop.call_soon_threadsafe(self._loop.stop))
-        logger.info("llama-server on port %d: stopping, the configuration changed", self.port)
+        logger.info("llama-server on port %d: stopping, no model uses it now", self.port)

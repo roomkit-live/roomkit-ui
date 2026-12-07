@@ -267,3 +267,20 @@ def test_hugging_face_is_a_local_provider_with_an_optional_token(qapp):
         assert page.get_settings()["huggingface_token"] == "hf_abc"
     finally:
         shiboken6.delete(page)
+
+
+def test_keys_kept_outside_the_keychain_are_said_to_be(qapp):
+    from roomkit_ui.secret_store import SecretStore, set_secret_store_for_tests
+
+    class Keychain:
+        def get_password(self, service, account):
+            return None
+
+    page = ProvidersPage(dict(_DEFAULTS))  # the tests' store has no keyring
+    try:
+        assert "unencrypted" in page.storage_note.text()
+        set_secret_store_for_tests(SecretStore(keyring_backend=Keychain()))
+        page.refresh()
+        assert page.storage_note.text() == ""
+    finally:
+        shiboken6.delete(page)

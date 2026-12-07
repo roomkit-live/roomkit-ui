@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtWidgets import (
@@ -41,6 +42,7 @@ class _EnrollDialog(QDialog):
         self.resize(520, 560)
         self.setModal(True)
         self._model_path = model_path
+        self._cancelled = threading.Event()  # read by the recording thread
         self.result_name: str = ""
         self.result_embeddings: list[list[float]] = []
         layout = QVBoxLayout(self)
@@ -132,10 +134,13 @@ class _EnrollDialog(QDialog):
                 from roomkit_ui.enrollment import record_and_extract_multi
 
                 embeddings = await record_and_extract_multi(
-                    self._model_path, duration=10.0, progress=_progress
+                    self._model_path,
+                    duration=10.0,
+                    progress=_progress,
+                    cancelled=self._cancelled,
                 )
-                if not isValid(self):
-                    return  # the Settings dialog closed during the recording
+                if self._cancelled.is_set() or not isValid(self):
+                    return  # cancelled, or Settings closed, during the recording
                 self.result_name = name
                 self.result_embeddings = embeddings
                 n = len(embeddings)
@@ -152,6 +157,10 @@ class _EnrollDialog(QDialog):
                 self._name_input.setEnabled(True)
 
         loop.create_task(_run())
+
+    def done(self, result: int) -> None:
+        self._cancelled.set()  # a recording still running stops: the microphone with it
+        super().done(result)
 
     def _show_progress(self, pct: float) -> None:
         if isValid(self):  # the recording thread outlives a closed dialog

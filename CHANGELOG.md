@@ -11,6 +11,48 @@ Each released section is the source for that version's GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+- **Listen only to primary speaker holds when nobody can be recognized** — with a local
+  speaker model missing, no voice detection or no primary speaker enrolled, the assistant
+  answered every voice in the room. It now answers nobody, and the chat says what to
+  change. A voice sample made with another speaker model is no longer compared.
+- **Authorize in browser works again for MCP servers** — every attempt failed since
+  mcp 2.0. A session no longer opens a sign-in page it could not wait for: the chat says
+  which server to authorize in Settings → Integrations. It also says why a server failed
+  to connect, where it said "connection aborted".
+- **Skills installed from skills.sh reach the assistant** — they showed as installed and
+  enabled, and no session loaded them. A skill that cannot be read is named in the chat.
+- **Two MCP servers with the same name no longer answer for each other.**
+- **Quitting ends the session properly** — its servers, devices and models are closed
+  first. "Restart now" could start the app twice.
+- **Dictation works with the window closed to the tray**, and after it is opened again.
+- **A realtime session whose connection is lost ends**, where it stayed "live" and silent.
+- **Cancelling a Live session that is about to start cancels it**, also right after a
+  written reply.
+- **The wake word listens again** after a start that opened no session, and once a
+  microphone that could not be opened is replaced in Settings.
+- **Settings keeps what you change on a provider before choosing another** (Think · LLM,
+  Text chat, background tasks, Images). Renaming the default personality no longer sets
+  it back to None, and entries added and left blank are not saved.
+- **A conversation that could not be saved is tried again**, where one busy moment of the
+  database left it out of the history for good.
+- **Typed conversations are titled by the model that answers them**: with Text chat on a
+  local model, the title request went to Think · LLM's.
+- **Secrets go with what used them** — removing an MCP server, a CLI tool, a header or a
+  variable now deletes its secret from the keychain. Providers & keys says when the
+  keychain cannot be used and keys are saved unencrypted.
+- **Text in angle brackets shows in replies** ("<ctrl>", "List<T>"), where it vanished.
+- **Cancelling a voice enrolment stops the recording**, which went on for its 10 seconds.
+- **On macOS, switching a global shortcut off then on** no longer risks a crash.
+- **Join a call relays the microphone chosen in Settings**, not the system's default.
+- A llama.cpp model no longer used is unloaded when Settings closes. A voice model is
+  unloaded when its start is cancelled.
+- Stop, in a written conversation, also stops the command the reply was running. A
+  command that prints without end no longer fills the memory.
+- MCP Apps cannot reach this computer through an IPv4 address written as IPv6
+  (`[::127.0.0.1]`), and one app no longer keeps another from loading.
+- Typing in the recordings search no longer stops the playback.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

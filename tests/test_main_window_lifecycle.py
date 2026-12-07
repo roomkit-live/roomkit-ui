@@ -300,3 +300,56 @@ def test_the_chat_holds_no_native_window(window):
     chat = window._chat
     for widget in (chat.widget(), chat.viewport(), chat, window):
         assert not widget.testAttribute(Qt.WA_NativeWindow)
+
+
+# -- the window closed to the tray ---------------------------------------------
+
+
+async def test_a_window_shown_again_from_the_tray_works_as_before(window, monkeypatch):
+    # Closing marked it closed for good: dictation into other apps stayed
+    # refused, and Settings no longer opened from a typed conversation.
+    blocked = []
+    monkeypatch.setattr(window._stt, "set_start_blocked", blocked.append)
+    window.show()
+    window.close()
+    assert blocked[-1] == ""  # dictation runs from the tray, window closed
+
+    window.show()
+    assert not window._closed
+    window._engine._set_state(EngineState.READY)
+    opened = []
+    assert window._finish_text_session(lambda: opened.append(True))
+    await asyncio.wait_for(window._request_task, 5)
+    await asyncio.sleep(0)
+    assert opened == [True]
+
+
+async def test_quitting_from_the_tray_saves_and_stops(window, monkeypatch):
+    # A window already closed gets no closeEvent when the app quits.
+    stopped = []
+
+    async def shutdown():
+        stopped.append(True)
+
+    monkeypatch.setattr(window._engine, "shutdown", shutdown)
+    window._history.prepare({})
+    window._chat.add_transcription("Said just before quitting", "user", True)
+
+    await window.shutdown()
+
+    assert stopped == [True]
+    saved = window._history.store.get(window._history.current.id)
+    assert saved.entries[0]["text"] == "Said just before quitting"
+
+
+def test_a_wake_phrase_that_opens_nothing_lets_the_next_one_be_heard(window, monkeypatch):
+    # The listener stands down as it hears the phrase; refused, the start left
+    # it deaf until a session was opened by hand.
+    heard = []
+    window.no_session_opened.connect(lambda: heard.append(True))
+    monkeypatch.setattr(main_window_mod, "busy_reason", lambda: "A component is being installed.")
+
+    window.start_from_wake_word("mark")
+
+    assert heard == [True]
+    assert window._engine.state == EngineState.IDLE

@@ -114,6 +114,28 @@ class ConversationStore:
         if not conversation.persistent:
             self._temporary[conversation.id] = conversation
             return
+        self._save(conversation)
+        self._temporary.pop(conversation.id, None)
+
+    def keep_unsaved(self, conversation: Conversation) -> bool:
+        """Hold a conversation whose write failed, for :meth:`retry_unsaved`.
+        Returns False when it was held already."""
+        known = conversation.id in self._temporary
+        self._temporary[conversation.id] = conversation
+        return not known
+
+    def retry_unsaved(self) -> None:
+        """Write what an earlier failure kept out of the database."""
+        for conversation in list(self._temporary.values()):
+            if not conversation.persistent:
+                continue
+            try:
+                self.save(conversation)
+            except Exception as exc:
+                logger.warning("A conversation is still not saved: %s", exc)
+                return
+
+    def _save(self, conversation: Conversation) -> None:
         memory._restrict_to_owner(self.path)
         connection = sqlite3.connect(self.path, timeout=2)
         try:

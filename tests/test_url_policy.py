@@ -54,6 +54,9 @@ def test_local_or_private_hosts_are_blocked():
         "169.254.169.254",  # cloud metadata
         "0.0.0.0",
         "::ffff:127.0.0.1",  # IPv4-mapped
+        "::127.0.0.1",  # IPv4-compatible
+        "::7f00:1",  # ... as a browser writes it
+        "::192.168.1.10",
         "64:ff9b::7f00:1",  # NAT64 of 127.0.0.1
         "2002:7f00:1::",  # 6to4 of 127.0.0.1
         "224.0.0.1",  # multicast

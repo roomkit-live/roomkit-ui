@@ -327,7 +327,8 @@ async def test_late_title_keeps_its_thread_and_cannot_overwrite_manual_rename(qt
     release = asyncio.Event()
     started = asyncio.Event()
 
-    async def generate(transcript, settings):
+    async def generate(transcript, settings, *, role):
+        assert role == "conversation"
         assert "Montréal" in transcript
         started.set()
         await release.wait()
@@ -465,3 +466,42 @@ def test_the_delete_question_defaults_to_cancel(qtbot, monkeypatch):
 
     assert window._history._confirm_delete("Weekend") is False
     assert seen == {"default": "Cancel", "escape": True, "text": "Delete “Weekend”?"}
+
+
+def test_a_failed_write_is_tried_again_and_does_not_turn_saving_off(qtbot, monkeypatch):
+    # One locked database made the thread private for good: none of what
+    # followed was ever written, and the assistant no longer remembered it.
+    window = _window(qtbot)
+    history = window._history
+    history.prepare({})
+    real, failing = history.store._save, [True]
+
+    def save(conversation):
+        if failing[0]:
+            raise sqlite3.OperationalError("database is locked")
+        real(conversation)
+
+    monkeypatch.setattr(history.store, "_save", save)
+    errors = []
+    monkeypatch.setattr(window._chat, "add_error", errors.append)
+    window._chat.add_transcription("First message", "user", True)
+    history.save()
+    window._chat.add_transcription("An answer", "assistant", True)
+    history.save()
+    thread = history.current.id
+
+    assert len(errors) == 1  # said once, not with every autosave
+    assert history.current.persistent
+    assert history.store.get(thread) is history.current
+    assert ConversationStore().get(thread) is None
+
+    failing[0] = False
+    history.save()  # nothing new was said: the app is quitting
+
+    assert [e["text"] for e in ConversationStore().get(thread).entries] == [
+        "First message",
+        "An answer",
+    ]
+    settings = {"conversation_memory": True}
+    history.prepare(settings)
+    assert settings["conversation_memory"]

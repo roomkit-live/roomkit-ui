@@ -217,6 +217,31 @@ def test_run_sync_does_not_wait_on_a_grandchild_holding_the_pipe(monkeypatch):
     assert time.monotonic() - started < 4
 
 
+def test_a_command_that_prints_without_end_does_not_fill_the_memory(monkeypatch):
+    monkeypatch.setattr("roomkit_ui.cli_exec.MAX_OUTPUT", 1000)
+    script = "import sys\nwhile True: sys.stdout.write('y\\n' * 10000)"
+    result = run_sync([sys.executable, "-c", script], timeout=1, registry=ProcessRegistry())
+
+    assert result.timed_out is True
+    assert result.stdout == "y\n" * 500
+    assert "over 1000 chars total" in truncate(result.stdout, 10)
+
+
+def test_a_command_past_the_limit_still_runs_to_its_end(monkeypatch):
+    monkeypatch.setattr("roomkit_ui.cli_exec.MAX_OUTPUT", 10)
+    script = "import sys; sys.stdout.write('x' * 1_000_000); sys.stderr.write('done'); sys.exit(3)"
+    result = run_sync([sys.executable, "-c", script], timeout=20, registry=ProcessRegistry())
+
+    assert (result.exit_code, result.stdout, result.stderr) == (3, "x" * 10, "done")
+
+
+def test_what_a_command_wrote_before_its_timeout_is_kept():
+    script = "import time; print('partial', flush=True); time.sleep(30)"
+    result = run_sync([sys.executable, "-c", script], timeout=1, registry=ProcessRegistry())
+
+    assert (result.timed_out, result.stdout) == (True, "partial\n")
+
+
 def test_truncate_says_it_truncated_rather_than_silently_clipping():
     assert truncate("abc", 10) == "abc"
     out = truncate("x" * 100, 10)

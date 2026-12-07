@@ -212,6 +212,20 @@ def test_a_damaged_download_is_discarded(tmp_path):
     assert hub.resolve(f"{REPO}:Q4_K_M", tmp_path) is None
 
 
+def test_a_file_larger_than_listed_is_not_read_to_its_end(tmp_path):
+    sent = []
+
+    def endless():
+        for _ in range(500):
+            sent.append(1)
+            yield b"x" * (1 << 20)
+
+    transport = httpx.MockTransport(lambda _request: httpx.Response(200, content=endless()))
+    with pytest.raises(hub.HubError, match="damaged"):
+        hub.download(_file(b"real model"), COMMIT, cache=tmp_path, transport=transport)
+    assert len(sent) < 20
+
+
 @pytest.mark.parametrize("ranges", [True, False])
 def test_an_interrupted_download_resumes(tmp_path, ranges):
     data = bytes(range(256)) * 32

@@ -78,6 +78,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon  # noqa: E402
 from qasync import QEventLoop  # noqa: E402
 
 from roomkit_ui import ca_bundle  # noqa: E402
+from roomkit_ui.component_installer import relaunch_if_asked  # noqa: E402
 from roomkit_ui.hotkey import HotkeyListener  # noqa: E402
 from roomkit_ui.paths import migrate_legacy_mac_data  # noqa: E402
 from roomkit_ui.settings import load_settings  # noqa: E402
@@ -342,6 +343,7 @@ def _wire_wake_word(
         lambda rec: wake.suspend("dictation") if rec else wake.resume("dictation")
     )
     wake.detected.connect(window.start_from_wake_word)
+    window.no_session_opened.connect(lambda: wake.resume("session"))
     wake.error.connect(tray.on_error)
     # Deaf while Settings is open: re-recording the phrase there would
     # otherwise open a session behind the dialog.
@@ -376,6 +378,24 @@ def _quit_on_sigint(app: QApplication) -> QTimer:
     timer.start(200)
     timer.timeout.connect(lambda: None)
     return timer
+
+
+# Closing the MCP servers alone is given 15 s (MCPManager.close_all); past
+# this, the app quits with what is left.
+_SHUTDOWN_TIMEOUT = 20.0
+
+
+async def _shutdown(window: MainWindow, stt: STTEngine) -> None:
+    """End the session and dictation before the process goes: their servers,
+    devices and models are closed, not cut."""
+    logger = logging.getLogger(__name__)
+    for name, closing in (("session", window.shutdown()), ("dictation", stt.shutdown())):
+        try:
+            await asyncio.wait_for(closing, _SHUTDOWN_TIMEOUT)
+        except TimeoutError:
+            logger.warning("Quitting before the %s finished closing", name)
+        except Exception:
+            logger.exception("Closing the %s failed", name)
 
 
 def main() -> None:
@@ -435,4 +455,5 @@ def main() -> None:
         try:
             loop.run_forever()
         finally:
-            loop.run_until_complete(stt.shutdown())
+            loop.run_until_complete(_shutdown(window, stt))
+    relaunch_if_asked()

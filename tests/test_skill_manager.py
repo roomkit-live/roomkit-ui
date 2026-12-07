@@ -120,6 +120,56 @@ def test_build_registry_filters_by_enabled_names(skills_root):
     assert registry.skill_names == ["skill-a"]
 
 
+def test_a_skill_in_a_folder_of_another_name_is_loaded(skills_root):
+    # roomkit's register() refuses a skill whose folder is not named like it:
+    # a marketplace install and a one-skill repository showed in Settings,
+    # could be enabled, and never reached a session.
+    installed = sm.well_known_skill_dir("docs.example", "pdf")
+    _write_skill(installed, "pdf")
+    (installed / "references").mkdir()
+    (installed / "references" / "forms.md").write_text("Forms.")
+    _write_skill(skills_root / "repos" / "org--solo", "solo-skill")
+    notices: list[str] = []
+
+    registry = sm.build_registry(
+        [
+            {"type": "local", "path": str(installed)},
+            {"type": "git", "url": "https://github.com/org/solo"},
+        ],
+        ["pdf", "solo-skill"],
+        notice=notices.append,
+    )
+
+    assert sorted(registry.skill_names) == ["pdf", "solo-skill"]
+    skill = registry.get_skill("pdf")
+    assert "Do the thing." in skill.instructions
+    assert skill.read_reference("forms.md") == "Forms."
+    assert notices == []
+
+
+def test_an_enabled_skill_roomkit_refuses_is_said(tmp_path, skills_root):
+    local = tmp_path / "imported"
+    _write_skill(local / "odd", "server:skill")  # ":" names a skill an MCP server serves
+    notices: list[str] = []
+
+    registry = sm.build_registry(
+        [{"type": "local", "path": str(local)}], ["server:skill"], notice=notices.append
+    )
+
+    assert registry.skill_count == 0
+    assert len(notices) == 1 and "server:skill" in notices[0]
+
+
+def test_a_skill_md_linked_from_outside_its_folder_is_not_read(tmp_path, skills_root):
+    secret = tmp_path / "secret.md"
+    secret.write_text(_SKILL_MD.format(name="stolen", desc="Not the repository's."))
+    skill_dir = tmp_path / "repo" / "some-slug"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").symlink_to(secret)
+
+    assert sm.discover_all_skills([{"type": "local", "path": str(tmp_path / "repo")}]) == []
+
+
 @pytest.mark.asyncio
 async def test_install_well_known_legacy_skill(skills_root):
     skill_md = _SKILL_MD.format(name="demo", desc="Downloaded skill.")

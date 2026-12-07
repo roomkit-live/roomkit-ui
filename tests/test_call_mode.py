@@ -31,12 +31,18 @@ def devices(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         backend_kwargs=None,
         microphones=[],
         start_error=None,
+        inputs=[SimpleNamespace(uid="usb-42", name="USB Mic")],
     )
     rd = ModuleType("roomkit_devices")
     rd.virtual_microphone_installed = lambda: state.installed  # type: ignore[attr-defined]
     rd.audio_capture_permission = lambda: state.permission  # type: ignore[attr-defined]
     rd.list_audio_apps = lambda: state.audio  # type: ignore[attr-defined]
     rd.list_virtual_microphone_apps = lambda: state.recording  # type: ignore[attr-defined]
+    rd.list_input_devices = lambda: state.inputs  # type: ignore[attr-defined]
+    sounddevice = SimpleNamespace(
+        query_devices=lambda index: {"name": {3: "USB Mic", 4: "Built-in"}[index]}
+    )
+    monkeypatch.setitem(sys.modules, "sounddevice", sounddevice)
     rd.virtual_microphone_name = lambda: (  # type: ignore[attr-defined]
         "RoomKit Mic" if state.installed else None
     )
@@ -144,7 +150,7 @@ def test_the_backend_hears_the_call_and_relays_the_voice_unless_the_app_does(
         "block_duration_ms": 20,
         "input_device": 3,
         "mic_source": source,
-        "passthrough": not relayed,
+        "passthrough": False if relayed else "usb-42",
         "monitor": 3 if relayed else True,
     }
 
@@ -225,7 +231,7 @@ def test_a_session_joins_the_call_and_leaves_the_voice_to_the_relay(
     engine._build_vc_backend(ON, aec=None, output_sample_rate=24000)
 
     assert devices.backend_kwargs["app_bundle_ids"] == ["com.google.Chrome"]
-    assert devices.backend_kwargs["passthrough"] is not relay_on
+    assert devices.backend_kwargs["passthrough"] is not relay_on  # True: the default input
     engine._forget_session()
     assert not engine.in_call
 
@@ -292,3 +298,31 @@ def test_the_switch_is_live_with_roomkit_devices(devices: SimpleNamespace, qapp:
     assert page.join_call.isEnabled() and not page.join_call.isChecked()
     page.join_call.setChecked(True)
     assert page.get_settings()["join_call"] is True
+
+
+def test_the_call_hears_the_microphone_chosen_in_settings(devices: SimpleNamespace) -> None:
+    relay = call_mode.CallRelay()
+    relay.apply({**ON, "input_device": 3})
+    assert devices.microphones[-1].kwargs == {"passthrough": "usb-42"}
+
+    relay.apply({**ON, "input_device": 4})  # changed during the call; not a relayable device
+    first, second = devices.microphones
+    assert first.stopped and second.started
+    assert second.kwargs == {"passthrough": True}
+
+    relay.apply({**ON, "input_device": 9})  # unplugged: sounddevice no longer knows it
+    assert devices.microphones[-1].kwargs == {"passthrough": True}
+
+
+def test_a_relay_that_keeps_failing_says_so_once(devices: SimpleNamespace, caplog: Any) -> None:
+    relay = call_mode.CallRelay()
+    devices.start_error = RuntimeError("device busy")
+    relay.apply(ON)
+    for _ in range(5):
+        relay.poll()  # once a second during the call
+    assert len(devices.microphones) == 6  # still tried
+    assert len([r for r in caplog.records if "not relayed" in r.message]) == 1
+
+    devices.start_error = None
+    relay.poll()
+    assert relay.running

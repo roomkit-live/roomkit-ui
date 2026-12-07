@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from roomkit_ui.cleanup import app_sockets
+
 BASE_URL = "https://skills.sh"
 _TIMEOUT = 15.0
 _DOMAIN_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$", re.IGNORECASE)
@@ -97,11 +99,14 @@ class SkillsShClient:
         if len(query) < 2:
             return []
         params = {"q": query, "limit": str(max(1, min(limit, 100)))}
-        async with httpx.AsyncClient(
-            timeout=_TIMEOUT,
-            follow_redirects=True,
-            transport=self._transport,
-        ) as client:
+        async with (
+            app_sockets(),
+            httpx.AsyncClient(
+                timeout=_TIMEOUT,
+                follow_redirects=True,
+                transport=self._transport,
+            ) as client,
+        ):
             resp = await client.get(f"{self._base_url}/api/search", params=params)
             resp.raise_for_status()
             data = resp.json()
@@ -118,11 +123,14 @@ class SkillsShClient:
         if not skill.is_well_known_source:
             return skill
 
-        async with httpx.AsyncClient(
-            timeout=_TIMEOUT,
-            follow_redirects=True,
-            transport=self._transport,
-        ) as client:
+        async with (
+            app_sockets(),
+            httpx.AsyncClient(
+                timeout=_TIMEOUT,
+                follow_redirects=True,
+                transport=self._transport,
+            ) as client,
+        ):
             resp = await client.get(skill.page_url)
             resp.raise_for_status()
 

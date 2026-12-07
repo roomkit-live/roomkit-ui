@@ -592,10 +592,25 @@ class _MCPPage(QWidget):
                 scopes=scopes,
             )
             try:
-                import httpx
+                import httpx2
+                from mcp.shared._httpx_utils import create_mcp_http_client
 
-                async with httpx.AsyncClient(auth=provider, timeout=320) as client:
-                    await client.get(server_url)
+                from roomkit_ui.cleanup import app_sockets
+
+                # The consent itself is bounded by the callback's own wait.
+                client = create_mcp_http_client(auth=provider, timeout=httpx2.Timeout(30))
+                # Headers only: authorized, this GET opens the server's event
+                # stream, whose body never ends.
+                async with (
+                    app_sockets(),
+                    client,
+                    client.stream(
+                        "GET",
+                        server_url,
+                        headers={"Accept": "application/json, text/event-stream"},
+                    ),
+                ):
+                    pass
             finally:
                 await callback_server.stop()
             ok = has_oauth_tokens(server_name, server_url)

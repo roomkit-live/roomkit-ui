@@ -392,11 +392,7 @@ def setup_diarization(
     vad_available: bool,
     inference_device: str,
 ) -> Any:
-    """Build, cache, and enroll a diarization provider.
-
-    Shared between the realtime and voice-channel startup paths — both
-    need the same cache lookup, ``reset_diarization`` on cache hit,
-    speaker enrollment, and primary-speaker-mode application.
+    """Build, cache, and enroll a Voice Channel session's diarization provider.
 
     Writes these engine attributes as side-effects:
 
@@ -404,35 +400,25 @@ def setup_diarization(
     * ``engine._primary_speaker_mode`` — mirror of the user setting.
     * ``engine._primary_speaker_name`` — resolved primary speaker, or ``""``.
 
-    Returns ``None`` when diarization is disabled, unconfigured, missing
-    VAD, or missing the speaker model.  Otherwise returns the provider.
+    Returns ``None`` when identification is off or cannot run, which the chat
+    says.  "Listen only to primary speaker" then holds all the same: with
+    nobody to recognize, nobody reaches the assistant and its tools — a
+    missing model must not open them to every voice in the room.
     """
     if not settings.get("diarization_enabled"):
         return None
-    model_id = settings.get("diarization_model", "")
-    if not model_id:
-        return None
-    if not vad_available:
-        logger.warning("Diarization requires VAD — skipping")
-        return None
-    reason = unavailable_reason("local-voice")
-    if reason is not None:
-        # The speaker model runs on sherpa-onnx.
-        logger.warning("Diarization off: %s", reason)
-        engine.session_notice.emit(f"Speakers are not identified this session: {reason}")
-        return None
-
-    from roomkit_ui.model_manager import (
-        build_diarization_config,
-        is_speaker_model_downloaded,
-    )
-
-    if not is_speaker_model_downloaded(model_id):
-        logger.warning("Speaker model %s not downloaded — no diarization", model_id)
+    engine._primary_speaker_mode = bool(settings.get("primary_speaker_mode", False))
+    engine._primary_speaker_name = ""
+    reason = _diarization_unavailable(settings, vad_available)
+    if reason:
+        _say_not_identified(engine, reason)
         return None
 
     from roomkit.voice.pipeline.diarization import SherpaOnnxDiarizationProvider
 
+    from roomkit_ui.model_manager import build_diarization_config
+
+    model_id = settings["diarization_model"]
     threshold = _coerce_threshold(settings.get("diarization_threshold", 0.4))
     diar_key = ("diar", model_id, inference_device, threshold)
     cached = engine._get_cached("diarization", diar_key)
@@ -447,8 +433,9 @@ def setup_diarization(
         engine._set_cached("diarization", diar_key, diarization)
     engine._diarization = diarization
 
-    _enroll_speakers(diarization)
-    _apply_primary_speaker_mode(engine, settings)
+    enrolled = _enroll_speakers(diarization)
+    if engine._primary_speaker_mode:
+        _resolve_primary_speaker(engine, enrolled)
 
     logger.info(
         "Diarization: model=%s, threshold=%.2f, primary_mode=%s",
@@ -457,6 +444,39 @@ def setup_diarization(
         engine._primary_speaker_mode,
     )
     return diarization
+
+
+def _diarization_unavailable(settings: dict, vad_available: bool) -> str:
+    """Why this session cannot recognize a voice, "" when it can."""
+    from roomkit_ui.model_manager import is_speaker_model_downloaded
+
+    model_id = settings.get("diarization_model", "")
+    if not model_id:
+        return "no speaker model is chosen."
+    if not vad_available:
+        return "it needs voice detection, which this speech recognition runs without."
+    if reason := unavailable_reason("local-voice"):
+        return reason  # the speaker model runs on sherpa-onnx
+    if not is_speaker_model_downloaded(model_id):
+        return "the speaker model is not downloaded."
+    return ""
+
+
+def _say_not_identified(engine: Any, reason: str) -> None:
+    logger.warning("Speakers are not identified: %s", reason)
+    if engine._primary_speaker_mode:
+        _say_nobody_is_heard(engine, reason)
+    else:
+        engine.session_notice.emit(f"Speakers are not identified this session: {reason}")
+
+
+def _say_nobody_is_heard(engine: Any, reason: str) -> None:
+    """A session that answers no one reads as broken: say what holds it."""
+    engine.session_notice.emit(
+        "The assistant answers nobody this session. It listens only to the primary speaker, "
+        f"who cannot be recognized: {reason} "
+        "Change this in Settings → Audio & voice → Speaker recognition."
+    )
 
 
 def _coerce_threshold(raw: Any) -> float:
@@ -472,27 +492,54 @@ def _coerce_threshold(raw: Any) -> float:
         return 0.5
 
 
-def _enroll_speakers(diarization: Any) -> None:
+def _enroll_speakers(diarization: Any) -> set[str]:
+    """Register the enrolled voices; returns the names that can be recognized.
+
+    A sample is a vector only the model that made it can read.  One of another
+    size comes from another speaker model, chosen before this one: sherpa-onnx
+    takes it without a word and compares it all the same.
+    """
     from roomkit_ui.speaker_manager import load_speakers
 
-    for speaker in load_speakers():
-        if speaker.embeddings:
-            ok = diarization.register_speaker(speaker.name, speaker.embeddings)
-            logger.info(
-                "Enrolled speaker: %s (%d samples) → %s",
-                speaker.name,
-                len(speaker.embeddings),
-                ok,
-            )
+    speakers = [speaker for speaker in load_speakers() if speaker.embeddings]
+    if not speakers:
+        return set()
+    size = _embedding_size(diarization)
+    enrolled: set[str] = set()
+    for speaker in speakers:
+        samples = [sample for sample in speaker.embeddings if len(sample) == size]
+        ok = bool(samples) and diarization.register_speaker(speaker.name, samples)
+        if ok:
+            enrolled.add(speaker.name)
+        logger.info(
+            "Enrolled speaker: %s (%d of %d samples) → %s",
+            speaker.name,
+            len(samples),
+            len(speaker.embeddings),
+            ok,
+        )
+    return enrolled
 
 
-def _apply_primary_speaker_mode(engine: Any, settings: dict) -> None:
-    engine._primary_speaker_mode = settings.get("primary_speaker_mode", False)
-    if engine._primary_speaker_mode:
-        from roomkit_ui.speaker_manager import get_primary_speaker
+def _embedding_size(diarization: Any) -> int:
+    """How long this model's voice samples are, read off one of silence."""
+    rate = 16000
+    return len(diarization.extract_embedding(bytes(2 * rate), rate))
 
-        primary = get_primary_speaker()
-        engine._primary_speaker_name = primary.name if primary else ""
+
+def _resolve_primary_speaker(engine: Any, enrolled: set[str]) -> None:
+    from roomkit_ui.speaker_manager import get_primary_speaker
+
+    primary = get_primary_speaker()
+    if primary is None:
+        _say_nobody_is_heard(engine, "no primary speaker is enrolled.")
+    elif primary.name not in enrolled:
+        _say_nobody_is_heard(
+            engine,
+            f"{primary.name} has no voice sample made with this speaker model. Add one.",
+        )
+    else:
+        engine._primary_speaker_name = primary.name
 
 
 # ---------------------------------------------------------------------------

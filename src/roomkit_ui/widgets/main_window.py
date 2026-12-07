@@ -17,7 +17,8 @@ from roomkit_ui.component_installer import busy_reason
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_state import EngineState
 from roomkit_ui.idle_hangup import IdleHangup
-from roomkit_ui.settings import load_settings
+from roomkit_ui.providers.llamacpp import release_unused
+from roomkit_ui.settings import load_setting, load_settings
 from roomkit_ui.stt_engine import STTEngine
 from roomkit_ui.text_chat import image_chat_unavailable, text_chat_unavailable
 from roomkit_ui.tool_events import ToolCall, ToolResult
@@ -46,6 +47,7 @@ class MainWindow(QMainWindow):
     settings_saved = Signal()
     settings_opened = Signal()  # paired with settings_saved, emitted on close
     session_active_changed = Signal(bool)
+    no_session_opened = Signal()  # a start was refused, dropped or failed
 
     def __init__(self) -> None:
         super().__init__()
@@ -186,7 +188,10 @@ class MainWindow(QMainWindow):
         # Built fresh on every open: without this each closed dialog stays
         # alive under the window, its pages, players and models included.
         dlg.deleteLater()
-        self._call_relay.apply(load_settings())
+        settings = load_settings()
+        self._call_relay.apply(settings)
+        if self._engine.state in (EngineState.IDLE, EngineState.ERROR):
+            release_unused(settings)
         self.settings_saved.emit()
 
     def _finish_text_session(self, then: Callable[[], None]) -> bool:
@@ -279,7 +284,7 @@ class MainWindow(QMainWindow):
         # Title generation uses this same LLM even if Live uses a realtime provider.
         settings["conversation_mode"] = "voice_channel"
         self._history.save()
-        conversation_id, context = self._history.prepare(settings)
+        conversation_id, context = self._history.prepare(settings, typed=True)
         try:
             self._start_pending = True
             self._dictation.refresh()
@@ -331,6 +336,7 @@ class MainWindow(QMainWindow):
         if idle:
             self._controls.set_state(self._engine.state, text_mode=self._engine.is_text)
             self._chat.set_text_pending(False)
+            self.no_session_opened.emit()
         if not task.cancelled() and task.exception() is not None:
             logger.error("Session startup failed: %s", task.exception())
 
@@ -341,9 +347,12 @@ class MainWindow(QMainWindow):
         utterance began, so what was said before the session existed is
         replayed into it rather than lost to the handshake.
         """
-        if self._engine.state not in (EngineState.IDLE, EngineState.ERROR, EngineState.READY):
-            return
         self._on_start(capture_since)
+        if not self._start_pending:
+            # Refused (a component installing…).  The listener stood down when
+            # it heard the phrase: it must hear the next one.  A start already
+            # under way says so itself when it ends without a session.
+            self.no_session_opened.emit()
 
     def _on_stop(self) -> None:
         if self._start_pending and self._engine.state in (
@@ -369,10 +378,9 @@ class MainWindow(QMainWindow):
         self._update_notice.set_session_open(session_open)
 
     def _apply_idle_hangup_settings(self) -> None:
-        settings = load_settings()
         self._idle_hangup.configure(
-            enabled=bool(settings.get("idle_hangup_enabled", False)),
-            delay_seconds=float(settings.get("idle_hangup_seconds", 15) or 15),
+            enabled=bool(load_setting("idle_hangup_enabled")),
+            delay_seconds=float(load_setting("idle_hangup_seconds") or 15),
         )
 
     def _on_idle_hangup(self, reason: str) -> None:
@@ -656,6 +664,27 @@ class MainWindow(QMainWindow):
     def _on_error(self, msg: str) -> None:
         logger.error("Engine error: %s", msg)
         self._chat.add_error(msg)
+
+    async def shutdown(self) -> None:
+        """Finish what the app must not quit in the middle of.
+
+        A window already closed to the tray gets no closeEvent, and the one a
+        visible window gets only schedules the session's end.
+        """
+        if (
+            self._start_pending
+            and self._request_task is not None
+            and self._engine.state != EngineState.STOPPING
+        ):
+            self._request_task.cancel()
+        await self._engine.shutdown()
+        self._history.save()  # the last words of the session that just ended
+        self._history.close()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        # Closing the window leaves the app in the tray, which shows it again.
+        self._closed = False
+        super().showEvent(event)
 
     def closeEvent(self, event) -> None:  # noqa: N802
         self._closed = True

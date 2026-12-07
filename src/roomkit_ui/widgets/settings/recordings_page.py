@@ -121,6 +121,8 @@ class RecordingsPage(QWidget):
         super().__init__(parent)
         self._recording_dir = settings.get("recording_output_dir", "")
         self._debug_dir = settings.get("debug_output_dir", "")
+        self._entries: list[AudioFile] = []  # every file read, newest first
+        self._stale = True  # a folder changed since
         self._rows: list[AudioFileRow] = []
         self._pending: list[AudioFile] = []
         self._player = QMediaPlayer(self) if _HAS_MULTIMEDIA else None
@@ -218,8 +220,8 @@ class RecordingsPage(QWidget):
         self.files = QVBoxLayout()
         self.files.setSpacing(8)
         layout.addLayout(self.files)
-        self.search.textChanged.connect(self.refresh_files)
-        self.source.currentIndexChanged.connect(self.refresh_files)
+        self.search.textChanged.connect(self._filter)
+        self.source.currentIndexChanged.connect(self._filter)
 
     def _roots(self) -> dict[str, Path]:
         return {
@@ -229,23 +231,18 @@ class RecordingsPage(QWidget):
 
     def set_recording_directory(self, directory: str) -> None:
         self._recording_dir = directory
+        self._stale = True
         self._cancel_delete()
 
     def set_debug_directory(self, directory: str) -> None:
         self._debug_dir = directory
+        self._stale = True
         self._cancel_delete()
 
     def refresh_files(self) -> None:
+        """Read the folders again, then show what the filters let through."""
         self.stop_playback()
-        self._cancel_delete()
         self.feedback.setText("")
-        while self.files.count():
-            item = self.files.takeAt(0)
-            widget = item.widget() if item else None
-            if widget:
-                widget.hide()
-                widget.deleteLater()
-        self._rows.clear()
         entries: dict[Path, AudioFile] = {}
         errors: list[OSError] = []
         for source, root in self._roots().items():
@@ -270,24 +267,48 @@ class RecordingsPage(QWidget):
                             )
                     except OSError as exc:
                         errors.append(exc)
+        self._stale = False
+        self._entries = sorted(entries.values(), key=lambda e: e.modified_ns, reverse=True)
+        self._show_matches()
+        # Missing default folders are a normal first-run state.
+        failures = [error for error in errors if not isinstance(error, FileNotFoundError)]
+        if failures:
+            reason = failures[0].strerror or str(failures[0])
+            self.feedback.set_status(f"Some audio files could not be read: {reason}", "error")
+            self.feedback.setToolTip(str(failures[0]))
+
+    def _filter(self) -> None:
+        if self._stale:
+            self.refresh_files()
+        else:
+            self._show_matches()
+
+    def _show_matches(self) -> None:
+        """Show the files read that match the search and source: typing a name
+        reads nothing from the disk, and a file being played goes on while
+        its row stays."""
+        self._cancel_delete()
         query = self.search.text().strip().casefold()
         source_filter = self.source.currentData()
-        matches = sorted(
-            (
-                entry
-                for entry in entries.values()
-                if query in entry.path.name.casefold()
-                and (not source_filter or source_filter in entry.sources)
-            ),
-            key=lambda entry: entry.modified_ns,
-            reverse=True,
-        )
-        for entry in matches[:_MAX_FILES]:
-            row = AudioFileRow(entry, self._player is not None)
-            row.play_requested.connect(self._toggle_play)
-            row.delete_requested.connect(lambda item: self._confirm_delete([item]))
+        matches = [
+            entry
+            for entry in self._entries
+            if query in entry.path.name.casefold()
+            and (not source_filter or source_filter in entry.sources)
+        ]
+        # A row opens its file for its duration: one already shown is kept.
+        kept = {id(row.entry): row for row in self._rows}
+        self._rows = []
+        for position, entry in enumerate(matches[:_MAX_FILES]):
+            row = kept.pop(id(entry), None) or self._row(entry)
             self._rows.append(row)
-            self.files.addWidget(row)
+            self.files.insertWidget(position, row)
+        for row in kept.values():
+            self.files.removeWidget(row)
+            row.hide()
+            row.deleteLater()
+        if self._playing() and not any(self._is_playing(row.entry) for row in self._rows):
+            self.stop_playback()  # its Stop button is gone
         count = len(self._rows)
         self.count.setText(
             f"{count} of {len(matches)} files · newest first"
@@ -297,17 +318,17 @@ class RecordingsPage(QWidget):
         self.delete_shown.setEnabled(bool(count))
         self.empty.setText(
             "No matching audio files. Try another name or source."
-            if entries
+            if self._entries
             else "No audio files yet. Enable session recording or pipeline capture, "
             "then start a session and refresh."
         )
         self.empty.setVisible(not count)
-        # Missing default folders are a normal first-run state.
-        failures = [error for error in errors if not isinstance(error, FileNotFoundError)]
-        if failures:
-            reason = failures[0].strerror or str(failures[0])
-            self.feedback.set_status(f"Some audio files could not be read: {reason}", "error")
-            self.feedback.setToolTip(str(failures[0]))
+
+    def _row(self, entry: AudioFile) -> AudioFileRow:
+        row = AudioFileRow(entry, self._player is not None)
+        row.play_requested.connect(self._toggle_play)
+        row.delete_requested.connect(lambda item: self._confirm_delete([item]))
+        return row
 
     def _open_folder(self, source: str) -> None:
         root = self._roots()[source]
@@ -327,25 +348,27 @@ class RecordingsPage(QWidget):
     def _toggle_play(self, entry: AudioFile) -> None:
         if self._player is None:
             return
-        url = QUrl.fromLocalFile(str(entry.path))
-        playing = (
-            self._player.source() == url
-            and self._player.playbackState() == QMediaPlayer.PlayingState
-        )
+        playing = self._is_playing(entry)
         self.stop_playback()
         if not playing:
             self.feedback.setText("")
-            self._player.setSource(url)
+            self._player.setSource(QUrl.fromLocalFile(str(entry.path)))
             self._player.play()
+
+    def _playing(self) -> bool:
+        return (
+            self._player is not None and self._player.playbackState() == QMediaPlayer.PlayingState
+        )
+
+    def _is_playing(self, entry: AudioFile) -> bool:
+        url = QUrl.fromLocalFile(str(entry.path))
+        return self._player is not None and self._playing() and self._player.source() == url
 
     def _playback_changed(self) -> None:
         if self._player is None:
             return
         for row in self._rows:
-            playing = (
-                self._player.source() == QUrl.fromLocalFile(str(row.entry.path))
-                and self._player.playbackState() == QMediaPlayer.PlayingState
-            )
+            playing = self._is_playing(row.entry)
             row.play.setText("Stop" if playing else "Play")
             row.play.setAccessibleName(f"{'Stop' if playing else 'Play'} {row.entry.path.name}")
 

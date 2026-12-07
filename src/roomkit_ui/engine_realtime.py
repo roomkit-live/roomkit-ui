@@ -374,6 +374,7 @@ class RealtimeMixin:
         """Create the room and start a realtime session; raise what refused it."""
         from roomkit_ui.memory import ensure_room, memory_recap
 
+        owned = False  # whether the kit closes the provider and the transport
         try:
             self._kit, store = self._build_kit(RoomKit, settings)  # type: ignore[attr-defined]
             await ensure_room(self._kit, self._room_id, channels=("voice",))  # type: ignore[attr-defined]
@@ -402,6 +403,7 @@ class RealtimeMixin:
                 "" if _injects_images(provider) else "This voice cannot see images."
             )
             self._kit.register_channel(self._channel)  # type: ignore[attr-defined]
+            owned = True
             await self._kit.attach_channel(self._room_id, "voice")  # type: ignore[attr-defined]
             metadata: dict[str, Any] = {}
             if provider_config:
@@ -421,7 +423,13 @@ class RealtimeMixin:
             )
         except Exception:
             # Closing the kit closes the channel, and with it the provider and
-            # the transport: an attempt's media never serves another one.
+            # the transport: an attempt's media never serves another one.  A
+            # channel roomkit refused to build (a tool's name) is not the kit's.
+            for media in () if owned else (provider, transport):
+                try:
+                    await media.close()
+                except Exception:
+                    logger.debug("Closing a refused attempt's media failed", exc_info=True)
             try:
                 await self._kit.close()  # type: ignore[attr-defined]
             except Exception:

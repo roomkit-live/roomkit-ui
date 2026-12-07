@@ -9,8 +9,10 @@ from PySide6.QtGui import QHideEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QWidget
 
 from roomkit_ui.features import FEATURES, unavailable_reason
+from roomkit_ui.secret_store import get_secret_store
 from roomkit_ui.widgets.settings.catalog_controls import CatalogRow, mark_dividers
 from roomkit_ui.widgets.settings.controls import (
+    FeedbackLabel,
     SettingsForm,
     SettingsSection,
     label,
@@ -90,6 +92,12 @@ _HF_HINT = (
 )
 
 
+_UNPROTECTED = (
+    "This computer's keychain cannot be used. Keys are saved unencrypted in the app's "
+    "settings file, until the keychain works again."
+)
+
+
 class ProvidersPage(QWidget):
     navigate_requested = Signal(str)
 
@@ -103,6 +111,8 @@ class ProvidersPage(QWidget):
         self.search.setAccessibleName("Find a provider")
         self.search.setClearButtonEnabled(True)
         layout.addWidget(self.search)
+        self.storage_note = FeedbackLabel()
+        layout.addWidget(self.storage_note)
         self.cloud = SettingsSection(
             "Cloud providers", "Keys are shared by every feature that uses the same provider."
         )
@@ -223,6 +233,9 @@ class ProvidersPage(QWidget):
         )
 
     def refresh(self) -> None:
+        store = get_secret_store()
+        self.storage_note.set_status("" if store.is_secure else _UNPROTECTED, "error")
+        self.storage_note.setToolTip(store.fallback_reason or "")
         for key in self.fields:
             self._update_status(key)
 

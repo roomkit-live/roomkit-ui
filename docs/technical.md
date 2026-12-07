@@ -402,7 +402,7 @@ QT_QPA_PLATFORM=offscreen uv run pytest -q
 | # | Item | Where | Recommendation |
 |---|---|---|---|
 | 1 | No end-to-end coverage with real devices and providers | engine workflows, audio | Scripted smoke sessions against the providers' sandboxes |
-| 2 | SecretStore can fall back to QSettings when no OS keyring backend is available | `secret_store.py`, `settings_secrets.py`, `mcp_auth.py` | Surface backend status in Settings and docs |
+| 2 | SecretStore can fall back to QSettings, unencrypted, when no OS keyring backend is available; Providers & keys says so | `secret_store.py`, `settings_secrets.py`, `mcp_auth.py` | Offer not to save keys at all in that case |
 | 3 | Largest modules: `realtime_section.py` (~750 l), `engine.py` (~660 l), `engine_vc.py` (~570 l), `mcp_page.py` (~540 l), `models_page.py` (~530 l) | - | Split by responsibility when they next grow; Audio Debug has been replaced by focused Diagnostics pages |
 | 4 | Repeated stylesheet f-strings (~200 `setStyleSheet` calls) | `widgets/` | Shared style helpers per pattern |
 | 5 | `cleanup.py` depends on qasync name-mangled internals | `cleanup.py` | Re-verify on every qasync upgrade; upstream a fix |

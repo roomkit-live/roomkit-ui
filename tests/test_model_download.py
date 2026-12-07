@@ -343,3 +343,28 @@ def test_nemotron_comes_from_its_checked_release_archive(models_dir, monkeypatch
     assert [p.name for p in (models_dir / "nemotron-streaming").iterdir()] == ["v1"]
     md._download_model_sync("nemotron-streaming")  # already there: nothing fetched
     assert len(fetched) == 1
+
+
+@pytest.mark.parametrize("path", ["tts/espeak-ng-data/../../../escaped", "/tmp/escaped"])
+def test_a_listed_file_never_leaves_the_espeak_folder(models_dir, monkeypatch, path):
+    def forbidden(_req):
+        raise AssertionError("fetched")
+
+    monkeypatch.setattr(md, "_urlopen", forbidden)
+    with pytest.raises(RuntimeError, match="not a file of the folder"):
+        md._fetch_espeak_file({"path": path}, catalog.espeak_ng_data_path())
+
+
+def test_a_small_file_whose_write_is_cut_short_is_not_taken_for_downloaded(tmp_path, monkeypatch):
+    target = tmp_path / "tokens.txt"
+
+    def full_disk(self, data):
+        with open(self, "wb") as fp:
+            fp.write(data[:2])
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(md, "_urlopen", lambda _url: io.BytesIO(b"a 0\nb 1\n"))
+    monkeypatch.setattr(Path, "write_bytes", full_disk)
+    with pytest.raises(OSError):
+        md._fetch_or_plan("https://example.com/tokens.txt", target)
+    assert not target.exists()

@@ -229,8 +229,8 @@ history**, without changing its source events.
 
 The first user message supplies a provisional title. After the first exchanges, one
 background request asks the configured text model for a short subject in the user's
-language: the selected LLM in Voice Channel, or the corresponding Gemini/OpenAI text
-model in Realtime. Other realtime providers, unavailable models and failed requests
+language: the model that answers in a typed conversation, the selected LLM in Voice
+Channel, or the corresponding Gemini/OpenAI text model in Realtime. Other realtime providers, unavailable models and failed requests
 keep the provisional title. **⋯ → Rename** or **F2** sets a name that automatic titles
 cannot overwrite. Renaming does not reorder recent activity. Private threads keep
 their titles in memory too. (`conversation_titles.py`)
@@ -298,7 +298,9 @@ error) tells the voices apart afresh ("Speaker A#1"), and the names are to give 
 embeddings) on the microphone sessions use. During a session each utterance is attributed
 to the voice heard longest over it: the chat labels the enrolled name or "Unknown", and
 the model reads the speakers' names once several people talk. *Primary speaker mode*
-makes the assistant answer only utterances attributed to the enrolled primary speaker.
+makes the assistant answer only utterances attributed to the enrolled primary speaker;
+when nobody can be recognized (no speaker model, no voice detection, no primary speaker
+enrolled with this model) it answers no one, and the chat says why.
 (`enrollment.py`, `speaker_manager.py`, `hooks.py`, settings → Audio & voice → Speaker recognition)
 
 ### Tools: MCP + CLI + built-ins + MCP Apps

@@ -12,8 +12,10 @@ waits the way an MCP server that never answers keeps it waiting.
 """
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
+from roomkit.voice import VoiceSessionState
 
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_state import EngineState
@@ -137,3 +139,108 @@ async def test_nothing_starts_while_a_failed_start_is_torn_down(engine, monkeypa
     # Reported once, after the teardown: a key not entered, not an error.
     assert engine.errors == []
     assert len(keys_missing) == 1 and "API key" in keys_missing[0]
+
+
+# -- a session its provider gives up -------------------------------------------
+
+
+async def _live(engine, monkeypatch):
+    async def opened(_settings):
+        engine._enter_active()
+
+    monkeypatch.setattr(engine, "_start_realtime", opened)
+    await _soon(engine.start(_SETTINGS))
+    assert engine.state == EngineState.ACTIVE
+
+
+async def test_a_lost_connection_ends_the_session(engine, monkeypatch):
+    # roomkit ended the session and said why; the app stayed Live, deaf.
+    await _live(engine, monkeypatch)
+    session = SimpleNamespace(state=VoiceSessionState.ENDED)
+
+    engine._on_provider_error(session, "connection_error", "socket closed")
+    async with asyncio.timeout(5):
+        while not engine.errors:
+            await asyncio.sleep(0)
+
+    assert engine.state == EngineState.IDLE
+    assert len(engine.errors) == 1
+
+
+async def test_an_error_the_session_survives_leaves_it_open(engine, monkeypatch):
+    await _live(engine, monkeypatch)
+    session = SimpleNamespace(state=VoiceSessionState.ACTIVE)
+
+    engine._on_provider_error(session, "rate_limit", "slow down")
+    await asyncio.sleep(0.05)
+
+    assert engine.state == EngineState.ACTIVE
+    assert len(engine.errors) == 1
+    await _soon(engine.stop())
+
+
+# -- quitting ------------------------------------------------------------------
+
+
+async def test_a_stop_while_the_typed_session_closes_drops_the_waiting_start(engine, monkeypatch):
+    # Live pressed, then the window closed while the typed session before it
+    # was still closing: the stop was ignored and the microphone opened.
+    closing, finish = asyncio.Event(), asyncio.Event()
+    real_cleanup = engine._cleanup
+
+    async def slow_cleanup():
+        closing.set()
+        await finish.wait()
+        await real_cleanup()
+
+    monkeypatch.setattr(engine, "_cleanup", slow_cleanup)
+    engine._set_state(EngineState.READY)
+    start = asyncio.create_task(engine.start(_SETTINGS))
+    await _soon(closing.wait())
+
+    await _soon(engine.stop())
+    finish.set()
+    await _soon(start)
+
+    assert engine.state == EngineState.IDLE
+    assert EngineState.CONNECTING not in engine.states
+
+
+async def test_shutdown_waits_for_the_stop_already_running(engine, monkeypatch):
+    # The window's close only schedules the stop: the loop ended before it did.
+    await _live(engine, monkeypatch)
+    finish, closed = asyncio.Event(), []
+    real_cleanup = engine._cleanup
+
+    async def slow_cleanup():
+        await finish.wait()
+        await real_cleanup()
+        closed.append("session")
+
+    class Model:
+        def __init__(self, name):
+            self.name = name
+
+        async def close(self):
+            closed.append(self.name)
+
+    class SyncModel(Model):
+        def close(self):
+            closed.append(self.name)
+
+    monkeypatch.setattr(engine, "_cleanup", slow_cleanup)
+    engine._set_cached("stt", ("a",), Model("stt"))
+    engine._set_cached("tts", ("b",), (Model("tts"), 24000))
+    engine._set_cached("diarization", ("c",), SyncModel("diarization"))
+    stop = asyncio.create_task(engine.stop())
+    await asyncio.sleep(0)
+
+    shutdown = asyncio.create_task(engine.shutdown())
+    await asyncio.sleep(0.05)
+    assert not shutdown.done()
+    finish.set()
+    await _soon(shutdown)
+
+    assert stop.done()
+    assert closed == ["session", "stt", "tts", "diarization"]
+    assert engine._cached_models == {}
