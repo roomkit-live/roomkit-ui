@@ -2,12 +2,43 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QProgressBar, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QProgressBar,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
-from roomkit_ui.widgets.settings.controls import StatusBadge, label
+from roomkit_ui.model_licenses import MODEL_LICENSES, ModelLicense
+from roomkit_ui.widgets.settings.controls import StatusBadge, label, navigation_link
 from roomkit_ui.widgets.settings.model_jobs import DownloadState
 from roomkit_ui.widgets.settings.model_library import LibraryModel
+
+
+class ModelTerms(QWidget):
+    """A model's author and license, with a link to where the terms are published."""
+
+    def __init__(self, terms: ModelLicense) -> None:
+        super().__init__()
+        self.url = terms.url
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2)
+        line = QHBoxLayout()
+        line.setSpacing(8)
+        line.addWidget(label(f"{terms.author} · License:", "settingsHint", wrap=False))
+        self.link = navigation_link(f"{terms.name} ↗")
+        self.link.setAccessibleName(f"{terms.name} license of {terms.author}")
+        self.link.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(self.url)))
+        line.addWidget(self.link)
+        line.addStretch(1)
+        layout.addLayout(line)
+        if terms.condition:
+            self.condition = label(terms.condition, "settingsHint")
+            layout.addWidget(self.condition)
 
 
 class _ModelRow(QWidget):
@@ -35,6 +66,9 @@ class _ModelRow(QWidget):
         heading.addWidget(self.status_label)
         layout.addLayout(heading)
         layout.addWidget(label(model.detail, "settingsHint"))
+        self.terms = ModelTerms(MODEL_LICENSES[model.id]) if model.id in MODEL_LICENSES else None
+        if self.terms is not None:
+            layout.addWidget(self.terms)
         actions = QHBoxLayout()
         actions.addWidget(label(model.size, "settingsHint"))
         # A second, lasting fact beside the size (whether it fits this computer).

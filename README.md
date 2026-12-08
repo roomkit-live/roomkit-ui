@@ -299,7 +299,8 @@ Choosing None removes manual Authorization; OAuth manages its own authorization.
 Filter WAV files by name or source, play them, or open either output folder. Deletion
 asks you to confirm the displayed files; files outside the selection remain untouched.
 Capture and trace-export changes apply to the next session. **About** includes the
-installed version, a copy-version-info action and the full MIT license.
+installed version, a copy-version-info action, the full MIT license, the licenses of the
+local models and the third-party notices.
 
 ### Local STT dictation
 

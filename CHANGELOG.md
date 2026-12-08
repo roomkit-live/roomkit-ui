@@ -11,6 +11,12 @@ Each released section is the source for that version's GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+- **Licenses of the local models and of third-party software** — each model shows its
+  author and license before you download it, and what restricts its use. Settings → About
+  lists them all, with the licenses of the libraries RoomKit UI runs on. The built apps now
+  carry those notices.
+
 ### Changed
 - **RoomKit UI now requires roomkit 0.119.** Smart Turn waits for the end of an unfinished
   sentence: its probability was misread, and at the default threshold every pause ended

@@ -1,4 +1,5 @@
-"""Application identity, updates, support information and the complete project license."""
+"""Application identity, updates, support information and licenses: the project's, complete,
+the local models' and those of the software it runs on."""
 
 from importlib.metadata import PackageNotFoundError, version
 from platform import system
@@ -7,9 +8,10 @@ from PySide6.QtCore import Qt, QTimer, QUrl, qVersion
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
-from roomkit_ui import updates
+from roomkit_ui import third_party, updates
 from roomkit_ui.component_installer import UPDATE, installer, restart_app
 from roomkit_ui.install_env import InstallKind
+from roomkit_ui.model_licenses import MODEL_LICENSES
 from roomkit_ui.update_check import update_service
 from roomkit_ui.widgets.settings.controls import (
     AdvancedSection,
@@ -20,6 +22,9 @@ from roomkit_ui.widgets.settings.controls import (
     navigation_link,
     page_layout,
 )
+from roomkit_ui.widgets.settings.licenses_dialog import LicensesDialog
+from roomkit_ui.widgets.settings.model_library import model_groups
+from roomkit_ui.widgets.settings.models_widgets import ModelTerms
 from roomkit_ui.widgets.update_notice import start_update, update_action, updating
 
 
@@ -28,6 +33,18 @@ def _app_version() -> str:
         return version("roomkit-ui")
     except PackageNotFoundError:
         return "Development build"
+
+
+def _model_licenses() -> QWidget:
+    """Every model the library downloads, with its author and its terms."""
+    content = QWidget()
+    layout = QVBoxLayout(content)
+    layout.setContentsMargins(0, 0, 0, 0)
+    for group in model_groups():
+        for model in group.models:
+            layout.addWidget(label(model.name, "settingsRowTitle"))
+            layout.addWidget(ModelTerms(MODEL_LICENSES[model.id]))
+    return content
 
 
 class _AboutPage(QWidget):
@@ -65,7 +82,15 @@ class _AboutPage(QWidget):
         license_layout.addWidget(self.license_text)
         self.license = AdvancedSection("MIT license · © 2026 Sylvain Boily", license_content)
         layout.addWidget(self.license)
+        self.model_licenses = AdvancedSection("Licenses of the local models", _model_licenses())
+        layout.addWidget(self.model_licenses)
+        self.third_party = navigation_link("Third-party licenses")
+        self.third_party.clicked.connect(self._show_third_party)
+        layout.addWidget(self.third_party, 0, Qt.AlignLeft)
         layout.addStretch()
+
+    def _show_third_party(self) -> None:
+        LicensesDialog(third_party.notices(), self).exec()
 
     def _updates_section(self, settings: dict) -> SettingsSection:
         section = SettingsSection("Updates")

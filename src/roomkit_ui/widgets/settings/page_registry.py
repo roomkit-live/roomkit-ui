@@ -556,6 +556,15 @@ PAGE_SPECS = (
             SearchTarget(
                 "MIT license", "licence copyright", "license.button", disclosure="license"
             ),
+            SearchTarget(
+                "Licenses of the local models",
+                "licence attribution commercial use",
+                "model_licenses.button",
+                disclosure="model_licenses",
+            ),
+            SearchTarget(
+                "Third-party licenses", "licence notices open source libraries qt", "third_party"
+            ),
         ),
     ),
 )

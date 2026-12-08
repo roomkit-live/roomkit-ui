@@ -43,6 +43,9 @@ elif [[ "$OSTYPE" == "linux"* ]]; then
     [[ -f assets/icon.png ]] && EXTRA_ARGS+=(--icon=assets/icon.png)
 fi
 
+echo "==> Collecting third-party notices..."
+uv run python scripts/write_notices.py
+
 echo "==> Running PyInstaller..."
 # The same flags as both build steps of .github/workflows/build.yml — the
 # release builds; tests/test_build_flags.py fails when they drift.

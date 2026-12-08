@@ -463,7 +463,8 @@ are plain, unencrypted WAV files. Settings → Diagnostics groups three tabs:
   installation guidance when the component is missing. Changes apply to the next session.
 
 About shows the installed application version and runtime, copies those details for
-support, links to the project website and keeps the complete MIT license in a disclosure.
+support, links to the project website and keeps the complete MIT license in a disclosure. It also
+lists the license of every local model and the notices of the third-party software.
 Its Updates section turns the daily update check off (on by default, never in a source
 checkout), says when a newer release is out with Update, Release notes and Check now, and
 offers Restart now once updated. A newer release also shows one line on the home screen,

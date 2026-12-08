@@ -54,6 +54,8 @@ src/roomkit_ui/
 ├── install_env.py       # How the app was installed (InstallKind): uv tool receipt, pipx, checkout, Homebrew cask; uv_tool_install_argv — pure
 ├── env_extras.py        # Which extras an environment carries, from installed distributions (never module probes) — pure
 ├── updates.py           # Latest release (PyPI / GitHub, httpx, ETag), version compare, update_plan() per InstallKind — no Qt
+├── model_licenses.py    # Terms of every downloadable model, read at its source; a model without an entry fails a test — leaf
+├── third_party.py       # Third-party notices: from the environment's packages, or third_party.json in a built app (scripts/write_notices.py)
 ├── update_check.py      # UpdateService: check after startup and at most daily, opt-out, dismiss, run_update() — one per app
 ├── engine.py            # Engine shell: start task / stop, state machine, model cache, kit build, ordered teardown
 ├── engine_state.py      # EngineState StrEnum — leaf
