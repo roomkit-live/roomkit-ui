@@ -7,6 +7,7 @@ here lets ``engine.py`` stay focused on session lifecycle.
 
 from __future__ import annotations
 
+import gc
 import json
 import logging
 from typing import Any
@@ -28,6 +29,19 @@ DSP_THREADS: int | None = 1
 
 # Voice-channel mic rate: what the local VAD, diarization and STT models take.
 VC_INPUT_SAMPLE_RATE = 16000
+
+
+def spare_audio_from_gc() -> None:
+    """Keep what is loaded so far out of garbage collection while audio runs.
+
+    A full collection walks every object of the app (some 400 000) holding the
+    GIL for 40 to 70 ms.  The microphone's callback waits for it, and the
+    system drops what was said meanwhile without a word: the echo canceller is
+    then misaligned, and the assistant hears itself and cuts its own reply.
+    Nothing is collected here, which would be that same pause; the end of the
+    session gives it all back (``gc.unfreeze``).
+    """
+    gc.freeze()
 
 
 # ---------------------------------------------------------------------------

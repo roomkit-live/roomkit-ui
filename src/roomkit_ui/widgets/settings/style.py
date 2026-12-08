@@ -252,8 +252,6 @@ def settings_stylesheet(theme: str) -> str:
         QDialog#settingsPanel QAbstractSpinBox:disabled {{
             color: {c["muted"]}; border-color: {c["border"]};
         }}
-        /* macOS menu frames follow the OS appearance; use a themed list popup. */
-        QDialog#settingsPanel QComboBox {{ combobox-popup: 0; }}
         QDialog#settingsPanel QComboBox QAbstractItemView {{
             background: {c["surface"]}; color: {c["text"]};
             border: 1px solid {c["outline"]}; border-radius: 7px;

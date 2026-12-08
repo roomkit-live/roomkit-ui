@@ -28,6 +28,7 @@ from roomkit_ui.engine_audio import (
     notify_missing_aec,
     notify_missing_denoiser,
     setup_diarization,
+    spare_audio_from_gc,
     usable_capture_source,
 )
 from roomkit_ui.engine_state import EngineState
@@ -488,6 +489,7 @@ class VoiceChannelMixin:
         starts — replay included — so one pressed while the session was
         connecting holds from the first frame.
         """
+        spare_audio_from_gc()
         mark = self._capture_since
         metadata = {"capture_since": mark} if mark is not None else None
         session = await backend.connect(self._room_id, "local-user", "voice", metadata=metadata)

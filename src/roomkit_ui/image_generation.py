@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from roomkit_ui.features import IMAGE_PROVIDER_FEATURES, require
-from roomkit_ui.images import ImageAttachment
+from roomkit_ui.images import ImageAttachment, decoded_image
 
 logger = logging.getLogger(__name__)
 
@@ -527,9 +527,7 @@ def palette(picture: Any, count: int = _PALETTE_SIZE) -> list[dict[str, Any]]:
 def _attachment(result: Any) -> ImageAttachment:
     """A generated image as the chat keeps any image: PNG or JPEG, metadata
     stripped, bounded in size (``ImageAttachment.from_image``)."""
-    from PySide6.QtGui import QImage
-
-    return ImageAttachment.from_image(QImage.fromData(result.decoded()), "Generated image")
+    return ImageAttachment.from_image(decoded_image(result.decoded()), "Generated image")
 
 
 def _model_copy(image: ImageAttachment) -> Any:

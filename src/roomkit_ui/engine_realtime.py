@@ -24,6 +24,7 @@ from roomkit_ui.engine_audio import (
     build_debug_taps,
     build_recorder,
     notify_missing_aec,
+    spare_audio_from_gc,
     usable_capture_source,
 )
 from roomkit_ui.engine_state import EngineState
@@ -415,6 +416,7 @@ class RealtimeMixin:
             capture_since = getattr(self, "_capture_since", None)
             if capture_since is not None and not getattr(self, "_mic_muted", False):
                 metadata["capture_since"] = capture_since
+            spare_audio_from_gc()
             return await self._channel.start_session(  # type: ignore[attr-defined]
                 self._room_id,
                 "local-user",

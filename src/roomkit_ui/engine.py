@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import collections
+import gc
 import inspect
 import logging
 import weakref
@@ -843,6 +844,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._pending_tool_calls = 0
         self._background_tasks = 0
         await self._end_voice_session()
+        gc.unfreeze()  # the audio is over: see spare_audio_from_gc
         await self._close_session_models()
         await self._close_framework()
         await self._close_vc_agent()

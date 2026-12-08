@@ -72,7 +72,7 @@ _has_opengl = _opengl_available()
 for _key, _value in _graphics_env(_has_opengl).items():
     os.environ.setdefault(_key, _value)
 
-from PySide6.QtCore import QTimer  # noqa: E402
+from PySide6.QtCore import QEvent, QTimer  # noqa: E402
 from PySide6.QtGui import QIcon  # noqa: E402
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon  # noqa: E402
 from qasync import QEventLoop  # noqa: E402
@@ -157,13 +157,28 @@ def _reload_wake_word(wake) -> None:
     wake.resume("settings")
 
 
-def _create_app() -> QApplication:
+class _Application(QApplication):
+    """The app, which quits once: asked again while it closes, it goes on closing."""
+
+    closing = False
+
+    def event(self, event: QEvent) -> bool:
+        # Ctrl+C again, the tray's Quit, Cmd+Q: a quit stops the loop that is
+        # closing the session, and every task of it then fails.
+        if self.closing and event.type() == QEvent.Type.Quit:
+            logging.getLogger(__name__).info("Already quitting: the session is being closed")
+            event.ignore()
+            return True
+        return super().event(event)
+
+
+def _create_app() -> _Application:
     """The QApplication: identity and icon; it outlives its windows.
 
     Built before anything reads settings: QSettings finds the user's file
     through the organization and application names set here.
     """
-    app = QApplication(sys.argv)
+    app = _Application(sys.argv)
     app.setApplicationName("RoomKit UI")
     app.setOrganizationName("RoomKit")
     app.setQuitOnLastWindowClosed(False)
@@ -398,6 +413,14 @@ async def _shutdown(window: MainWindow, stt: STTEngine) -> None:
             logger.exception("Closing the %s failed", name)
 
 
+def _close(
+    app: _Application, loop: asyncio.AbstractEventLoop, window: MainWindow, stt: STTEngine
+) -> None:
+    """Run :func:`_shutdown` to its end, in a second run of the loop."""
+    app.closing = True
+    loop.run_until_complete(_shutdown(window, stt))
+
+
 def main() -> None:
     if "--doctor" in sys.argv[1:]:
         # Which optional backends this install carries, and how to complete it.
@@ -455,5 +478,5 @@ def main() -> None:
         try:
             loop.run_forever()
         finally:
-            loop.run_until_complete(_shutdown(window, stt))
+            _close(app, loop, window, stt)
     relaunch_if_asked()

@@ -17,6 +17,18 @@ MAX_EDGE = 2048
 _FORMATS = {b"png", b"jpeg", b"jpg", b"webp", b"gif", b"bmp", b"heic", b"heif"}
 
 
+def decoded_image(data: bytes) -> QImage:
+    """*data* (a PNG, a JPEG…) as an image; a null one when it is none.
+
+    Never ``QImage.fromData``: PySide keeps the GIL through it (28-39 ms for a
+    generated image), and a session's microphone loses what is said meanwhile.
+    """
+    buffer = QBuffer()
+    buffer.setData(data)
+    buffer.open(QIODevice.ReadOnly)
+    return QImageReader(buffer).read()
+
+
 @dataclass(frozen=True)
 class ImageAttachment:
     name: str
@@ -26,7 +38,7 @@ class ImageAttachment:
         return asdict(self)
 
     def image(self) -> QImage:
-        return QImage.fromData(self.bytes())
+        return decoded_image(self.bytes())
 
     @property
     def mime_type(self) -> str:

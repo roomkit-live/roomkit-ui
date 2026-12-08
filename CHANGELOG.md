@@ -12,6 +12,10 @@ Each released section is the source for that version's GitHub release notes.
 ## [Unreleased]
 
 ### Fixed
+- **The assistant cuts its own replies less often** — Python's memory clean-up could hold
+  the microphone for 40 to 70 ms in mid-session. The sound lost there threw the echo
+  canceller off, and the assistant heard itself, stopped, and at times answered itself.
+  Opening an image, generated or shared, held it for about 30 ms too.
 - **Listen only to primary speaker holds when nobody can be recognized** — with a local
   speaker model missing, no voice detection or no primary speaker enrolled, the assistant
   answered every voice in the room. It now answers nobody, and the chat says what to
@@ -23,8 +27,11 @@ Each released section is the source for that version's GitHub release notes.
 - **Skills installed from skills.sh reach the assistant** — they showed as installed and
   enabled, and no session loaded them. A skill that cannot be read is named in the chat.
 - **Two MCP servers with the same name no longer answer for each other.**
+- **Lists in Settings show their last choice on macOS** — a third of them opened too short,
+  and "Never: every tool in the prompt" (Tool search) could not be seen.
 - **Quitting ends the session properly** — its servers, devices and models are closed
-  first. "Restart now" could start the app twice.
+  first, also when Ctrl+C or Quit comes a second time meanwhile. "Restart now" could start
+  the app twice.
 - **Dictation works with the window closed to the tray**, and after it is opened again.
 - **A realtime session whose connection is lost ends**, where it stayed "live" and silent.
 - **Cancelling a Live session that is about to start cancels it**, also right after a

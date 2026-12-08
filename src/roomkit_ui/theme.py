@@ -302,6 +302,10 @@ QScrollBar:horizontal {{
     height: 0;
     background: none;
 }}
+/* A themed list: macOS opens a native menu, framed as the OS looks. Set here,
+   not in Settings: a list made a menu first keeps its margins, and they hide
+   its last row. */
+QComboBox {{ combobox-popup: 0; }}
 QComboBox::drop-down {{
     border: none;
     width: 24px;
