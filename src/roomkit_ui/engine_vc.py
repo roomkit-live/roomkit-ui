@@ -59,6 +59,7 @@ from roomkit_ui.hooks import register_vc_hooks
 from roomkit_ui.memory import session_window
 from roomkit_ui.missing_key import MissingKeyError
 from roomkit_ui.providers import create_ai_provider, llm_settings
+from roomkit_ui.session_ending import register_session_end, session_ending
 from roomkit_ui.session_models import built_with, voice_channel_models
 from roomkit_ui.speaker_naming import (
     NAME_SPEAKER_TOOL,
@@ -231,7 +232,9 @@ class VoiceChannelMixin:
 
             # 7. VoiceChannel
             tts_filter = build_tts_filter(settings)
-            voice = _build_voice_channel(stt, tts, backend, pipeline, tts_filter)
+            voice = _build_voice_channel(
+                stt, tts, backend, pipeline, tts_filter, session_ending(settings)
+            )
             self._channel = voice  # type: ignore[attr-defined]
 
             # 8-9. Skills, tools, then the AIChannel that takes their options
@@ -448,6 +451,7 @@ class VoiceChannelMixin:
         await kit.attach_channel(self._room_id, "ai", category=ChannelCategory.INTELLIGENCE)
         register_vc_hooks(kit, self, tts_filter=tts_filter)
         register_agent_hooks(kit, self)
+        register_session_end(kit, self, settings)
         if llm_provider_name == "local":
             register_local_tool_hint(kit, self.error_occurred.emit)  # type: ignore[attr-defined]
         return voice_binding
@@ -689,7 +693,9 @@ def _voice_note(settings: dict) -> str:
     return "\n\n".join(note for note in (tags, needs) if note)
 
 
-def _build_voice_channel(stt: Any, tts: Any, backend: Any, pipeline: Any, tts_filter: Any) -> Any:
+def _build_voice_channel(
+    stt: Any, tts: Any, backend: Any, pipeline: Any, tts_filter: Any, ending: Any = None
+) -> Any:
     """The session's VoiceChannel.
 
     close_providers=False: the engine owns the STT/TTS lifecycle (it reuses
@@ -713,6 +719,7 @@ def _build_voice_channel(stt: Any, tts: Any, backend: Any, pipeline: Any, tts_fi
         tts_context=tts_context(tts),
         close_providers=False,
         pipeline_speakers=pipeline.diarization is not None,
+        session_ending=ending,
     )
 
 

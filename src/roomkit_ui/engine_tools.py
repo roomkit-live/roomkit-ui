@@ -59,10 +59,10 @@ def _output_text(output: list[Any]) -> str:
 class ToolMixin:
     """Tool / attitude / paste handlers for ``Engine``.
 
-    All state (``_mcp``, ``_watchdog``, ``_end_conv_handle``, ``_attitude``,
+    All state (``_mcp``, ``_watchdog``, ``_images``, ``_attitude``,
     ``_ai_channel``) lives on the concrete ``Engine`` class.  The type
     annotations below are declared on the mixin so mypy can resolve
-    ``self._end_conv_handle`` etc. from within mixin methods without
+    ``self._images`` etc. from within mixin methods without
     bouncing through a cross-class ``has-type`` error.
     """
 
@@ -70,7 +70,6 @@ class ToolMixin:
     _mcp: MCPManager | None
     _cli: CliToolManager | None
     _watchdog: Any
-    _end_conv_handle: asyncio.TimerHandle | None
     _pending_tool_calls: int
     _images: Any
     _attitude: str
@@ -205,7 +204,7 @@ class ToolMixin:
         if name == "paste_text":
             return await self._paste_text(arguments.get("text", ""))
         if name == "end_conversation":
-            return self._schedule_end_conversation()
+            return await self._hang_up()
         if name == "set_attitude":
             return await self._apply_attitude_by_name(arguments.get("name", ""))
         if name == "name_speaker":
@@ -274,22 +273,19 @@ class ToolMixin:
             pass  # Qt may already have destroyed the engine during teardown.
         return drawing_result(drawing)
 
-    def _schedule_end_conversation(self) -> str:
-        """Stop the session after a delay, so the goodbye is spoken first.
+    async def _hang_up(self) -> str:
+        """End the session once the goodbye is spoken (``session_ending``).
 
-        A second end_conversation replaces the first rather than racing it.
+        roomkit waits for its end, a few seconds at most, and a second call
+        changes nothing.
         """
-        loop = asyncio.get_running_loop()
-        if self._end_conv_handle is not None:  # type: ignore[attr-defined]
-            self._end_conv_handle.cancel()  # type: ignore[attr-defined]
-        self._end_conv_handle = loop.call_later(  # type: ignore[attr-defined]
-            3.0,
-            lambda: self._create_owned_task(  # type: ignore[attr-defined]
-                self.stop(),  # type: ignore[attr-defined]
-                name="engine_stop_from_tool",
-            ),
-        )
-        return '{"status": "ok", "message": "Ending conversation in a few seconds."}'
+        from roomkit import ToolRefusedError
+
+        channel, session = self._channel, self._session  # type: ignore[attr-defined]
+        if channel is None or session is None:
+            raise ToolRefusedError("No voice session is open.")
+        await channel.hang_up(session)
+        return '{"status": "ok", "message": "The conversation is ending."}'
 
     async def _call_mcp_tool(
         self,

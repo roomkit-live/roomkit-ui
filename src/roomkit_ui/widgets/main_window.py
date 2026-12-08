@@ -16,9 +16,8 @@ from roomkit_ui.call_mode import CallRelay
 from roomkit_ui.component_installer import busy_reason
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_state import EngineState
-from roomkit_ui.idle_hangup import IdleHangup
 from roomkit_ui.providers.llamacpp import release_unused
-from roomkit_ui.settings import load_setting, load_settings
+from roomkit_ui.settings import load_settings
 from roomkit_ui.stt_engine import STTEngine
 from roomkit_ui.text_chat import image_chat_unavailable, text_chat_unavailable
 from roomkit_ui.tool_events import ToolCall, ToolResult
@@ -156,13 +155,8 @@ class MainWindow(QMainWindow):
         )
         self._chat.speaker_clicked.connect(self._ask_voice_name)
 
-        # Closes a session nobody is using — armed from settings, and started
-        # only once the session is actually active.
-        self._idle_hangup = IdleHangup(self._engine, self)
-        self._idle_hangup.hangup.connect(self._on_idle_hangup)
+        self._engine.session_timed_out.connect(self._on_session_timed_out)
         self._end_notice = ""  # why the session is ending, re-shown once it has
-        self._apply_idle_hangup_settings()
-        self.settings_saved.connect(self._apply_idle_hangup_settings)
         self.settings_saved.connect(self._refresh_text_availability)
         self._refresh_text_availability()
 
@@ -377,19 +371,12 @@ class MainWindow(QMainWindow):
         update_service().set_session_open(session_open)
         self._update_notice.set_session_open(session_open)
 
-    def _apply_idle_hangup_settings(self) -> None:
-        self._idle_hangup.configure(
-            enabled=bool(load_setting("idle_hangup_enabled")),
-            delay_seconds=float(load_setting("idle_hangup_seconds") or 15),
-        )
-
-    def _on_idle_hangup(self, reason: str) -> None:
+    def _on_session_timed_out(self, reason: str) -> None:
         # Say why the session closed — a call that ends by itself with no
         # explanation reads as a crash.  Shown now, while the session winds
         # down, and again once the IDLE transition has reset the chat.
         self._chat.add_info(reason)
         self._end_notice = reason
-        self._on_stop()
 
     def _on_state_changed(self, state: str) -> None:
         self._history.drawer.set_busy(
@@ -422,7 +409,6 @@ class MainWindow(QMainWindow):
                 self._controls.set_live_image_availability(self._engine.live_images_unavailable)
                 self._vu.show()
                 self._vu.start()
-                self._idle_hangup.start()
                 self.session_active_changed.emit(True)
         elif state == EngineState.READY:
             self._conversation_stack.setCurrentWidget(self._chat)
@@ -431,7 +417,6 @@ class MainWindow(QMainWindow):
             self._history.suggest_title(ended=True)
             self._info_bar.show()
         elif state in (EngineState.IDLE, EngineState.ERROR):
-            self._idle_hangup.stop()
             self._conversation_stack.setCurrentWidget(self._chat)
             has_conversation = bool(self._chat.snapshot())
             self._chat.end_session()

@@ -347,7 +347,7 @@ src/roomkit_ui/
 ├── engine*.py                  # Voice session: lifecycle, Voice Channel and realtime modes,
 │                               #  audio pipeline, provider callbacks, tool dispatch
 ├── realtime_providers.py       # Realtime provider builders and per-provider audio wiring
-├── hooks.py, watchdog.py, idle_hangup.py, cleanup.py   # UI events, stall nudge, auto-hangup, loop cleanup
+├── hooks.py, watchdog.py, session_ending.py, cleanup.py   # UI events, stall nudge, auto-hangup, loop cleanup
 ├── builtin_tools.py, toolset.py, memory.py             # Built-in tools, tool grouping, conversation memory
 ├── mcp_*.py, url_policy.py     # MCP client, HTTP authentication, MCP Apps bridge and URL policy
 ├── cli_*.py, env_config.py     # CLI tools

@@ -142,6 +142,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     image_generated = Signal(object)  # tuple[ImageAttachment, ...] the assistant drew
     mcp_status = Signal(str)  # MCP status message
     session_notice = Signal(str)  # non-fatal session info shown in the chat
+    session_timed_out = Signal(str)  # why a session nobody used is closing
     loading_status = Signal(str)  # loading progress message
     session_info = Signal(dict)  # {provider, model, tools, failed_servers}
     session_cost = Signal(dict)  # {cost_usd: float|None, input_tokens, output_tokens}
@@ -219,7 +220,6 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         # A start waiting for the typed session before it to close; a stop()
         # asked for meanwhile drops it.
         self._start_waiting = False
-        self._end_conv_handle: asyncio.TimerHandle | None = None
         # Tasks explicitly spawned by the engine.  Avoid sweeping
         # asyncio.all_tasks(): UI/settings/dictation tasks may legitimately
         # start while a voice session is active and must not be cancelled by
@@ -799,12 +799,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             return
         self._cancelling_text_response = False
         # Guard re-entrancy immediately — before any await — so a second
-        # call (e.g. end_conversation timer + user click) is rejected.
+        # call (e.g. a session that ends by itself + user click) is rejected.
         self._set_state(EngineState.STOPPING)
-        # Cancel any pending end_conversation timer to prevent a late fire
-        if self._end_conv_handle is not None:
-            self._end_conv_handle.cancel()
-            self._end_conv_handle = None
         try:
             # A start still connecting is stopped where it waits, and the
             # teardown runs once it has unwound, never alongside it.

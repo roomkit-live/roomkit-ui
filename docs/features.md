@@ -214,7 +214,7 @@ transcription — so the phrase works in any language.
 - The listener stands down during a session, during dictation and while Settings is open.
   With the wake word off, the shared microphone is released.
 
-(`wakeword/`, `widgets/wakeword_wizard.py`, `idle_hangup.py`, `wakeword` extra)
+(`wakeword/`, `widgets/wakeword_wizard.py`, `session_ending.py`, `wakeword` extra)
 
 ### Conversation memory
 

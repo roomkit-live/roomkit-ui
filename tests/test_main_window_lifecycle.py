@@ -72,11 +72,10 @@ def _chat_texts(window: MainWindow) -> list[str]:
     return [w.text() for w in widgets if isinstance(w, QLabel) and w.isVisibleTo(window)]
 
 
-def test_the_idle_hangup_reason_outlives_the_session_end(window, monkeypatch):
-    monkeypatch.setattr(window, "_on_stop", lambda: None)  # the engine is not running
+def test_the_idle_hangup_reason_outlives_the_session_end(window):
     reason = "Session closed after 15 s of silence."
 
-    window._on_idle_hangup(reason)
+    window._on_session_timed_out(reason)
     assert reason in _chat_texts(window)
 
     window._on_state_changed(EngineState.IDLE)  # the chat resets here
@@ -85,9 +84,8 @@ def test_the_idle_hangup_reason_outlives_the_session_end(window, monkeypatch):
     assert reason in _chat_texts(window)
 
 
-def test_an_ordinary_session_end_leaves_no_stale_notice(window, monkeypatch):
-    monkeypatch.setattr(window, "_on_stop", lambda: None)
-    window._on_idle_hangup("Session closed after 15 s of silence.")
+def test_an_ordinary_session_end_leaves_no_stale_notice(window):
+    window._on_session_timed_out("Session closed after 15 s of silence.")
     window._on_state_changed(EngineState.IDLE)
 
     window._on_state_changed(EngineState.IDLE)  # the next session ends normally

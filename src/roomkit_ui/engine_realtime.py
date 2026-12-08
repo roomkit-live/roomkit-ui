@@ -39,6 +39,7 @@ from roomkit_ui.realtime_providers import (
     realtime_sample_rate,
     transport_audio_profile,
 )
+from roomkit_ui.session_ending import register_session_end, session_ending
 from roomkit_ui.session_models import realtime_models
 from roomkit_ui.toolset import ToolSet, tool_search_options
 
@@ -160,6 +161,7 @@ class RealtimeMixin:
                 self,
                 full_duplex=bool(getattr(media.provider, "full_duplex", False)),
             )
+            register_session_end(self._kit, self, settings)
 
             self._spk_rms_queue.clear()  # type: ignore[attr-defined]
             self._spk_timer.start()  # type: ignore[attr-defined]
@@ -398,6 +400,7 @@ class RealtimeMixin:
                 tool_handler=tool_handler,
                 pipeline=pipeline,
                 skills=skills,
+                session_ending=session_ending(settings or {}),
                 **(tool_options or {}),
             )
             self._live_images_reason = (  # type: ignore[attr-defined]

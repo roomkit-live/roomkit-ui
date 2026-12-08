@@ -23,6 +23,11 @@ Each released section is the source for that version's GitHub release notes.
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
 
 ### Fixed
+- **The assistant finishes its goodbye** — when you ask it to hang up, the session closes
+  once it has spoken, within 5 seconds. It closed after 3 seconds, whatever was left to say.
+- **Noise no longer keeps a quiet session open** — with Automatic hangup on, any loud sound
+  in the room started the delay again. Only speech does now. A change to the delay applies
+  from the next session.
 - **The assistant cuts its own replies less often** — Python's memory clean-up could hold
   the microphone for 40 to 70 ms in mid-session. The sound lost there threw the echo
   canceller off, and the assistant heard itself, stopped, and at times answered itself.

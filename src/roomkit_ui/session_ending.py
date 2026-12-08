@@ -1,0 +1,58 @@
+"""A voice session that ends by itself: what roomkit is told, and what follows.
+
+A session opened by voice has no natural end: the user walks away, the provider
+connection stays billed and the microphone stays live.  roomkit's voice channels
+end it after a silence, which they never count while the assistant speaks, nor
+while a tool or a background task runs.  The app then returns to idle and, when
+the wake word is armed, back to listening.
+
+Distinct from :mod:`roomkit_ui.watchdog`, which looks for *unanswered speech*
+(the user talked, the model didn't react) and nudges the provider.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from roomkit.voice import SessionEnding
+
+logger = logging.getLogger(__name__)
+
+# A shorter delay would cut the user off mid-thought: it is raised, not refused.
+_MIN_QUIET_SECONDS = 5.0
+
+
+def quiet_seconds(settings: dict) -> float | None:
+    """The silence that ends a session, None when the user turned it off."""
+    if not settings.get("idle_hangup_enabled"):
+        return None
+    return max(_MIN_QUIET_SECONDS, float(settings.get("idle_hangup_seconds") or 15))
+
+
+def session_ending(settings: dict) -> SessionEnding | None:
+    """What the session's voice channel is told, from the user's settings."""
+    from roomkit.voice import SessionEnding
+
+    quiet = quiet_seconds(settings)
+    return None if quiet is None else SessionEnding(silence_seconds=quiet)
+
+
+def register_session_end(kit: Any, engine: Any, settings: dict) -> None:
+    """Close the engine's session once roomkit ended it by itself.
+
+    A session the engine, the provider or the transport ended has no reason:
+    each of them already has its own way out.
+    """
+    quiet = quiet_seconds(settings)
+
+    @kit.on("voice_session_ended")
+    async def _on_session_ended(event: Any) -> None:
+        reason = event.data.get("reason")
+        if reason is None:
+            return
+        logger.info("roomkit ended the session: %s", reason)
+        if reason == "silence" and quiet is not None:
+            engine.session_timed_out.emit(f"Session closed after {quiet:.0f}s without activity.")
+        engine._create_owned_task(engine.stop(), name="engine_stop_session_ended")

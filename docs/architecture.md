@@ -35,14 +35,13 @@ graph TB
     subgraph Core["Engine — same thread, asyncio via qasync"]
         E[Engine<br/>engine.py shell + 4 mixins]
         WD[SessionWatchdog]
-        IH[IdleHangup]
         STTE[STTEngine<br/>dictation]
         WW[WakeWordController<br/>wakeword/]
         MCP[MCPManager]
         SKM[skill_manager]
         MM[model_manager]
         MEM[memory<br/>SQLite store]
-        E --- WD & IH
+        E --- WD
     end
 
     subgraph RoomKit["roomkit framework"]
@@ -95,7 +94,7 @@ graph TB
 | **Hooks** | `hooks.py` | RoomKit hook registration: transcriptions, audio levels, per-utterance speaker (VC), primary-speaker gating (VC), turn and voice errors |
 | **VC agent** | `vc_agent.py`, `agent_hooks.py`, `widgets/settings/vc_agent_fields.py` | The Voice Channel agent's speak policy, thinker and background work, built from the Agent tab; their chat lines and the running-task count |
 | **Watchdog** | `watchdog.py` | Detects unanswered speech (8 s, 90 s when tools are pending) and nudges the model |
-| **Idle hang-up** | `idle_hangup.py` | Ends a session once the conversation goes quiet (never mid-tool-call, while a background task runs or while the assistant speaks) |
+| **Session ending** | `session_ending.py` | Has roomkit's voice channel end a session gone quiet (never mid-tool-call, while a background task runs or while the assistant speaks) or hung up by the model, then closes the engine's and says why |
 | **Cleanup** | `cleanup.py` | Purge of orphaned qasync/anyio timers and of the FD notifiers a session registered (prevents 100 % CPU) |
 | **Conversations** | `conversations.py`, `memory.py`, `widgets/conversation_history.py` | One RoomKit room per thread, local catalogue and transcript snapshots, selected-thread recap, recall across threads, sliding history panel |
 | **Navigation panels** | `widgets/sliding_panel.py`, `widgets/conversation_drawer.py`, `widgets/session_drawer.py`, `session_models.py` | Shared branded shell, animation and focus restoration; history or current session details over the unchanged transcript layout. Session signals carry the active models by role (resolved STT/LLM/TTS, decision, thinker, Realtime stages), tools, skills, usage and personality. Model metadata reads only named safe fields from SDK configurations; hangup clears the panel. |

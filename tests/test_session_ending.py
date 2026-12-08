@@ -1,0 +1,153 @@
+"""A session that ends by itself: what roomkit is told, and what the app does of it."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+from roomkit import RealtimeVoiceChannel, RoomKit, ToolRefusedError
+from roomkit.voice import SessionEnding
+from roomkit.voice.realtime.mock import MockRealtimeProvider, MockRealtimeTransport
+from roomkit.voice.tts import MockTTSProvider
+from vc_harness import VCSession, open_session, until
+
+from roomkit_ui.engine import Engine
+from roomkit_ui.engine_state import EngineState
+from roomkit_ui.engine_vc import _build_voice_channel
+from roomkit_ui.session_ending import quiet_seconds, register_session_end, session_ending
+
+ON = {"idle_hangup_enabled": True, "idle_hangup_seconds": 15}
+
+# -- settings ------------------------------------------------------------------
+
+
+def test_a_silence_ends_the_session_once_the_user_asked_for_it():
+    assert session_ending(ON) == SessionEnding(silence_seconds=15)
+
+
+@pytest.mark.parametrize("settings", [{}, {**ON, "idle_hangup_enabled": False}])
+def test_nothing_ends_a_session_by_default(settings):
+    assert session_ending(settings) is None
+
+
+def test_too_short_a_delay_is_raised_not_refused():
+    """A 2 s trigger would cut the user off mid-thought."""
+    assert quiet_seconds({**ON, "idle_hangup_seconds": 2}) == 5
+
+
+# -- the session roomkit ends --------------------------------------------------
+
+
+class _Engine(Engine):
+    """An engine in session, whose stop is only counted."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.stops = 0
+        self.notices: list[str] = []
+        self.session_timed_out.connect(self.notices.append)
+        self._state = EngineState.ACTIVE
+
+    async def stop(self) -> None:
+        self.stops += 1
+
+
+@pytest.fixture
+def engine(qapp):
+    return _Engine()
+
+
+async def _voice_channel(engine: Engine, ending: SessionEnding | None) -> VCSession:
+    def build(*parts: Any) -> Any:
+        return _build_voice_channel(*parts, ending)
+
+    vc = await open_session(tts=MockTTSProvider(), reply=["Sure."], build_channel=build)
+    register_session_end(vc.kit, engine, ON)
+    engine._channel, engine._session = vc.voice, vc.session
+    await asyncio.sleep(0)  # the channel follows the session from the next turn of the loop
+    return vc
+
+
+async def test_a_silent_session_closes_and_says_why(engine):
+    vc = await _voice_channel(engine, SessionEnding(silence_seconds=0.1))
+    try:
+        await until(lambda: engine.stops == 1)
+        assert engine.notices == ["Session closed after 15s without activity."]
+    finally:
+        await vc.kit.close()
+
+
+async def test_the_hang_up_tool_closes_the_session_without_a_notice(engine):
+    vc = await _voice_channel(engine, None)
+    try:
+        assert "ok" in await engine._handle_engine_tool("end_conversation", {})
+        assert engine.stops == 0  # the goodbye comes first
+        await engine._handle_engine_tool("end_conversation", {})
+        await until(lambda: engine.stops == 1)
+        await asyncio.sleep(0.05)
+        assert (engine.stops, engine.notices) == (1, [])
+    finally:
+        await vc.kit.close()
+
+
+async def test_a_session_somebody_else_ends_is_left_to_them(engine):
+    vc = await _voice_channel(engine, SessionEnding(silence_seconds=30))
+    try:
+        await vc.kit.leave(vc.session)
+        await asyncio.sleep(0.05)
+        assert (engine.stops, engine.notices) == (0, [])
+    finally:
+        await vc.kit.close()
+
+
+async def test_hanging_up_without_a_session_is_refused(engine):
+    with pytest.raises(ToolRefusedError):
+        await engine._handle_engine_tool("end_conversation", {})
+
+
+async def _realtime(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "roomkit_ui.engine_realtime.session_ending",
+        lambda _settings: SessionEnding(silence_seconds=0.1),
+    )
+    engine._session = await engine._start_session(
+        RoomKit,
+        RealtimeVoiceChannel,
+        provider=MockRealtimeProvider(),
+        transport=MockRealtimeTransport(),
+        system_prompt="hi",
+        voice="",
+        sample_rate=24000,
+        tools=[],
+        tool_handler=None,
+        settings=ON,
+    )
+    register_session_end(engine._kit, engine, ON)
+
+
+async def test_a_realtime_session_ends_the_same_way(engine, monkeypatch):
+    await _realtime(engine, monkeypatch)
+    try:
+        await until(lambda: engine.stops == 1)
+        assert engine.notices == ["Session closed after 15s without activity."]
+    finally:
+        await engine._kit.close()
+
+
+@pytest.mark.parametrize("realtime", [True, False])
+async def test_the_engine_closes_what_roomkit_already_ended(qapp, monkeypatch, caplog, realtime):
+    engine = Engine()
+    engine._state = EngineState.ACTIVE
+    if realtime:
+        await _realtime(engine, monkeypatch)
+    else:
+        vc = await _voice_channel(engine, SessionEnding(silence_seconds=0.1))
+        engine._kit, engine._backend = vc.kit, vc.backend
+        vc.backend.stop_listening = AsyncMock()  # the local backend's, which the mock lacks
+    await until(lambda: engine.state == EngineState.IDLE, timeout=10)
+    assert engine._session is None
+    assert [record.message for record in caplog.records if record.levelname == "ERROR"] == []
+    if engine._cleanup_monitor_task is not None:
+        engine._cleanup_monitor_task.cancel()
