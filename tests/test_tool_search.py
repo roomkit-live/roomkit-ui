@@ -265,3 +265,75 @@ async def test_a_voice_channel_on_a_local_model_does_not_search(qapp, monkeypatc
     )
 
     assert channel._tool_search is searches
+
+
+async def test_a_guessed_call_to_a_hidden_mcp_tool_is_shown_its_schema():
+    """A server's instructions name a tool Tool Search hides: the model calls it
+    with arguments it makes up.  They never reach the server, and the refusal
+    names the real ones and shows the tool to a model that holds it unseen."""
+    from mcp.types import Tool
+    from roomkit import RoomKit
+    from roomkit.channels import AIChannel, WebSocketChannel
+    from roomkit.models import ChannelCategory, InboundMessage, TextContent
+    from roomkit.providers.ai import AIResponse, AIToolCall, AIToolResultPart, MockAIProvider
+
+    from roomkit_ui.mcp_manager import MCPManager
+    from roomkit_ui.toolset import ToolSet
+
+    class HoldsTools(MockAIProvider):
+        supports_deferred_tools = True  # as Claude does
+
+    mcp = MCPManager([])
+    seats = {"players": {"type": "array", "items": {"type": "object"}}}
+    schema = {"type": "object", "properties": seats, "additionalProperties": False}
+    mcp._register_tools(
+        object(), [Tool(name="seat_players", description="Who plays.", input_schema=schema)], "dnd"
+    )
+    toolset = ToolSet(builtin=[], cli=[], mcp=mcp.get_tools())
+    served: list[str] = []
+
+    async def serve(name: str, arguments: dict) -> str:
+        served.append(name)
+        return "{}"
+
+    guess = AIToolCall(id="c1", name="seat_players", arguments={"player_name": "Sylvain"})
+    model = HoldsTools(
+        ai_responses=[
+            AIResponse(content="", finish_reason="tool_calls", tool_calls=[guess]),
+            AIResponse(content="Done.", finish_reason="stop"),
+        ]
+    )
+    kit = RoomKit()
+    try:
+        kit.register_channel(WebSocketChannel("chat"))
+        kit.register_channel(
+            AIChannel(
+                "ai",
+                provider=model,
+                tool_handler=serve,
+                config_provider=toolset.turn_config(),
+                **toolset.channel_options(),
+                **tool_search_options({"tool_search_mode": "on"}, realtime=False),
+            )
+        )
+        await kit.create_room(room_id="table")
+        await kit.attach_channel("table", "chat")
+        await kit.attach_channel("table", "ai", category=ChannelCategory.INTELLIGENCE)
+        await kit.process_inbound(
+            InboundMessage(channel_id="chat", sender_id="u", content=TextContent(body="Just me.")),
+            room_id="table",
+        )
+        await until(lambda: len(model.calls) == 2)
+    finally:
+        await kit.close()
+
+    [refusal] = [
+        part
+        for message in model.calls[1].messages
+        if isinstance(message.content, list)
+        for part in message.content
+        if isinstance(part, AIToolResultPart)
+    ]
+    assert served == []
+    assert "players" in str(refusal.result)
+    assert refusal.references == ["seat_players"]

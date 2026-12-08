@@ -4,7 +4,7 @@ import asyncio
 import json
 import threading
 
-import httpx
+import httpx2
 import pytest
 from roomkit.providers.ai import AIContext, AIMessage
 
@@ -135,9 +135,9 @@ async def _request_body(monkeypatch, **settings) -> dict:
 
     sent: list[dict] = []
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         sent.append(json.loads(request.content))
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "c1",
@@ -158,7 +158,7 @@ async def _request_body(monkeypatch, **settings) -> dict:
     real_init = OpenAIAIProvider.__init__
 
     def init(self, config, *, transport=None):
-        real_init(self, config, transport=httpx.MockTransport(answer))
+        real_init(self, config, transport=httpx2.MockTransport(answer))
 
     monkeypatch.setattr(OpenAIAIProvider, "__init__", init)
     provider = _provider(**settings)

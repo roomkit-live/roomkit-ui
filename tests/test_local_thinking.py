@@ -9,7 +9,7 @@ it ignores the template kwargs. These read the request that reaches the wire.
 
 import json
 
-import httpx
+import httpx2
 import pytest
 import roomkit.providers.vllm as vllm
 import shiboken6
@@ -27,9 +27,9 @@ async def _request_body(monkeypatch, **settings) -> dict:
     """The JSON body a one-line turn sends to the local server."""
     sent: list[dict] = []
 
-    def answer(request: httpx.Request) -> httpx.Response:
+    def answer(request: httpx2.Request) -> httpx2.Response:
         sent.append(json.loads(request.content))
-        return httpx.Response(
+        return httpx2.Response(
             200,
             json={
                 "id": "c1",
@@ -50,7 +50,7 @@ async def _request_body(monkeypatch, **settings) -> dict:
     monkeypatch.setattr(
         vllm,
         "create_vllm_provider",
-        lambda config: real(config, transport=httpx.MockTransport(answer)),
+        lambda config: real(config, transport=httpx2.MockTransport(answer)),
     )
     provider = local.create({"vc_local_model": "qwen3:8b", **settings})
     await provider.generate(AIContext(messages=[AIMessage(role="user", content="Say hi.")]))

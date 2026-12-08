@@ -11,12 +11,24 @@ Each released section is the source for that version's GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+- **RoomKit UI now requires roomkit 0.119.** Smart Turn waits for the end of an unfinished
+  sentence: its probability was misread, and at the default threshold every pause ended
+  the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
+
 ### Fixed
 - **The assistant cuts its own replies less often** — Python's memory clean-up could hold
   the microphone for 40 to 70 ms in mid-session. The sound lost there threw the echo
   canceller off, and the assistant heard itself, stopped, and at times answered itself.
   Decoding an image, generated or shared, held it for about 30 ms too, and on macOS the
   larger view of an image, a skill's question and the camera for about 270 ms.
+- **The assistant corrects a call it guessed wrong** — with Tool Search on, a model told by
+  an MCP server to use a tool it had not looked up made up its arguments, and tried again
+  without ever seeing the real ones ("Unexpected keyword argument"). The call is now
+  refused before it reaches the server, with the names the tool takes, and the model is
+  shown the tool for its next try.
+- **Claude no longer mentions a search result you never sent** — with Tool Search on, it
+  could answer that "the search result you just sent" held no instructions (roomkit 0.119).
 - **Listen only to primary speaker holds when nobody can be recognized** — with a local
   speaker model missing, no voice detection or no primary speaker enrolled, the assistant
   answered every voice in the room. It now answers nobody, and the chat says what to

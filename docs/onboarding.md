@@ -100,8 +100,9 @@ add logic that is testable without Qt, add a pytest target with it (see
    timers → 100 % CPU. `cleanup.py` purges them; call it after any new disconnect path.
    The end-of-session pass removes only the FDs the session registered; wrap a request
    of the app's own in `cleanup.app_sockets()`, or a session ending meanwhile cuts it.
-6. **Gemini tool schemas**: strip `$schema` / `additionalProperties` (done in
-   `mcp_manager._clean_schema()`); Gemini silently refuses tools otherwise. A tool that
+6. **MCP tool schemas**: keep `additionalProperties` (`mcp_manager._clean_schema()` drops
+   only `$schema`): roomkit checks a call's arguments against it, and takes it out itself
+   for Gemini, which rejects it. A tool that
    fails must raise `roomkit.ToolFailedError` / `ToolRefusedError`: Gemini reads any
    returned body as a success.
 7. **AEC placement**: Voice Channel mode passes `aec` to both `AudioPipelineConfig` and

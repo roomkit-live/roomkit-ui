@@ -115,9 +115,9 @@ FEATURES: dict[str, Feature] = {
         ("opentelemetry.sdk", "opentelemetry.exporter.otlp"),
     ),
     # roomkit talks to llama-server over the OpenAI API (openai SDK) and
-    # downloads the pinned build with httpx; the binary itself is fetched at
+    # downloads the pinned build with httpx2; the binary itself is fetched at
     # first use, not installed.
-    "llamacpp": Feature("llamacpp", "llama.cpp local LLM (GGUF)", ("openai", "httpx")),
+    "llamacpp": Feature("llamacpp", "llama.cpp local LLM (GGUF)", ("openai", "httpx2")),
     # roomkit loads the model through both, at warmup.
     "pocket-tts": Feature(
         "pocket-tts", "Pocket TTS (local, voice cloning)", ("pocket_tts", "torch")
@@ -125,10 +125,10 @@ FEATURES: dict[str, Feature] = {
     # roomkit imports vui-tts and torch when the model loads, at warmup.
     "vui": Feature("vui", "Vui (local, English, NVIDIA GPU)", ("vui", "torch"), (3, 13)),
     # One extra, two code paths with different needs: MAI-Transcribe streams
-    # over a websocket, Azure Speech TTS posts SSML with httpx (a core dep).
+    # over a websocket, Azure Speech TTS posts SSML with httpx2 (a core dep).
     "azure-stt": Feature("azure-speech", "Azure MAI-Transcribe", ("websockets",)),
-    "azure-tts": Feature("azure-speech", "Azure Speech TTS (MAI-Voice)", ("httpx",)),
-    # The Voice Channel streams to Muse over a websocket; httpx (a core dep)
+    "azure-tts": Feature("azure-speech", "Azure Speech TTS (MAI-Voice)", ("httpx2",)),
+    # The Voice Channel streams to Muse over a websocket; httpx2 (a core dep)
     # serves only its one-clip REST endpoint, which the app does not use.
     "meta-stt": Feature("meta-stt", "Meta Muse Voice Transcribe", ("websockets",)),
     # SmartTurnDetector imports numpy and onnxruntime when built, and

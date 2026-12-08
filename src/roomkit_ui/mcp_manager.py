@@ -44,8 +44,8 @@ _CONNECT_TIMEOUT = 10  # seconds per connection step, per server
 _MAX_TOOL_PAGES = 1000  # a server paging on past this is not listing anything
 _TOOL_CALL_TIMEOUT = 60  # seconds per tool call
 
-# JSON Schema keys that voice providers (especially Gemini) reject.
-_STRIP_SCHEMA_KEYS = {"$schema", "additionalProperties"}
+# Says which JSON Schema draft a schema is written in: nothing a model reads.
+_STRIP_SCHEMA_KEYS = {"$schema"}
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +99,14 @@ def _uninstall_unraisable_hook() -> None:
 
 
 def _clean_schema(obj: Any) -> Any:
-    """Recursively strip JSON Schema keys that voice providers reject."""
+    """*obj*, a tool's JSON Schema, without the keys no model reads.
+
+    ``additionalProperties`` stays: roomkit refuses an argument a closed schema
+    does not know, names the real ones and shows the model the tool's schema
+    for its next try.  Without it, a model guessing the arguments of a tool
+    Tool Search hides reads only the server's own error, schema still unseen.
+    roomkit takes the key out for Gemini, which rejects it.
+    """
     if isinstance(obj, dict):
         return {k: _clean_schema(v) for k, v in obj.items() if k not in _STRIP_SCHEMA_KEYS}
     if isinstance(obj, list):

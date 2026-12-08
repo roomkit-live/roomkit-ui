@@ -142,9 +142,7 @@ class CliToolManager:
     def _schema(self, spec: _Spec, help_text: str) -> dict:
         """Build the tool schema handed to the provider.
 
-        Hand-authored, so it needs no ``_clean_schema`` pass — and must not
-        gain ``additionalProperties``, which has no strip pass on this path
-        and which Gemini rejects.
+        Hand-authored, so it needs no ``_clean_schema`` pass.
         """
         command = " ".join(spec.argv)
         parts = [

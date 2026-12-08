@@ -12,7 +12,7 @@ from roomkit import ToolFailedError
 from roomkit_ui.mcp_manager import MCPManager, _clean_schema, _parse_stdio_config
 
 
-def test_clean_schema_strips_rejected_keys_recursively():
+def test_clean_schema_drops_the_draft_and_keeps_what_closes_an_object():
     schema = {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
@@ -24,10 +24,10 @@ def test_clean_schema_strips_rejected_keys_recursively():
     }
     out = _clean_schema(schema)
     assert "$schema" not in out
-    assert "additionalProperties" not in out
     assert "$schema" not in out["properties"]["x"]
-    assert "additionalProperties" not in out["properties"]["items"][0]
-    assert out["properties"]["items"][0]["type"] == "number"
+    # roomkit checks a call's arguments against it, and drops it for Gemini.
+    assert out["additionalProperties"] is False
+    assert out["properties"]["items"] == [{"additionalProperties": True, "type": "number"}]
 
 
 def test_clean_schema_passes_scalars_through():
