@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from roomkit_ui.images import ImageAttachment
 from roomkit_ui.macos_app import camera_usage_declared
+from roomkit_ui.widgets.dialogs import open_dialog
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,6 @@ class CameraDialog(QDialog):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Take a photo")
-        self.setWindowModality(Qt.WindowModal)
         self.resize(560, 480)
         self._closed = False
         self._photo = QImage()
@@ -79,6 +79,9 @@ class CameraDialog(QDialog):
         actions.addWidget(self._shutter)
         layout.addLayout(actions)
         QTimer.singleShot(0, self._request_access)
+
+    def open(self) -> None:
+        open_dialog(self)
 
     def _request_access(self) -> None:
         if self._closed:

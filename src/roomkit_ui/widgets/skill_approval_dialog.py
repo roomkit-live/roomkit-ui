@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox, QWidget
 
 from roomkit_ui.skill_approval import SkillApproval
+from roomkit_ui.widgets.dialogs import open_dialog
 
 
 def show_skill_approval(parent: QWidget | None, approval: SkillApproval) -> QMessageBox:
@@ -36,5 +37,5 @@ def show_skill_approval(parent: QWidget | None, approval: SkillApproval) -> QMes
             pass  # already answered and deleted
 
     approval.future.add_done_callback(close_when_settled)
-    box.open()
+    open_dialog(box)
     return box

@@ -28,6 +28,7 @@ from roomkit_ui.icons import svg_icon
 from roomkit_ui.images import MAX_IMAGES, ImageAttachment
 from roomkit_ui.theme import colors
 from roomkit_ui.theme_live import bind_theme, themed_style
+from roomkit_ui.widgets.dialogs import open_dialog
 from roomkit_ui.widgets.menus import menu_action, popup_above
 
 
@@ -79,7 +80,7 @@ def show_image(image: ImageAttachment, parent: QWidget) -> None:
     buttons.addStretch()
     buttons.addWidget(close)
     layout.addLayout(buttons)
-    dialog.open()
+    open_dialog(dialog)
 
 
 class ImagePreview(QToolButton):

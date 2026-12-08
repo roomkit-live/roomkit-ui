@@ -15,7 +15,8 @@ Each released section is the source for that version's GitHub release notes.
 - **The assistant cuts its own replies less often** — Python's memory clean-up could hold
   the microphone for 40 to 70 ms in mid-session. The sound lost there threw the echo
   canceller off, and the assistant heard itself, stopped, and at times answered itself.
-  Opening an image, generated or shared, held it for about 30 ms too.
+  Decoding an image, generated or shared, held it for about 30 ms too, and on macOS the
+  larger view of an image, a skill's question and the camera for about 270 ms.
 - **Listen only to primary speaker holds when nobody can be recognized** — with a local
   speaker model missing, no voice detection or no primary speaker enrolled, the assistant
   answered every voice in the room. It now answers nobody, and the chat says what to
