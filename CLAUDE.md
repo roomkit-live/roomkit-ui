@@ -87,7 +87,7 @@ src/roomkit_ui/
 ├── hooks.py             # RoomKit hook registration for UI events (VC + realtime)
 ├── watchdog.py          # Unanswered-speech detector (8 s) + model nudge
 ├── session_standby.py   # The next session's MCP servers, connected ahead while the wake word is on (Engine.keep_ready)
-├── session_ending.py    # A session that ends by itself: roomkit's session_ending option from the settings, then the engine's stop
+├── session_ending.py    # A session that ends by itself: roomkit's session_ending option (wake-word sessions only), then the engine's stop
 ├── cleanup.py           # qasync timer/FD cleanup after MCP disconnect, registered_fds()
 ├── memory.py            # Room-scoped SQLite store, fenced resume context, recall_conversations tool
 ├── conversations.py     # Local catalogue + display snapshots; one RoomKit room per thread

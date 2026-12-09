@@ -37,6 +37,9 @@ Each released section is the source for that version's GitHub release notes.
   choice is kept.
 - **Local speech runs on sherpa-onnx 2.0.4 or later**, which no longer embeds espeak-ng,
   a GPL library: its notice leaves Settings → About → Third-party licenses.
+- **Automatic hangup only ends conversations the wake phrase opened** — a conversation you
+  start yourself stays open however long you stay quiet, until you end it or ask the
+  assistant to hang up. The quiet period is set with the wake word, in Settings → Wake Word.
 
 ### Removed
 - **Piper and Kokoro, the local voices that ran through sherpa-onnx** — their French needs

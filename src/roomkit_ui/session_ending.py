@@ -1,10 +1,13 @@
 """A voice session that ends by itself: what roomkit is told, and what follows.
 
-A session opened by voice has no natural end: the user walks away, the provider
-connection stays billed and the microphone stays live.  roomkit's voice channels
-end it after a silence, which they never count while the assistant speaks, nor
-while a tool or a background task runs.  The app then returns to idle and, when
-the wake word is armed, back to listening.
+A session the wake phrase opened has no natural end: the user walks away, the
+provider connection stays billed and the microphone stays live.  roomkit's voice
+channels end it after a silence, which they never count while the assistant
+speaks, nor while a tool or a background task runs.  The app then returns to idle
+and back to listening for the wake phrase.
+
+A session the user started (the button, a shortcut) is theirs to end: no silence
+ends it.  Either kind still ends when the assistant is asked to hang up.
 
 Distinct from :mod:`roomkit_ui.watchdog`, which looks for *unanswered speech*
 (the user talked, the model didn't react) and nudges the provider.
@@ -31,11 +34,12 @@ def quiet_seconds(settings: dict) -> float | None:
     return max(_MIN_QUIET_SECONDS, float(settings.get("idle_hangup_seconds") or 15))
 
 
-def session_ending(settings: dict) -> SessionEnding | None:
-    """What the session's voice channel is told, from the user's settings."""
+def session_ending(settings: dict, *, by_wake_word: bool) -> SessionEnding | None:
+    """What the session's voice channel is told: the wake word's quiet period
+    for a session the wake phrase opened, nothing for one the user started."""
     from roomkit.voice import SessionEnding
 
-    quiet = quiet_seconds(settings)
+    quiet = quiet_seconds(settings) if by_wake_word else None
     return None if quiet is None else SessionEnding(silence_seconds=quiet)
 
 

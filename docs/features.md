@@ -208,8 +208,9 @@ locally and continuously; nothing leaves the machine until the phrase is heard.
   again when a session starts. The voice provider opens, and bills, with the session.
 - **Auto-hangup** — "Automatic hangup" after a set number of
   seconds (15 by default), never while a tool call is in flight or the assistant speaks;
-  the wake word then listens again. Set on this page, it applies to every session, and
-  the chat says why the session closed.
+  the wake word then listens again, and the chat says why the session closed. It applies
+  only to sessions the wake phrase opened: one started from the button or a shortcut
+  stays open until the user ends it or asks the assistant to hang up.
 - The listener stands down during a session, during dictation and while Settings is open.
   With the wake word off, the shared microphone is released.
 

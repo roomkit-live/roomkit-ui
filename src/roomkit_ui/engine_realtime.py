@@ -409,7 +409,10 @@ class RealtimeMixin:
                 tool_handler=tool_handler,
                 pipeline=pipeline,
                 skills=skills,
-                session_ending=session_ending(settings or {}),
+                session_ending=session_ending(
+                    settings or {},
+                    by_wake_word=getattr(self, "_capture_since", None) is not None,
+                ),
                 **(tool_options or {}),
             )
             self._live_images_reason = (  # type: ignore[attr-defined]

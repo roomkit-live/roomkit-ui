@@ -96,14 +96,16 @@ class _WakeWordPage(QWidget):
 
         hangup = SettingsSection(
             "End quiet conversations",
-            "Applies to every conversation, including those started manually.",
+            "Only for conversations the wake phrase opens. One you start yourself stays "
+            "open until you end it.",
         )
         self._hangup_enabled = SettingsToggle(
             "Automatic hangup", bool(settings.get("idle_hangup_enabled", False))
         )
         hangup.add_row(
             "Automatic hangup",
-            "End a quiet session when neither the assistant nor a tool is working.",
+            "End a quiet session when neither the assistant nor a tool is working, then "
+            "listen for the wake phrase again.",
             self._hangup_enabled,
         )
         self._hangup_seconds = QSpinBox()

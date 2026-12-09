@@ -325,7 +325,8 @@ permissions for the app or terminal that launched it.
    The download goes on if you close Settings
 3. Switch on **Listen for the wake word**, then close Settings. Saying the phrase opens a
    session, and what you say right after it reaches the assistant. **Automatic hangup**
-   returns to listening after the configured quiet period
+   ends that session after the configured quiet period and returns to listening; a
+   session you start yourself stays open until you end it
 
 The wake word stands down during a session, during dictation and while Settings
 is open.

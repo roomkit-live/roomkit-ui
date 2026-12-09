@@ -23,13 +23,18 @@ ON = {"idle_hangup_enabled": True, "idle_hangup_seconds": 15}
 # -- settings ------------------------------------------------------------------
 
 
-def test_a_silence_ends_the_session_once_the_user_asked_for_it():
-    assert session_ending(ON) == SessionEnding(silence_seconds=15)
+def test_a_silence_ends_a_session_the_wake_phrase_opened():
+    assert session_ending(ON, by_wake_word=True) == SessionEnding(silence_seconds=15)
+
+
+def test_no_silence_ends_a_session_the_user_started():
+    """The quiet period is the wake word's: a session opened by hand is the user's to end."""
+    assert session_ending(ON, by_wake_word=False) is None
 
 
 @pytest.mark.parametrize("settings", [{}, {**ON, "idle_hangup_enabled": False}])
 def test_nothing_ends_a_session_by_default(settings):
-    assert session_ending(settings) is None
+    assert session_ending(settings, by_wake_word=True) is None
 
 
 def test_too_short_a_delay_is_raised_not_refused():
@@ -110,8 +115,13 @@ async def test_hanging_up_without_a_session_is_refused(engine):
 async def _realtime(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "roomkit_ui.engine_realtime.session_ending",
-        lambda _settings: SessionEnding(silence_seconds=0.1),
+        lambda _settings, *, by_wake_word: SessionEnding(silence_seconds=0.1),
     )
+    await _start_realtime_session(engine)
+    register_session_end(engine._kit, engine, ON)
+
+
+async def _start_realtime_session(engine: Engine) -> None:
     engine._session = await engine._start_session(
         RoomKit,
         RealtimeVoiceChannel,
@@ -124,7 +134,23 @@ async def _realtime(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
         tool_handler=None,
         settings=ON,
     )
-    register_session_end(engine._kit, engine, ON)
+
+
+@pytest.mark.parametrize(("mark", "by_wake_word"), [(0, True), (None, False)])
+async def test_the_channel_is_told_who_opened_the_session(engine, monkeypatch, mark, by_wake_word):
+    """The wake phrase's replay mark is what tells its sessions from the user's."""
+    told: list[bool] = []
+
+    def ending(_settings: dict, *, by_wake_word: bool) -> None:
+        told.append(by_wake_word)
+
+    monkeypatch.setattr("roomkit_ui.engine_realtime.session_ending", ending)
+    engine._capture_since = mark
+    await _start_realtime_session(engine)
+    try:
+        assert told == [by_wake_word]
+    finally:
+        await engine._kit.close()
 
 
 async def test_a_realtime_session_ends_the_same_way(engine, monkeypatch):

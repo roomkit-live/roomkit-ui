@@ -238,9 +238,8 @@ class VoiceChannelMixin:
 
             # 7. VoiceChannel
             tts_filter = build_tts_filter(settings)
-            voice = _build_voice_channel(
-                stt, tts, backend, pipeline, tts_filter, session_ending(settings)
-            )
+            ending = session_ending(settings, by_wake_word=self._capture_since is not None)
+            voice = _build_voice_channel(stt, tts, backend, pipeline, tts_filter, ending)
             self._channel = voice  # type: ignore[attr-defined]
 
             # 8-9. Skills, tools, then the AIChannel that takes their options
