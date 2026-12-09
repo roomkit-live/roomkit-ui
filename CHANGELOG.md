@@ -16,6 +16,11 @@ Each released section is the source for that version's GitHub release notes.
   author and license before you download it, and what restricts its use. Settings → About
   lists them all, with the licenses of the libraries RoomKit UI runs on. The built apps now
   carry those notices.
+- **The assistant can use your desktop when you ask** — look at your screen, name the
+  window in front, read your selection and the clipboard, paste where you type, set the
+  volume, play or pause, start, list and cancel timers, and open an application or a web
+  page. Only the tools your system can serve are offered, and background tasks get none.
+  Dictation pastes through the same tools.
 
 ### Changed
 - **The wake phrase is typed, no longer recorded** — write one or more French phrases

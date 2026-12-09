@@ -186,7 +186,7 @@ and logs; the other add-ons report their absence in the chat.
   tasks · LLM". Not installed or without its key, the tasks stay on the conversation
   model, and the chat says why. Whatever the model, a task is not given
   the tools that act on the live conversation or the desktop (`toolset.SESSION_TOOLS`:
-  hang up, attitudes, voices' names, paste); roomkit refuses one called anyway.
+  hang up, attitudes, voices' names, the desktop tools); roomkit refuses one called anyway.
 
 The session's cost counts the background tasks' turns, priced as the model they run on,
 but never the classifier's or the thinker's.
@@ -268,7 +268,7 @@ into the focused application (macOS, Linux X11/Wayland, Windows). STT can be loc
 (sherpa-onnx models), OpenAI, or Deepgram. A tray icon shows recording state; a press
 during a start or a stop is replayed once it settles. A single-modifier hotkey fires only
 on a tap, not when the modifier is part of a chord. (`stt_engine.py`, `hotkey.py`,
-`paste.py`, `paste_windows.py`)
+`desktop_tools.py`, through roomkit-tools)
 
 On macOS, automatic paste uses System Events and may need permission in Privacy &
 Security → Accessibility and Automation → System Events for RoomKit UI (or the terminal
@@ -321,8 +321,13 @@ enrolled with this model) it answers no one, and the chat says why.
   details are selectable plain text, with a bounded preview for large outputs.
   Interactive MCP output shares the same row. Repeated calls keep separate results.
 - **Built-in tools** (always available): date/time, RoomKit info, attitudes (list, set),
-  clipboard paste, end-conversation (only on an explicit goodbye), and
-  `recall_conversations` when memory is on. (`builtin_tools.py`, `engine_tools.py`)
+  end-conversation (only on an explicit goodbye), and `recall_conversations` when memory
+  is on. (`builtin_tools.py`, `engine_tools.py`)
+- **Desktop tools** (roomkit-tools, those this desktop serves): look at the screen
+  (`screen_capture`), name the window in front, read the selected text, read or write
+  the clipboard and paste where the user types, set the volume and press the media keys,
+  start, list and cancel timers (a notification when one ends), list and open
+  applications or a web page. Not given to background tasks. (`desktop_tools.py`)
 - **CLI tools**: declare a local binary once (Settings → Integrations → CLI tools) and the model can run
   it, its `--help` seeded into the tool description. The page warns that a declared CLI
   runs with the user's permissions and any arguments the assistant chooses, without

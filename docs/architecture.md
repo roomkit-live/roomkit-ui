@@ -100,7 +100,7 @@ graph TB
 | **Conversations** | `conversations.py`, `memory.py`, `widgets/conversation_history.py` | One RoomKit room per thread, local catalogue and transcript snapshots, selected-thread recap, recall across threads, sliding history panel |
 | **Navigation panels** | `widgets/sliding_panel.py`, `widgets/conversation_drawer.py`, `widgets/session_drawer.py`, `session_models.py` | Shared branded shell, animation and focus restoration; history or current session details over the unchanged transcript layout. Session signals carry the active models by role (resolved STT/LLM/TTS, decision, thinker, Realtime stages), tools, skills, usage and personality. Model metadata reads only named safe fields from SDK configurations; hangup clears the panel. |
 | **Wake word** | `wakeword/` | Shared microphone lifetime, when to listen; roomkit recognizes the typed French phrase with a local streaming model |
-| **Dictation** | `stt_engine.py`, `stt_sessions.py`, `dictation_stream.py`, `hotkey.py`, `paste.py`, `paste_windows.py`, `tray.py` | Composer or global hotkey → STT recording (OpenAI/local/Deepgram) → draft insertion or paste into the focused app |
+| **Dictation** | `stt_engine.py`, `stt_sessions.py`, `dictation_stream.py`, `hotkey.py`, `desktop_tools.py`, `front_app.py`, `tray.py` | Composer or global hotkey → STT recording (OpenAI/local/Deepgram) → draft insertion or paste into the focused app |
 | **Speakers** | `speaker_manager.py`, `enrollment.py`, `speaker_roster.py`, `speaker_naming.py`, `widgets/voice_name_dialog.py` | Speaker profile persistence (JSON) and embedding extraction for the local diarization; with Meta Muse, the voices it labels, the names put on them (a click in the chat, or the assistant's `name_speaker`), the user's voice for primary-speaker mode, and who is who in each turn's prompt |
 | **MCP** | `mcp_manager.py`, `mcp_config.py`, `mcp_http_auth.py`, `mcp_auth.py`, `mcp_app_bridge.py`, `url_policy.py`, `widgets/mcp_app_*.py` | MCP server connections (stdio/SSE/HTTP) on the 2026 protocol when the server offers it, the instructions each server publishes (handed to roomkit's `server_instructions=` with the tools), explicit HTTP authentication and OAuth2 flow, MCP App hosting (local server, request filter, JSON-RPC bridge) |
 | **Skills** | `skill_manager.py`, `skill_git.py`, `skill_well_known.py`, `skills_sh_client.py` | Skill discovery from git/local sources, skills.sh search and installs, registry building via `roomkit.skills` |
@@ -183,7 +183,7 @@ packaged builds keep the dialog in process.
    callbacks come back to the loop. When the wake word is on, the backend subscribes to the
    shared microphone and replays what was said since the wake phrase.
 4. Tools: CLI tools are probed and MCP servers connected, then grouped with the built-ins
-   (`ToolSet`). At dispatch, engine built-ins (paste, end_conversation, set_attitude,
+   (`ToolSet`). At dispatch, engine built-ins (the desktop tools, end_conversation, set_attitude,
    recall_conversations) come first, then pure built-ins, CLI tools, MCP. If a realtime
    provider refuses the session config, the start is retried without MCP tools, on freshly
    built media.
@@ -192,7 +192,7 @@ packaged builds keep the dialog in process.
 
 ### Dictation
 
-Global hotkey (NSEvent on macOS, pynput elsewhere) → `STTEngine` records through a short-lived RoomKit session → final transcription → clipboard copy + paste keystroke into whatever app has focus (AppleScript on macOS; xdotool on X11; on Wayland the RemoteDesktop portal — GNOME and KDE, the desktop asks once and a restore token skips the question after — or wtype on Sway/Hyprland; Win32 `SendInput` on Windows). A press during a start or a stop is replayed once the transition settles.
+Global hotkey (NSEvent on macOS, pynput elsewhere) → `STTEngine` records through a short-lived RoomKit session → final transcription → clipboard copy + paste keystroke into whatever app has focus, through roomkit-tools' `clipboard_paste` (`desktop_tools.paste`: AppleScript on macOS; xdotool on X11; on Wayland the RemoteDesktop portal — GNOME and KDE, the desktop asks once and a restore token skips the question after — or wtype on Sway/Hyprland; Win32 on Windows). A press during a start or a stop is replayed once the transition settles.
 
 The composer uses the same `STTEngine`, owned by `MainWindow`, through
 `widgets/composer_dictation.py`. `start_input()` claims its destination synchronously;

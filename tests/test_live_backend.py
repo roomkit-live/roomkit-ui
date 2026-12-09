@@ -9,6 +9,7 @@ from roomkit.voice.realtime import MockRealtimeTransport
 
 from roomkit_ui import live_backend
 from roomkit_ui.builtin_tools import BUILTIN_TOOLS
+from roomkit_ui.desktop_tools import DESKTOP_TOOL_NAMES
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_realtime import _RealtimeMedia
 from roomkit_ui.image_generation import GENERATE_IMAGE_TOOL
@@ -50,13 +51,15 @@ def test_every_builtin_has_its_words():
     described = frozenset().union(*(served for served, _ in live_backend._BUILTIN_LINES))
 
     names = {t["name"] for t in (*BUILTIN_TOOLS, RECALL_TOOL, GENERATE_IMAGE_TOOL)}
-    assert names == described
+    assert names | set(DESKTOP_TOOL_NAMES) == described
 
 
 def test_only_the_tools_the_session_has_are_described():
-    lines = describe_tools(ToolSet(builtin=[_tool("paste_text")], cli=[], mcp=[]))
+    lines = describe_tools(ToolSet(builtin=[_tool("clipboard_paste")], cli=[], mcp=[]))
 
-    assert lines == ["Text: paste it into the field the user is typing in."]
+    assert lines == [
+        "Clipboard: read it, copy text, paste text into the field the user is typing in."
+    ]
 
 
 def test_a_session_without_mcp_is_told_of_no_server():

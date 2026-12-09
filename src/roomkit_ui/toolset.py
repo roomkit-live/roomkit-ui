@@ -16,6 +16,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from roomkit_ui.desktop_tools import DESKTOP_TOOL_NAMES
+
 # session_info truncates for display anyway; this just keeps a seeded --help
 # blob (tens of KB) from crossing the Qt signal once per tool.
 _SUMMARY_MAX = 200
@@ -36,10 +38,11 @@ DEFAULT_TOOL_SEARCH_WINDOW_PCT = 10
 
 
 # Built-ins that act on the live conversation or the desktop: hang up, the
-# assistant's voice and manner, the voices' names, a paste into the focused
-# app.  A background task runs away from the conversation: it is given none.
+# assistant's voice and manner, the voices' names, and the desktop tools (the
+# screen, the clipboard and paste, keys, timers, applications).  A background
+# task runs away from the conversation: it is given none.
 SESSION_TOOLS = frozenset(
-    {"end_conversation", "set_attitude", "list_attitudes", "name_speaker", "paste_text"}
+    {"end_conversation", "set_attitude", "list_attitudes", "name_speaker", *DESKTOP_TOOL_NAMES}
 )
 
 

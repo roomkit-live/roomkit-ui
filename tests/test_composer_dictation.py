@@ -52,8 +52,8 @@ def window(qtbot, settings, monkeypatch):
     def forbidden(*_args):
         pytest.fail("Draft dictation must not inspect focus, paste, or start a conversation")
 
-    monkeypatch.setattr(stt_engine, "_get_frontmost_bundle", forbidden)
-    monkeypatch.setattr(stt_engine, "_activate_bundle", forbidden)
+    monkeypatch.setattr(stt_engine, "frontmost_bundle", forbidden)
+    monkeypatch.setattr(stt_engine, "activate_bundle", forbidden)
     monkeypatch.setattr(window._engine, "start", forbidden)
     window._stt.text_ready.connect(forbidden)
     return window
@@ -324,7 +324,7 @@ async def test_cancel_in_the_same_tick_never_opens_a_microphone(window, monkeypa
 
 async def test_a_global_dictation_cannot_be_redirected_into_the_composer(window, monkeypatch):
     capture = Capture(window._stt, monkeypatch)
-    monkeypatch.setattr(stt_engine, "_get_frontmost_bundle", lambda: None)
+    monkeypatch.setattr(stt_engine, "frontmost_bundle", lambda: None)
     window._stt.toggle_recording()
     assert not window._controls._dictation_button.isEnabled()
     assert not window._controls._live_button.isEnabled()

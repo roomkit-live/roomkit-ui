@@ -4,7 +4,7 @@ The heavy lifting lives in sibling modules:
 
 * :mod:`roomkit_ui.engine_audio` — pure-function pipeline builders.
 * :mod:`roomkit_ui.engine_callbacks` — provider / transport callback mixin.
-* :mod:`roomkit_ui.engine_tools` — tool dispatch + attitude + paste mixin.
+* :mod:`roomkit_ui.engine_tools` — tool dispatch + attitude + desktop tools mixin.
 * :mod:`roomkit_ui.engine_realtime` — Gemini / OpenAI realtime startup mixin.
 * :mod:`roomkit_ui.engine_vc` — classic STT → LLM → TTS startup mixin.
 * :mod:`roomkit_ui.engine_text` — typed requests and streamed AI replies.
@@ -31,6 +31,7 @@ from roomkit_ui.builtin_tools import BUILTIN_TOOLS
 from roomkit_ui.cleanup import cleanup_stale_fds, post_cleanup_monitor, registered_fds
 from roomkit_ui.cli_tools import CliToolManager
 from roomkit_ui.cli_tools_config import enabled_cli_tools
+from roomkit_ui.desktop_tools import desktop_tools
 from roomkit_ui.engine_callbacks import CallbackMixin
 from roomkit_ui.engine_realtime import RealtimeMixin
 from roomkit_ui.engine_state import EngineState
@@ -726,7 +727,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         """
         cli_tools = await self._setup_cli_tools(settings)
         mcp_tools = await self._setup_mcp_tools(settings)
-        builtin = list(BUILTIN_TOOLS) + list(session_builtins or [])
+        builtin = list(BUILTIN_TOOLS) + desktop_tools() + list(session_builtins or [])
         # Declared only when a persistent store will actually answer it — a
         # dead tool in the declaration teaches the model to call into a void.
         from roomkit_ui.memory import RECALL_TOOL, memory_active

@@ -265,7 +265,7 @@ async def test_app_tool_call_is_limited_to_origin_server(monkeypatch):
 
     allowed = await mgr.handle_app_tool_call("srv-a", "same_server_tool", {"x": 1})
     blocked = await mgr.handle_app_tool_call("srv-a", "other_server_tool", {"x": 2})
-    unknown = await mgr.handle_app_tool_call("srv-a", "paste_text", {"text": "secret"})
+    unknown = await mgr.handle_app_tool_call("srv-a", "clipboard_paste", {"text": "secret"})
 
     assert json.loads(allowed) == {"result": "ok"}
     assert json.loads(blocked) == {"error": "Tool is not available to this MCP App"}

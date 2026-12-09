@@ -95,6 +95,7 @@ xattr -cr "RoomKit UI.app"
 - **Chat transcript** — the assistant's text rolls out with its voice, markdown rendered; streaming transcriptions
 - **Session usage** — token counts in the session panel, with a cost estimate in Voice Channel mode
 - **System-wide dictation** — global hotkey triggers STT and pastes text into the focused app (macOS, Linux, Windows)
+- **Desktop tools** — the assistant can look at your screen, name the window in front, read your selection and the clipboard, paste where you type, set the volume, play or pause, run timers and open applications (roomkit-tools)
 - **Local STT models** — offline dictation with downloadable sherpa-onnx models (Whisper, Parakeet, Zipformer)
 - **MCP tool support** — stdio, SSE and streamable HTTP, with Bearer, raw API key, Basic or OAuth 2.0 authentication
 - **MCP Apps** — interactive tool UIs inline in the chat; saved results reopen with the conversation without running tools again
@@ -350,7 +351,8 @@ src/roomkit_ui/
 ├── mcp_*.py, url_policy.py     # MCP client, HTTP authentication, MCP Apps bridge and URL policy
 ├── cli_*.py, env_config.py     # CLI tools
 ├── skill_*.py, skills_sh_client.py                      # Agent Skills sources and skills.sh
-├── stt_*.py, dictation_stream.py, hotkey.py, paste*.py, tray.py  # Composer and global dictation
+├── stt_*.py, dictation_stream.py, hotkey.py, front_app.py, tray.py  # Composer and global dictation
+├── desktop_tools.py     # roomkit-tools' desktop tools (and dictation's paste)
 ├── model_*.py, download_flight.py                       # Local model catalog and downloads
 ├── speaker_manager.py, enrollment.py                    # Speaker profiles for diarization
 ├── speaker_roster.py, speaker_naming.py                 # Voices Meta Muse tells apart, and their names

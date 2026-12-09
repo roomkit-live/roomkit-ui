@@ -4077,19 +4077,24 @@ webrtc-aec = [
 ]
 
 [[package]]
+name = "roomkit-tools"
+version = "0.2.0"
+source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=3430558ed31fc2f65c46b0e6050e4ccded0201df#3430558ed31fc2f65c46b0e6050e4ccded0201df" }
+
+[[package]]
 name = "roomkit-ui"
 version = "0.5.0"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },
     { name = "httpx" },
-    { name = "jeepney", marker = "sys_platform == 'linux' or (extra == 'extra-10-roomkit-ui-neutts' and extra == 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-neutts' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
     { name = "keyring" },
     { name = "markdown-it-py" },
     { name = "mcp" },
     { name = "pyside6-essentials" },
     { name = "qasync" },
     { name = "roomkit", extra = ["local-audio", "webrtc-aec"] },
+    { name = "roomkit-tools" },
 ]
 
 [package.optional-dependencies]
@@ -4202,7 +4207,6 @@ requires-dist = [
     { name = "bandit", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "certifi", specifier = ">=2024.2.2" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "jeepney", marker = "sys_platform == 'linux'", specifier = ">=0.8" },
     { name = "keyring", specifier = ">=25.0" },
     { name = "markdown-it-py", specifier = ">=3.0" },
     { name = "mcp", specifier = ">=2.0" },
@@ -4237,6 +4241,7 @@ requires-dist = [
     { name = "roomkit", extras = ["smart-turn"], marker = "extra == 'smart-turn'", specifier = ">=0.120.0" },
     { name = "roomkit", extras = ["typesafe"], marker = "extra == 'typesafe'", specifier = ">=0.120.0" },
     { name = "roomkit", extras = ["vui"], marker = "extra == 'vui'", specifier = ">=0.120.0" },
+    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=3430558ed31fc2f65c46b0e6050e4ccded0201df" },
     { name = "roomkit-ui", extras = ["all"], marker = "extra == 'dev'" },
     { name = "roomkit-ui", extras = ["anthropic"], marker = "extra == 'cloud'" },
     { name = "roomkit-ui", extras = ["azure-speech"], marker = "extra == 'cloud'" },

@@ -50,8 +50,24 @@ _BUILTIN_LINES: tuple[tuple[frozenset[str], str], ...] = (
         "Your attitude: list the presets, switch to one.",
     ),
     (
-        frozenset({"paste_text"}),
-        "Text: paste it into the field the user is typing in.",
+        frozenset({"screen_capture", "active_window", "selected_text"}),
+        "The screen: look at it, name the window in front, read the selected text.",
+    ),
+    (
+        frozenset({"clipboard_read", "clipboard_write", "clipboard_paste"}),
+        "Clipboard: read it, copy text, paste text into the field the user is typing in.",
+    ),
+    (
+        frozenset({"audio_volume", "media_control"}),
+        "Sound: the volume and mute, play or pause, next, previous.",
+    ),
+    (
+        frozenset({"timer_start", "timer_list", "timer_cancel"}),
+        "Timers: start one, list them, cancel one.",
+    ),
+    (
+        frozenset({"app_list", "app_open"}),
+        "Applications: list them, open one or a web page.",
     ),
     (
         frozenset({"recall_conversations"}),

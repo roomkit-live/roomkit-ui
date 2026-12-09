@@ -7,6 +7,7 @@ import json
 import pytest
 from roomkit import ToolFailedError, ToolRefusedError
 
+from roomkit_ui import desktop_tools
 from roomkit_ui.engine import Engine
 
 
@@ -108,16 +109,32 @@ async def test_unknown_tool_is_never_shown_as_successful(engine):
     assert results[0].status == "failed"
 
 
-async def test_paste_text_without_text_is_a_refusal(engine):
-    with pytest.raises(ToolRefusedError):
-        await engine._handle_tool_call("paste_text", {"text": ""})
+class _RefusingPaste:
+    """A desktop paste refused before anything ran, as roomkit-tools refuses one."""
+
+    async def handler(self, name, arguments):
+        raise ToolRefusedError("Invalid input: text must not be empty")
 
 
-async def test_paste_text_without_its_helper_program_is_a_failure(engine, monkeypatch):
-    def missing(_text):
-        raise FileNotFoundError(2, "No such file", "xdotool")
+class _FailingPaste:
+    """A desktop paste whose keystroke failed once the text was copied."""
 
-    monkeypatch.setattr("roomkit_ui.paste._copy_to_clipboard", missing)
+    async def handler(self, name, arguments):
+        raise ToolFailedError("Unsupported resource: install xdotool")
 
-    with pytest.raises(ToolFailedError, match="xdotool"):
-        await engine._handle_tool_call("paste_text", {"text": "hello"})
+
+@pytest.mark.parametrize(
+    ("adapter", "error"), [(_RefusingPaste, ToolRefusedError), (_FailingPaste, ToolFailedError)]
+)
+async def test_a_desktop_tool_that_fails_raises_and_shows_failed(
+    engine, monkeypatch, adapter, error
+):
+    monkeypatch.setattr(desktop_tools, "_adapters", lambda: {"clipboard_paste": adapter()})
+    shown = []
+    engine.tool_finished.connect(shown.append)
+
+    with pytest.raises(error):
+        await engine._handle_tool_call("clipboard_paste", {"text": ""})
+
+    assert shown[0].status == "failed"
+    assert engine._pending_tool_calls == 0

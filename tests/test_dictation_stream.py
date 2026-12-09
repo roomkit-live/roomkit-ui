@@ -89,7 +89,7 @@ async def capture(qapp, monkeypatch):
     monkeypatch.setattr(stt_sessions, "local_audio_backend", backend)
     monkeypatch.setattr(stt_sessions, "unavailable_reason", lambda _: None)
     monkeypatch.setattr(stt_sessions, "is_model_downloaded", lambda _: True)
-    monkeypatch.setattr(stt_engine, "_get_frontmost_bundle", lambda: None)
+    monkeypatch.setattr(stt_engine, "frontmost_bundle", lambda: None)
     monkeypatch.delenv("STT_FAKE", raising=False)
     drafts, pasted, errors = [], [], []
     engine.draft_ready.connect(drafts.append)

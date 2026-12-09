@@ -1,7 +1,7 @@
 """Tool dispatch mixin for the voice engine.
 
 Owns the unified 0.7.x ``ToolHandler`` (``async (name, arguments) -> str``)
-plus the companion attitude/paste/MCP-App call paths.  Pulled out of
+plus the companion attitude/desktop/MCP-App call paths.  Pulled out of
 ``engine.py`` because these are orthogonal to session lifecycle.
 """
 
@@ -57,7 +57,7 @@ def _output_text(output: list[Any]) -> str:
 
 
 class ToolMixin:
-    """Tool / attitude / paste handlers for ``Engine``.
+    """Tool / attitude / desktop handlers for ``Engine``.
 
     All state (``_mcp``, ``_watchdog``, ``_images``, ``_attitude``,
     ``_ai_channel``) lives on the concrete ``Engine`` class.  The type
@@ -201,8 +201,10 @@ class ToolMixin:
 
     async def _handle_engine_tool(self, name: str, arguments: dict[str, Any]) -> ToolOutput | None:
         """The built-ins that need the engine's state; None for any other tool."""
-        if name == "paste_text":
-            return await self._paste_text(arguments.get("text", ""))
+        from roomkit_ui.desktop_tools import serves
+
+        if serves(name):
+            return await self._call_desktop_tool(name, arguments)
         if name == "end_conversation":
             return await self._hang_up()
         if name == "set_attitude":
@@ -393,26 +395,24 @@ class ToolMixin:
             }
         )
 
-    @staticmethod
-    async def _paste_text(text: str) -> str:
-        """Copy text to clipboard and simulate paste into the focused input.
+    async def _call_desktop_tool(self, name: str, arguments: dict[str, Any]) -> ToolOutput:
+        """Run a desktop tool (``desktop_tools``): its text, or its text and the
+        screen's image for a capture.
 
-        A refusal or failure raises (``ToolRefusedError`` / ``ToolFailedError``):
-        Gemini reads any returned body as a success.
+        A capture or a paste can take seconds (GNOME asks the user first), so
+        it brackets the watchdog as a CLI tool does. A refusal or failure
+        raises ``ToolRefusedError`` / ``ToolFailedError``: Gemini reads any
+        returned body as a success.
         """
-        from roomkit import ToolFailedError, ToolRefusedError
+        from roomkit_ui.desktop_tools import call_desktop_tool
 
-        from roomkit_ui.paste import PasteError, paste_into_focused
-
-        if not text:
-            raise ToolRefusedError("No text provided.")
+        self._pending_tool_calls += 1
+        self._watchdog.tool_call_started()
         try:
-            await paste_into_focused(text)
-        except PasteError as exc:
-            logger.warning("paste_text: %s", exc)
-            raise ToolFailedError(str(exc)) from exc
-        logger.info("paste_text: pasted %d chars", len(text))
-        return json.dumps({"status": "ok", "chars": len(text)})
+            return await call_desktop_tool(name, arguments)
+        finally:
+            self._pending_tool_calls -= 1
+            self._watchdog.tool_call_ended()
 
     async def handle_app_tool_call(
         self,

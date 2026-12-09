@@ -13,12 +13,7 @@ from typing import Any
 from PySide6.QtCore import QObject, Signal
 
 from roomkit_ui.dictation_stream import DictationStream
-from roomkit_ui.paste import (
-    PasteError,
-    _activate_bundle,
-    _get_frontmost_bundle,
-    paste_into_focused,
-)
+from roomkit_ui.front_app import activate_bundle, frontmost_bundle
 from roomkit_ui.settings import load_settings
 from roomkit_ui.stt_sessions import DictationSessionMixin, dictation_unavailable
 
@@ -223,7 +218,7 @@ class STTEngine(DictationSessionMixin, QObject):
 
     async def _start_recording(self) -> None:
         self.recording_changed.emit(True)
-        self._prev_app = None if self._to_input else _get_frontmost_bundle()
+        self._prev_app = None if self._to_input else frontmost_bundle()
         logger.info("Saved frontmost app: %s", self._prev_app)
 
         started = False
@@ -328,7 +323,7 @@ class STTEngine(DictationSessionMixin, QObject):
         # Restore focus to the app that was active before recording,
         # then give it a moment to come forward before pasting.
         if self._prev_app:
-            _activate_bundle(self._prev_app)
+            activate_bundle(self._prev_app)
             await asyncio.sleep(0.25)
         else:
             await asyncio.sleep(0.15)
@@ -502,12 +497,16 @@ class STTEngine(DictationSessionMixin, QObject):
         """Paste *text* into the app that had focus; say so when it fails."""
 
         async def _paste_async() -> None:
-            front = _get_frontmost_bundle()
+            from roomkit_tools import ToolError
+
+            from roomkit_ui.desktop_tools import paste
+
+            front = frontmost_bundle()
             logger.info("Pasting text to %s: %d chars", front or "(self)", len(text))
             logger.debug("Paste text payload: %s", text)
             try:
-                await paste_into_focused(text)
-            except PasteError as exc:
+                await paste(text)
+            except ToolError as exc:
                 logger.warning("%s", exc)
                 try:
                     self.error_occurred.emit(str(exc))

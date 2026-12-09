@@ -24,9 +24,9 @@ dependencies = [
     # Root certificates where the macOS build's OpenSSL has none (ca_bundle).
     "certifi>=2024.2.2",
     "keyring>=25.0",
-    # D-Bus for the Wayland paste keystroke (paste_portal); keyring brings it
-    # on Linux already.
-    "jeepney>=0.8; sys_platform == 'linux'",
+    # The desktop tools: screen, clipboard and paste (dictation's too), the
+    # window in front, volume and media keys, timers, applications.
+    "roomkit-tools>=0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -146,9 +146,11 @@ dev = [
 [project.scripts]
 roomkit-ui = "roomkit_ui.app:main"
 
-# TEMPORARY: roomkit 0.120 is not on PyPI yet, and the app needs it (the voice
-# channel's session ending, GPT-Live's delegation policy).  Once it is, remove
-# this table and require >=0.120.0: release.yml refuses to publish with it.
+# TEMPORARY: roomkit-tools is not on PyPI yet.  Once it is, remove this table
+# (release.yml refuses to publish with it); the dependency stays >=0.2.0.
+[tool.uv.sources]
+roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "3430558ed31fc2f65c46b0e6050e4ccded0201df" }
+
 [tool.uv]
 # qwen-tts pins transformers==4.57.3, neutts wants 5.1.0 (or <4.57) — the two
 # voice-cloning backends cannot share an environment.  Declaring the conflict
@@ -202,11 +204,6 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["AppKit"]
-ignore_missing_imports = true
-
-# The Wayland paste's D-Bus client (paste_portal); jeepney ships no type marker.
-[[tool.mypy.overrides]]
-module = ["jeepney", "jeepney.*"]
 ignore_missing_imports = true
 
 # Only the vui and pocket-tts extras bring it (tts_weights fetches their weights).
