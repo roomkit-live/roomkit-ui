@@ -27,6 +27,9 @@ Each released section is the source for that version's GitHub release notes.
 - **RoomKit UI now requires roomkit 0.120.** Smart Turn waits for the end of an unfinished
   sentence: its probability was misread, and at the default threshold every pause ended
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
+- **GPT-Live's tools model is GPT-6.1 Terra by default** — newer than GPT-5.6 Terra and
+  half its price. A setting left on GPT-5.6 Terra moves to it once, with a notice; another
+  choice is kept.
 
 ### Fixed
 - **"C'est bon, on va redescendre" no longer hangs up** — GPT-Live and its backend read

@@ -301,7 +301,7 @@ def _build_openai_live(settings: dict, backend_tools: Sequence[str]) -> tuple[An
     from roomkit.providers.openai import HostedReasoning, OpenAILiveProvider
 
     backend = HostedReasoning(
-        model=settings.get("openai_live_backend_model", "") or "gpt-5.6-terra",
+        model=settings.get("openai_live_backend_model", "") or "gpt-6.1-terra",
         instructions=BACKEND_INSTRUCTIONS,
         reasoning_effort=settings.get("openai_live_backend_effort", "") or "low",
     )

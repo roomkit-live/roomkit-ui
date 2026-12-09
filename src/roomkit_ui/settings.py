@@ -245,7 +245,7 @@ _DEFAULTS = {
     # model OpenAI hosts reasons and calls the tools
     "openai_live_model": "gpt-live-1.1",  # roomkit's default since 0.116
     "openai_live_voice": "marin",
-    "openai_live_backend_model": "gpt-5.6-terra",  # roomkit's example backend
+    "openai_live_backend_model": "gpt-6.1-terra",
     "openai_live_backend_effort": "low",  # low | medium | high
     # Voice Channel pipeline (roomkit 0.96)
     # Barge-in: "off" | "immediate" | "semantic" (words only). Was the bool
@@ -376,6 +376,13 @@ _RETIRED_DEFAULTS: dict[str, tuple[str, str, str]] = {
         "gpt-live-1.1",
         "GPT-Live now runs on GPT-Live 1.1, OpenAI's newer live model. "
         "GPT-Live 1 is still in Settings → Conversation → Voice setup.",
+    ),
+    # Not retired, but older and dearer: $2/$12 per million tokens against $1/$5.
+    "openai_live_backend_model": (
+        "gpt-5.6-terra",
+        "gpt-6.1-terra",
+        "GPT-Live's tools model is now GPT-6.1 Terra, newer and half the price. "
+        "GPT-5.6 Terra is still in Settings → Conversation → Voice setup.",
     ),
 }
 _NOTICES_GROUP = "notices"

@@ -65,7 +65,7 @@ class GPTLiveFields:
         self.backend_model.setEditable(True)
         self.backend_model.addItems(_backend_models())
         self.backend_model.setCurrentText(
-            settings.get("openai_live_backend_model", "") or "gpt-5.6-terra"
+            settings.get("openai_live_backend_model", "") or "gpt-6.1-terra"
         )
         self.backend_model.setToolTip(
             "The model OpenAI runs when GPT-Live delegates: it reasons and calls the tools."

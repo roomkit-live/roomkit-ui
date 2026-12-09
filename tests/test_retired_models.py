@@ -120,6 +120,25 @@ def test_the_old_gpt_live_default_moves_to_1_1_and_says_so_once():
     assert take_model_notices() == []
 
 
+def test_the_old_gpt_live_backend_moves_to_6_1_terra_and_says_so_once():
+    from roomkit.providers.openai import OpenAIAIProvider
+
+    save_settings({"openai_live_backend_model": "gpt-5.6-terra"})
+
+    model = load_settings()["openai_live_backend_model"]
+    assert model == _DEFAULTS["openai_live_backend_model"] == "gpt-6.1-terra"
+    assert model in {m.id for m in OpenAIAIProvider.available_models() if not m.deprecated}
+    assert any("tools model is now GPT-6.1 Terra" in n for n in take_model_notices())
+    assert take_model_notices() == []
+
+
+def test_another_gpt_live_backend_is_kept():
+    save_settings({"openai_live_backend_model": "gpt-6-luna"})
+
+    assert load_settings()["openai_live_backend_model"] == "gpt-6-luna"
+    assert take_model_notices() == []
+
+
 def test_the_old_openai_default_moves_to_gpt_6_luna_and_says_so_once():
     from roomkit.providers.openai import OpenAIAIProvider
 
