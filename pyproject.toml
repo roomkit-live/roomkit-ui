@@ -54,10 +54,12 @@ typesafe = ["roomkit[typesafe]>=0.120.0.dev0"]
 # sherpa-onnx >=1.13 splits its binaries (libonnxruntime, libsherpa-onnx) into
 # sherpa-onnx-core, but the sdist metadata omits that dependency, so uv locks
 # without it and every `uv sync` uninstalls the libraries.  Declare it
-# explicitly until the upstream metadata is fixed.
+# explicitly until the upstream metadata is fixed.  Not 1.13.4: its macOS arm64
+# build hears nothing with the wake word's model.
 local-voice = [
     "roomkit[sherpa-onnx]>=0.120.0.dev0",
-    "sherpa-onnx-core>=1.13",
+    "sherpa-onnx>=1.13.5",
+    "sherpa-onnx-core>=1.13.5",
 ]
 
 # Voice-cloning TTS, deliberately outside `all`: qwen-tts pulls torch and
@@ -96,9 +98,8 @@ dictation = ["roomkit-ui[local-voice]", "pynput>=1.7"]
 mcp-apps = ["PySide6-Addons>=6.7"]
 # Still-photo capture from the composer; shares Qt Multimedia with desktop media.
 camera = ["PySide6-Addons>=6.7"]
-# Wake word: local-voice supplies the VAD that gates it, onnxruntime runs the
-# whisper encoder used as an acoustic embedder (the decoder is never loaded).
-wakeword = ["roomkit-ui[local-voice]", "onnxruntime>=1.17"]
+# Wake word: sherpa-onnx runs the recognizer that hears the phrase.
+wakeword = ["roomkit-ui[local-voice]"]
 telemetry = [
     "opentelemetry-api>=1.20",
     "opentelemetry-sdk>=1.20",
@@ -228,10 +229,6 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["sherpa_onnx"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["onnxruntime"]
 ignore_missing_imports = true
 
 # ── Pytest ────────────────────────────────────────────────────────────────

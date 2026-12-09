@@ -80,7 +80,7 @@ from qasync import QEventLoop  # noqa: E402
 from roomkit_ui import ca_bundle  # noqa: E402
 from roomkit_ui.component_installer import relaunch_if_asked  # noqa: E402
 from roomkit_ui.hotkey import HotkeyListener  # noqa: E402
-from roomkit_ui.paths import migrate_legacy_mac_data  # noqa: E402
+from roomkit_ui.paths import migrate_legacy_mac_data, remove_retired_data  # noqa: E402
 from roomkit_ui.settings import load_settings  # noqa: E402
 from roomkit_ui.stt_engine import STTEngine  # noqa: E402
 from roomkit_ui.theme import get_stylesheet  # noqa: E402
@@ -360,7 +360,7 @@ def _wire_wake_word(
     wake.detected.connect(window.start_from_wake_word)
     window.no_session_opened.connect(lambda: wake.resume("session"))
     wake.error.connect(tray.on_error)
-    # Deaf while Settings is open: re-recording the phrase there would
+    # Deaf while Settings is open: trying the phrase aloud there would
     # otherwise open a session behind the dialog.
     window.settings_opened.connect(lambda: wake.suspend("settings"))
     window.settings_saved.connect(lambda: _reload_wake_word(wake))
@@ -442,6 +442,7 @@ def main() -> None:
     # Before anything reads a data folder: older macOS versions kept half of
     # them under ~/.local/share.
     migrate_legacy_mac_data()
+    remove_retired_data()
     if not _has_opengl:
         logging.getLogger(__name__).warning(
             "OpenGL not available — running in software rendering mode. "

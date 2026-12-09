@@ -2,8 +2,8 @@
 
 One root per platform: ``~/Library/Application Support/RoomKit UI`` on
 macOS, ``~/.local/share/roomkit-ui`` elsewhere.  Every module that stores
-something (models, skills, speakers, the conversation database, the wake
-word, recordings) builds its folder under :func:`data_dir`.
+something (models, skills, speakers, the conversation database, recordings)
+builds its folder under :func:`data_dir`.
 
 Older versions split macOS data between the two roots: skills, speakers and
 conversations in Application Support, everything else under
@@ -21,6 +21,10 @@ logger = logging.getLogger(__name__)
 
 # What older macOS versions kept under ~/.local/share/roomkit-ui.
 _MOVED_ON_MACOS = ("models", "wakeword", "recordings", "debug_audio", "cache")
+
+# The recorded wake phrase of older versions and the model that matched it.
+# The phrase is typed now: nothing reads them, and no page deletes them.
+_RETIRED = ("wakeword", "models/wakeword-encoder")
 
 # Folders whose content the app rebuilds: an old copy next to a new one is
 # dropped, where user data (models, recordings…) stays put and is reported.
@@ -57,6 +61,15 @@ def migrate_legacy_mac_data() -> None:
         legacy.rmdir()  # only once nothing is left in it
     except OSError:
         pass
+
+
+def remove_retired_data() -> None:
+    """Delete what only older versions read."""
+    for name in _RETIRED:
+        folder = data_dir() / name
+        if folder.is_dir():
+            shutil.rmtree(folder, ignore_errors=True)
+            logger.info("Removed %s: nothing uses it any more", folder)
 
 
 def _move_legacy(source: Path, dest: Path) -> None:

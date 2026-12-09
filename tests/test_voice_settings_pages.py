@@ -10,22 +10,20 @@ from PySide6.QtWidgets import QComboBox
 from roomkit_ui import model_catalog, model_manager
 from roomkit_ui.settings import load_settings, save_settings
 from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.wakeword import encoder_download
+from roomkit_ui.wakeword import phrase as wake_phrase
 from roomkit_ui.widgets.settings import wakeword_page
 from roomkit_ui.widgets.settings.dictation_page import _DictationPage
 from roomkit_ui.widgets.settings.model_jobs import ModelDownloads
-from roomkit_ui.widgets.settings.model_library import wakeword_encoder_model
+from roomkit_ui.widgets.settings.model_library import wakeword_model
 from roomkit_ui.widgets.settings.models_page import _ModelsPage
 from roomkit_ui.widgets.settings.panel import SettingsPanel
 
 
 @pytest.fixture
 def world(qapp, monkeypatch, tmp_path):
-    state = SimpleNamespace(fingerprint=None, backend=None, vad=True)
+    state = SimpleNamespace(backend=None)
     monkeypatch.setattr(model_catalog, "data_dir", lambda: tmp_path)
-    monkeypatch.setattr(wakeword_page, "load_fingerprint", lambda: state.fingerprint)
-    monkeypatch.setattr(wakeword_page, "unavailable_reason", lambda _: state.backend)
-    monkeypatch.setattr(wakeword_page, "is_vad_model_downloaded", lambda _: state.vad)
+    monkeypatch.setattr(wake_phrase, "unavailable_reason", lambda _: state.backend)
     runner = ModelDownloads(qapp)
     monkeypatch.setattr(qapp, "_roomkit_model_downloads", runner, raising=False)
     state.runner = runner
@@ -44,16 +42,11 @@ def world(qapp, monkeypatch, tmp_path):
     shiboken6.delete(runner)
 
 
-def _encoder_exists():
-    path = model_catalog.wakeword_encoder_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(b"test-encoder")
-
-
-def _fingerprint():
-    return SimpleNamespace(
-        usable=True, label="Bonjour <RoomKit>", prototypes=[1, 2, 3], decoys=[1]
-    )
+def _model_exists():
+    folder = model_catalog.wakeword_model_path()
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in model_catalog._WAKEWORD_FILES:
+        (folder / name).write_bytes(b"test-model")
 
 
 async def _until(condition):
@@ -104,19 +97,15 @@ def test_disabling_or_switching_dictation_keeps_its_choices(world, monkeypatch):
     assert page.get_settings() == {**settings, "stt_enabled": False}
 
 
-@pytest.mark.parametrize("blocked", ["backend", "vad", "encoder", "phrase"])
+@pytest.mark.parametrize("blocked", ["backend", "model", "phrase"])
 def test_wakeword_refresh_preserves_intent_when_a_prerequisite_is_missing(world, blocked):
-    world.fingerprint = _fingerprint()
-    if blocked != "encoder":
-        _encoder_exists()
+    if blocked != "model":
+        _model_exists()
     if blocked == "backend":
         world.backend = "Install the wakeword component"
-    elif blocked == "vad":
-        world.vad = False
-    elif blocked == "phrase":
-        world.fingerprint = None
     settings = {
         "wakeword_enabled": True,
+        "wakeword_phrase": "" if blocked == "phrase" else "salut marcel",
         "wakeword_sensitivity": "responsive",
         "idle_hangup_enabled": False,
         "idle_hangup_seconds": 35,
@@ -134,19 +123,26 @@ def test_wakeword_refresh_preserves_intent_when_a_prerequisite_is_missing(world,
     assert page._hangup_seconds.value() == 35
 
 
-def test_forgetting_a_phrase_is_immediate_and_explicit(world, monkeypatch):
-    _encoder_exists()
-    world.fingerprint = _fingerprint()
-    monkeypatch.setattr(
-        wakeword_page, "clear_fingerprint", lambda: setattr(world, "fingerprint", None)
-    )
-    page = world.open(wakeword_page._WakeWordPage, {"wakeword_enabled": True})
-    assert "Bonjour <RoomKit>" in page._status.text()
-    page._forget_button.click()
-    assert world.fingerprint is None
-    assert not page._enabled.isChecked()
-    assert not page._forget_button.isEnabled()
-    assert model_catalog.is_wakeword_encoder_downloaded()
+def test_a_phrase_is_checked_as_it_is_typed(world):
+    _model_exists()
+    page = world.open(wakeword_page._WakeWordPage, {})
+    assert page._status.text() == "Type a wake phrase."
+    assert page._status.property("tone") == "neutral"  # nothing typed is no mistake
+    assert not page._enabled.isEnabled()
+    page._phrase.setText("ok")
+    assert "too short" in page._status.text()
+    assert page._status.property("tone") == "error"
+    assert not page._enabled.isEnabled()
+    page._phrase.setText("  Salut   Marcel ")
+    assert page._status.property("tone") == "success"
+    assert page._enabled.isEnabled()
+    assert page.get_settings()["wakeword_phrase"] == "Salut Marcel"
+
+
+def test_the_model_s_terms_are_shown_before_its_download(world):
+    page = world.open(wakeword_page._WakeWordPage, {})
+    assert page._model_row.phase == "available"
+    assert "noncommercial use only" in page._model_row.terms.condition.text()
 
 
 async def test_wakeword_and_library_share_download_progress_across_closure(
@@ -159,29 +155,29 @@ async def test_wakeword_and_library_share_download_progress_across_closure(
         calls.append(True)
         progress(42, 100)
         await gate.wait()
-        _encoder_exists()
+        _model_exists()
 
-    monkeypatch.setattr(encoder_download, "download_encoder", download)
+    monkeypatch.setattr(model_manager, "download_wakeword_model", download)
     page = world.open(wakeword_page._WakeWordPage, {})
-    page._encoder_row.action_btn.click()
-    await _until(lambda: page._encoder_row.phase == "downloading")
+    page._model_row.action_btn.click()
+    await _until(lambda: page._model_row.phase == "downloading")
     shiboken6.delete(page)
     library = world.open(_ModelsPage, {})
-    row = library.rows[model_catalog.WAKEWORD_ENCODER_ID]
+    row = library.rows[model_catalog.WAKEWORD_MODEL_ID]
     assert row.progress_bar.value() == 42
     world.runner.start(row.model)
-    reopened = world.open(wakeword_page._WakeWordPage, {})
-    assert reopened._encoder_row.progress_bar.value() == 42
+    reopened = world.open(wakeword_page._WakeWordPage, {"wakeword_phrase": "salut marcel"})
+    assert reopened._model_row.progress_bar.value() == 42
+    assert "downloading" in reopened._status.text()
     for theme in ("light", "dark"):
         apply_theme(theme)
         qapp.processEvents()
-        assert reopened._encoder_row.progress_bar.value() == 42
+        assert reopened._model_row.progress_bar.value() == 42
     gate.set()
     await _until(lambda: not world.runner._tasks)
     assert len(calls) == 1
-    assert row.phase == reopened._encoder_row.phase == "downloaded"
-    assert reopened._setup_button.isEnabled()
-    assert not reopened._enabled.isEnabled()  # A phrase still needs to be recorded.
+    assert row.phase == reopened._model_row.phase == "downloaded"
+    assert reopened._enabled.isEnabled()
 
 
 async def test_download_failure_survives_reopening_and_can_be_retried(world, monkeypatch):
@@ -191,30 +187,27 @@ async def test_download_failure_survives_reopening_and_can_be_retried(world, mon
         attempts.append(True)
         if len(attempts) == 1:
             raise RuntimeError("Checksum mismatch")
-        _encoder_exists()
+        _model_exists()
 
-    monkeypatch.setattr(encoder_download, "download_encoder", download)
+    monkeypatch.setattr(model_manager, "download_wakeword_model", download)
     page = world.open(wakeword_page._WakeWordPage, {})
-    page._encoder_row.action_btn.click()
+    page._model_row.action_btn.click()
     await _until(lambda: not world.runner._tasks)
     shiboken6.delete(page)
-    reopened = world.open(wakeword_page._WakeWordPage, {})
-    assert "Checksum mismatch" in reopened._status.text()
-    assert reopened._encoder_row.action_btn.text() == "Retry download"
-    reopened._encoder_row.action_btn.click()
+    reopened = world.open(wakeword_page._WakeWordPage, {"wakeword_phrase": "salut marcel"})
+    assert "Checksum mismatch" in reopened._model_row.error.text()
+    assert reopened._model_row.action_btn.text() == "Retry download"
+    reopened._model_row.action_btn.click()
     await _until(lambda: not world.runner._tasks)
     assert len(attempts) == 2
-    assert reopened._setup_button.isEnabled()
-    assert "Checksum mismatch" not in reopened._status.text()
+    assert reopened._enabled.isEnabled()
+    assert not reopened._model_row.error.text()
 
 
-def test_encoder_deletion_only_removes_its_model_file(world):
-    _encoder_exists()
-    fingerprint = model_catalog.wakeword_encoder_path().with_name("fingerprint.json")
-    fingerprint.write_text("saved phrase")
-    wakeword_encoder_model().delete()
-    assert not model_catalog.is_wakeword_encoder_downloaded()
-    assert fingerprint.read_text() == "saved phrase"
+def test_the_wakeword_model_is_deleted_whole(world):
+    _model_exists()
+    wakeword_model().delete()
+    assert not (model_catalog.get_models_dir() / model_catalog.WAKEWORD_MODEL_ID).exists()
 
 
 @pytest.mark.parametrize(
@@ -223,7 +216,7 @@ def test_encoder_deletion_only_removes_its_model_file(world):
         ("Dictation shortcut", "dictation", "enabled"),
         ("Dictation local model", "dictation", "stt_provider"),
         ("Translate dictation to English", "dictation", "stt_provider"),
-        ("Record a wake phrase", "wakeword", "requirements.button"),
+        ("Listen for the wake word", "wakeword", "_phrase"),
         ("Quiet period", "wakeword", "_hangup_enabled"),
     ],
 )
@@ -269,29 +262,3 @@ def test_voice_pages_fit_at_minimum_width_and_keep_edits_through_theme_changes(
     saved = load_settings()
     for key, value in before.items():
         assert saved[key] == value
-
-
-def test_wakeword_wizard_uses_pending_audio_settings(world, monkeypatch):
-    from roomkit_ui.widgets import wakeword_wizard
-
-    opened = {}
-
-    class Wizard:
-        def __init__(self, *_args, **kwargs):
-            opened.update(kwargs)
-
-        def exec(self):
-            return 0
-
-    monkeypatch.setattr(wakeword_wizard, "WakeWordWizard", Wizard)
-    save_settings({"input_device": None, "provider": "openai", "conversation_mode": "realtime"})
-    panel = world.open(SettingsPanel)
-    panel.page("audio").processing.input_combo.addItem("Pending microphone", 42)
-    panel.page("audio").processing.input_combo.setCurrentIndex(
-        panel.page("audio").processing.input_combo.count() - 1
-    )
-    panel._sidebar.select_page("wakeword")
-    panel.page("wakeword")._open_wizard()
-    assert opened["input_device"] == 42
-    assert opened["capture_rate"] == 24000
-    assert load_settings()["input_device"] is None

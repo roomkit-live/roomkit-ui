@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from PySide6.QtCore import QObject, Signal
 
-from roomkit_ui.wakeword.controller import WakeWordController
+from roomkit_ui.wakeword.controller import WakeWordController, WakeWordNotReadyError
 
 
 class FakeEngine:
@@ -38,7 +38,7 @@ class FakeSource:
 
 
 class FakeListener(QObject):
-    detected = Signal(object, float)
+    detected = Signal(object)
     error = Signal(str)
 
     def __init__(self, settings: dict, source) -> None:
@@ -78,9 +78,9 @@ class World:
         self.sources.append(source)
         return source
 
-    def build_listener(self, settings: dict, source) -> FakeListener | None:
+    def build_listener(self, settings: dict, source) -> FakeListener:
         if not self.can_listen:
-            return None
+            raise WakeWordNotReadyError("Type a wake phrase.")
         listener = FakeListener(settings, source)
         self.listeners.append(listener)
         return listener
@@ -117,11 +117,17 @@ def test_enabled_at_launch_captures_and_shares_the_device(world):
 
 
 def test_missing_prerequisites_never_open_the_device(world):
+    """On and unable to listen, it says why: silent, it looked broken."""
     world.can_listen = False
     wake = world.controller()
+    errors: list[str] = []
+    wake.error.connect(errors.append)
     wake.apply(ENABLED)
     assert not any(s.running for s in world.sources)
     assert world.engine.capture_source is None
+    assert errors == [
+        "The wake word cannot listen yet. Type a wake phrase. See Settings → Wake Word."
+    ]
 
 
 def test_disabling_releases_the_device(world):
@@ -233,7 +239,7 @@ def test_settings_saved_mid_session_apply_when_it_ends(world):
 
 
 def test_deaf_while_settings_is_open(world):
-    """Before: re-recording the phrase in the wizard opened a session."""
+    """Before: saying the phrase while setting it up opened a session."""
     wake = world.controller()
     wake.apply(ENABLED)
     wake.suspend("settings")
@@ -264,7 +270,7 @@ def test_detection_hands_over_the_replay_mark(world):
     marks = []
     wake.detected.connect(marks.append)
 
-    world.listeners[0].detected.emit("mark-1", 0.04)
+    world.listeners[0].detected.emit("mark-1")
 
     assert marks == ["mark-1"]
 
@@ -297,7 +303,6 @@ def test_a_device_that_fails_to_open_is_reported_not_fatal(world):
 
 def test_the_real_source_is_built_stopped():
     """The controller decides when the device opens, not the factory."""
-    pytest.importorskip("roomkit.voice.capture")
     from roomkit_ui.wakeword.controller import build_capture_source
 
     source = build_capture_source({"provider": "gemini", "input_device": None})

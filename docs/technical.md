@@ -18,7 +18,7 @@ System context lives in [architecture.md](architecture.md); feature-to-code mapp
 | Secrets | keyring | 25.7.0 |
 | Markdown rendering | markdown-it-py | 4.2.0 |
 | Global hotkeys | pynput (fallback; NSEvent native on macOS) | 1.8.2 |
-| Local inference | sherpa-onnx (via roomkit extra), onnxruntime (wake word) | 1.13.4, 1.28.0 |
+| Local inference | sherpa-onnx (via roomkit extra; not 1.13.4, whose macOS arm64 build breaks the wake word) | 1.13.8 |
 | Packaging | hatchling (build), PyInstaller 6 (bundles), uv (env) | — |
 | Quality | ruff 0.16, mypy 2.3, bandit 1.9, pytest 9.1 | — |
 
@@ -48,9 +48,9 @@ src/roomkit_ui/
 ├── settings.py, settings_secrets.py, secret_store.py, constants.py, icons.py, theme.py
 ├── providers/                  # LLM factories: anthropic, openai, gemini, local, llamacpp (lazy registry)
 ├── tts/                        # TTS factories: piper, kokoro, pocket, vui, qwen3, neutts, gradium, elevenlabs, azure
-├── wakeword/                   # Wake word: controller, listener, capture, detection, enrolment
+├── wakeword/                   # Wake word: controller, listener, typed phrase
 └── widgets/                    # Main window, chat, tool activity, MCP App views, startup progress,
-                                #  wake-word wizard, settings/ (grouped settings workspace)
+                                #  settings/ (grouped settings workspace)
 ```
 
 The Architecture section of [CLAUDE.md](../CLAUDE.md) describes every module.
@@ -76,13 +76,13 @@ There is no server database. State lives in these places:
    macOS, `~/.local/share/roomkit-ui/` elsewhere), mode 0600. Every stored file lives
    under that one root; older macOS versions kept models, the wake word, recordings and
    debug audio under `~/.local/share` and move once at startup
-   (`paths.migrate_legacy_mac_data`, never overwriting).
+   (`paths.migrate_legacy_mac_data`, never overwriting). The wake phrase recorded by
+   older versions is deleted at startup (`paths.remove_retired_data`).
 3. **Speaker profiles** — one JSON file per speaker in the platform data dir
    (`speakers/<name>.json`): name, embeddings (list of float vectors), `is_primary`.
    Skills sources are cloned under the same data dir (`skills/`).
 4. **Model store** — `models/<model-id>/v1/` in the data dir; the `v1` segment leaves
-   room for format migrations. The wake-word fingerprint (`wakeword/fingerprint.npz` +
-   `.json`), recordings and debug taps live in the data dir too.
+   room for format migrations. Recordings and debug taps live in the data dir too.
 
 ## Key patterns
 
@@ -328,9 +328,9 @@ Settings dialog (destroyed on close) checks its widget still exists before touch
   clones into a staging folder. Well-known installs are https only, redirects included,
   streamed under a 5 MB per-file and 50 MB per-skill cap.
 - **Model downloads** — every request gives up after 30 s without a byte; Git LFS files
-  are checked against their OID (SHA-256); Smart Turn, the wake-word encoder and the
-  sherpa-onnx release assets (GTCRN, DPDFNet, the speaker models, the Kokoro and Nemotron
-  archives) against a pinned SHA-256; espeak-ng data against git blob ids; one download
+  are checked against their OID (SHA-256); Smart Turn and the
+  sherpa-onnx release assets (GTCRN, DPDFNet, the speaker models, the Kokoro, Nemotron
+  and wake word archives) against a pinned SHA-256; espeak-ng data against git blob ids; one download
   per model at a time (`download_flight.py`), joined by a second request.
 
 ## Configuration management

@@ -34,20 +34,15 @@ class ModelGroup:
     models: tuple[LibraryModel, ...]
 
 
-def wakeword_encoder_model() -> LibraryModel:
-    async def download(progress: Progress) -> None:
-        from roomkit_ui.wakeword.encoder_download import download_encoder
-
-        await download_encoder(progress)
-
+def wakeword_model() -> LibraryModel:
     return LibraryModel(
-        catalog.WAKEWORD_ENCODER_ID,
-        "Wake-word encoder",
-        "Recognize your wake phrase locally · Whisper tiny encoder",
-        catalog.WAKEWORD_ENCODER_SIZE,
-        catalog.is_wakeword_encoder_downloaded,
-        download,
-        lambda: catalog.wakeword_encoder_path().unlink(missing_ok=True),
+        catalog.WAKEWORD_MODEL_ID,
+        "Kroko wake word (FR)",
+        "Recognize the phrase you type · French",
+        catalog.WAKEWORD_MODEL_SIZE,
+        catalog.is_wakeword_model_downloaded,
+        models.download_wakeword_model,
+        catalog.delete_wakeword_model,
     )
 
 
@@ -221,7 +216,7 @@ def model_groups() -> tuple[ModelGroup, ...]:
         ModelGroup(
             "wakeword",
             "Wake word",
-            "Record and manage your phrase in Wake Word. Detection also uses TEN VAD.",
-            (wakeword_encoder_model(),),
+            "Start a conversation with the phrase you type in Wake Word.",
+            (wakeword_model(),),
         ),
     )

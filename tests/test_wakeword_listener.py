@@ -1,190 +1,189 @@
-"""Listener arming: when it listens, when it stands down, what it hands over."""
+"""The listener over RoomKit's: when it listens, when it stands down, what it hands over."""
 
 from __future__ import annotations
 
-import pytest
+import asyncio
+import threading
+import time
 
-from roomkit_ui.wakeword.detector import Detection
+import pytest
+from roomkit.voice import WakeWordDetection, WakeWordDetector
+from roomkit.voice.capture import MockCaptureSource
+
 from roomkit_ui.wakeword.listener import WakeWordListener
 
-
-class FakeDetector:
-    def __init__(self, triggered: bool = True) -> None:
-        self.triggered = triggered
-        self.calls = 0
-        self.raises = False
-
-    @property
-    def ready(self) -> bool:
-        return True
-
-    def detect(self, pcm: bytes) -> Detection | None:
-        self.calls += 1
-        if self.raises:
-            raise RuntimeError("encoder exploded")
-        return Detection(triggered=self.triggered, distance=0.04, threshold=0.08, duration=1.4)
+_PHRASE = 7  # blocks filled with this byte are the wake phrase
 
 
-class FakeSource:
-    """Stand-in for roomkit's shared capture source."""
+class FakeDetector(WakeWordDetector):
+    name = "fake"
 
     def __init__(self) -> None:
-        self.marks = 0
-        self.subscribed = 0
-        self.unsubscribed = 0
+        self.heard = 0
+        self.raises = False
 
-    def mark(self) -> str:
-        self.marks += 1
-        return f"mark-{self.marks}"
+    def process(self, frame, stream):
+        self.heard += 1
+        if self.raises:
+            raise RuntimeError("recognizer exploded")
+        if frame.data[0] == _PHRASE:
+            return WakeWordDetection(phrase="salut marcel", elapsed_ms=20, confidence=0.9)
+        return None
 
-    def subscribe(self, callback, *, since=None, name=None):
-        self.subscribed += 1
-        source = self
+    def reset(self, stream) -> None:
+        pass
 
-        class _Sub:
-            def unsubscribe(self) -> None:
-                source.unsubscribed += 1
 
-        return _Sub()
+class World:
+    def __init__(self) -> None:
+        self.source = MockCaptureSource(sample_rate=16000)
+        self.detector = FakeDetector()
+        self.loads: list[threading.Thread] = []
+        self.marks: list = []
+        self.errors: list[str] = []
+        self.listener = WakeWordListener(self.source, self.load)
+        self.listener.detected.connect(self.marks.append)
+        self.listener.error.connect(self.errors.append)
+
+    def load(self) -> FakeDetector:
+        self.loads.append(threading.current_thread())
+        return self.detector
+
+    @property
+    def attached(self) -> bool:
+        return bool(self.source._subscribers)
+
+    async def listen(self) -> None:
+        self.listener.set_enabled(True)
+        await until(lambda: self.attached)
+
+
+async def until(condition) -> None:
+    for _ in range(300):
+        if condition():
+            return
+        await asyncio.sleep(0.01)
+    assert condition(), "the listener did not get there"
 
 
 @pytest.fixture
-def detector():
-    return FakeDetector()
+async def world(qapp):
+    world = World()
+    yield world
+    world.listener.close()
+    await asyncio.sleep(0)
 
 
-@pytest.fixture
-def source():
-    return FakeSource()
+async def test_it_hears_nothing_until_enabled(world):
+    world.listener.resume("settings")
+    await asyncio.sleep(0.05)
+    assert not world.listener.listening
+    assert not world.attached
+    assert not world.loads
 
 
-@pytest.fixture
-def listener(detector, source, monkeypatch, inline_jobs):
-    lis = WakeWordListener(detector, "/nonexistent/vad.onnx", source=source, jobs=inline_jobs)
-    monkeypatch.setattr(lis._capture, "_build_vad", lambda: object())
-    yield lis
-    lis.close()  # an armed listener runs a VAD thread until it is closed
+async def test_the_model_loads_once_off_the_qt_thread(world):
+    await world.listen()
+    world.listener.suspend("dictation")
+    await until(lambda: not world.attached)
+    world.listener.resume("dictation")
+    await until(lambda: world.attached)
+    assert len(world.loads) == 1
+    assert world.loads[0] is not threading.main_thread()
 
 
-# -- arming ------------------------------------------------------------------
+async def test_standing_down_while_the_model_loads_does_not_load_it_twice(world):
+    gate = threading.Event()
+    load = world.load
+    world.listener._load_detector = lambda: gate.wait(5) and load()
+    world.listener.set_enabled(True)
+    await asyncio.sleep(0.02)
+    world.listener.suspend("settings")
+    world.listener.resume("settings")
+    gate.set()
+    await until(lambda: world.attached)
+    assert len(world.loads) == 1
 
 
-def test_does_not_listen_until_enabled(listener):
-    assert not listener.listening
+async def test_the_phrase_hands_over_a_mark_that_replays_it_and_what_follows(world):
+    await world.listen()
+    world.source.feed_blocks(1, fill=1)
+    phrase = world.source.feed_blocks(1, fill=_PHRASE)
+    await until(lambda: world.marks)
+    request = world.source.feed_blocks(2, fill=3)
+    replayed: list[bytes] = []
+    world.source.subscribe(lambda frame: replayed.append(frame.data), since=world.marks[0])
+    assert replayed[-3:] == phrase + request
 
 
-def test_listens_once_enabled(listener, source):
-    listener.set_enabled(True)
-    assert listener.listening
-    assert source.subscribed == 1
+async def test_it_stands_down_by_itself_once_the_phrase_is_heard(world):
+    await world.listen()
+    world.source.feed_blocks(1, fill=_PHRASE)
+    await until(lambda: world.marks)
+    assert not world.listener.listening
+    assert not world.attached  # or it would hear the assistant
+    world.listener.resume("session")
+    await until(lambda: world.attached)
+    world.source.feed_blocks(1, fill=_PHRASE)
+    await until(lambda: len(world.marks) == 2)
 
 
-def test_stands_down_while_a_session_runs(listener, source):
-    """Left armed, it would hear the assistant's reply and wake on it."""
-    listener.set_enabled(True)
-    listener.suspend("session")
-    assert not listener.listening
-    assert source.unsubscribed == 1
+async def test_other_speech_keeps_it_listening(world):
+    await world.listen()
+    world.source.feed_blocks(5, fill=1)
+    await until(lambda: world.detector.heard == 5)
+    assert world.listener.listening
+    assert not world.marks
 
 
-def test_resumes_after_the_session_ends(listener):
-    listener.set_enabled(True)
-    listener.suspend("session")
-    listener.resume("session")
-    assert listener.listening
+async def test_it_listens_again_only_when_no_reason_to_stand_down_remains(world):
+    await world.listen()
+    world.listener.suspend("session")
+    world.listener.suspend("dictation")
+    world.listener.resume("session")
+    assert not world.listener.listening
+    world.listener.resume("dictation")
+    assert world.listener.listening
 
 
-def test_suspensions_are_reference_counted(listener):
-    """Dictation ending must not re-arm while a session is still running."""
-    listener.set_enabled(True)
-    listener.suspend("session")
-    listener.suspend("dictation")
-    listener.resume("dictation")
-    assert not listener.listening
-    listener.resume("session")
-    assert listener.listening
+async def test_a_phrase_heard_as_it_stands_down_opens_nothing(world):
+    await world.listen()
+    world.source.feed_blocks(1, fill=_PHRASE)
+    time.sleep(0.1)  # recognized on its thread while the loop is busy here
+    assert world.detector.heard == 1
+    world.listener.suspend("settings")
+    await asyncio.sleep(0.05)
+    assert not world.marks
 
 
-def test_disabling_stops_listening(listener):
-    listener.set_enabled(True)
-    listener.set_enabled(False)
-    assert not listener.listening
+async def test_a_failure_is_reported_and_the_next_arming_tries_again(world):
+    world.detector.raises = True
+    await world.listen()
+    world.source.feed_blocks(1, fill=1)
+    await until(lambda: world.errors)
+    assert "recognizer exploded" in world.errors[0]
+    assert not world.listener.listening
+    world.detector.raises = False
+    world.listener.resume("session")
+    await until(lambda: world.attached)
 
 
-def test_enabling_while_suspended_does_not_listen(listener):
-    listener.suspend("session")
-    listener.set_enabled(True)
-    assert not listener.listening
+async def test_a_model_that_fails_to_load_is_reported_and_loaded_again(world):
+    load = world.listener._load_detector
+
+    def broken():
+        raise OSError("model file is damaged")
+
+    world.listener._load_detector = broken
+    world.listener.set_enabled(True)
+    await until(lambda: world.errors)
+    assert "model file is damaged" in world.errors[0]
+    world.listener._load_detector = load
+    world.listener.resume("session")
+    await until(lambda: world.attached)
 
 
-# -- detection ---------------------------------------------------------------
-
-
-def test_emits_the_mark_taken_at_speech_start(listener, source):
-    """The session must replay from before the wake word, not after it."""
-    listener.set_enabled(True)
-    received = []
-    listener.detected.connect(lambda mark, dist: received.append((mark, dist)))
-
-    listener._on_speech_started()
-    listener._on_segment(b"\x00\x00" * 16000, 1.0)
-
-    assert received == [("mark-1", 0.04)]
-
-
-def test_stands_down_on_detection(listener):
-    listener.set_enabled(True)
-    listener._on_speech_started()
-    listener._on_segment(b"\x00\x00" * 16000, 1.0)
-    assert not listener.listening
-
-
-def test_non_matching_speech_keeps_listening(listener, detector):
-    detector.triggered = False
-    listener.set_enabled(True)
-    listener._on_segment(b"\x00\x00" * 16000, 1.0)
-    assert listener.listening
-
-
-def test_mark_is_consumed_so_it_cannot_be_replayed_twice(listener):
-    listener.set_enabled(True)
-    received = []
-    listener.detected.connect(lambda mark, dist: received.append(mark))
-
-    listener._on_speech_started()
-    listener._on_segment(b"\x00\x00" * 16000, 1.0)
-    listener.resume("session")
-    listener._on_segment(b"\x00\x00" * 16000, 1.0)
-
-    assert received == ["mark-1", None]
-
-
-def test_detector_failure_surfaces_and_keeps_listening(listener, detector):
-    """A broken encoder must be reported, not silently stop the wake word."""
-    detector.raises = True
-    listener.set_enabled(True)
-    errors = []
-    listener.error.connect(errors.append)
-
-    listener._on_segment(b"\x00\x00" * 16000, 1.0)
-
-    assert errors
-    assert listener.listening
-
-
-# -- without a shared source -------------------------------------------------
-
-
-def test_mark_is_none_without_a_shared_source(detector, monkeypatch, inline_jobs):
-    """Older roomkit: the session still opens, only the backlog is lost."""
-    lis = WakeWordListener(detector, "/nonexistent/vad.onnx", source=None, jobs=inline_jobs)
-    monkeypatch.setattr(lis._capture, "_build_vad", lambda: object())
-    monkeypatch.setattr(lis._capture, "_open_stream", lambda: object())
-    lis.set_enabled(True)
-
-    received = []
-    lis.detected.connect(lambda mark, dist: received.append(mark))
-    lis._on_speech_started()
-    lis._on_segment(b"\x00\x00" * 16000, 1.0)
-
-    assert received == [None]
+async def test_closing_lets_go_of_the_microphone(world):
+    await world.listen()
+    world.listener.close()
+    await until(lambda: not world.attached)

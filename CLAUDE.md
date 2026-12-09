@@ -135,9 +135,8 @@ src/roomkit_ui/
 ├── providers/           # LLM factories, lazy registry: anthropic, openai, gemini, local (vLLM/Ollama), llamacpp;
 │                        #  llm_settings(): a role's own model (background tasks, text chat) over Think · LLM's
 ├── tts/                 # TTS factories, lazy registry: piper, kokoro, qwen3, neutts, pocket, vui, gradium, elevenlabs, azure, gemini, _util
-├── wakeword/            # controller (shared mic + listener lifetime), listener, capture (mic → VAD → segments),
-│                        #  resample, jobs (SerialWorker), detector, features (whisper encoder), dtw, fingerprint,
-│                        #  enroller, encoder_download, page_sensitivity
+├── wakeword/            # controller (shared mic + listener lifetime), listener (when roomkit's listener runs),
+│                        #  phrase (typed phrase checks, sensitivity, the recognizer)
 └── widgets/
     ├── main_window.py     # Main window layout + Engine↔UI signal wiring
     ├── conversation_home.py # Compact welcome, violet background + history header
@@ -166,7 +165,6 @@ src/roomkit_ui/
     ├── session_drawer.py  # Active models by role, usage and searchable tools/skills; live updates
     ├── hotkey_button.py   # Interactive hotkey capture widget
     ├── dictation_log.py   # Dictation event log window
-    ├── wakeword_wizard.py # Guided wake-word enrolment
     ├── voice_name_dialog.py # "Who is this?" when a voice's name is clicked in the chat
     ├── skill_approval_dialog.py # "Allow this skill to run programs?", non-blocking, Refuse by default
     ├── install_offer.py   # "<X> is not installed. [Install]" under a provider combo and in the chat
@@ -236,7 +234,7 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 - Live palette styles use `theme_live.themed_style(widget, lambda c: ...)`; callbacks are parented to their widget and replaced on state changes. Do not rebuild pages to switch themes or cache a palette for later rendering. Search metadata lives in `PageSpec.search`; it contains labels, aliases and control paths, never entered values.
 - Models & components keeps the `models` page ID; its two tabs own model files and optional dependencies separately. `model_jobs.ModelDownloads` owns async download tasks for the application; pages subscribe through Qt slots so destroying one disconnects its updates. Keep the late-progress guard and backend `download_flight` deduplication. Refresh/filter/theme changes must not start work or rebuild rows. `ComponentInstaller.last_result` keeps the outcome and restart action when Settings reopens.
 - Integrations owns the four saved slices for Skills, MCP and CLI; its child views stay alive across tab switches. List filtering hides rows without changing configuration indices. OAuth snapshots credentials before scheduling work and binds feedback to server ID + URL. Git source feedback belongs to its URL, so completion never reports success on another source being edited. An enabled integration or stored token does not establish a working connection.
-- Dictation retains unavailable model IDs as labelled choices. Wake Word shares `model_jobs` and model rows with the library; no page-owned download task. Opening its page supplies pending audio/provider values to the recording wizard. Refresh may disable activation when prerequisites are absent, but must preserve its checked value and allow switching an unavailable feature off. Recording/forgetting a phrase changes its file immediately; other preferences save on close.
+- Dictation retains unavailable model IDs as labelled choices. Wake Word shares `model_jobs` and model rows with the library; no page-owned download task. Refresh may disable activation when prerequisites are absent, but must preserve its checked value and allow switching an unavailable feature off.
 - `load_settings()` asks the OS keyring for every secret, on the calling thread: never on an engine state change nor from a worker thread. `load_setting(key)` reads one non-secret value without it; `ComposerDictation` keeps the saved setup and reads it again when Settings closes
 - `save_settings` deletes the secrets saved MCP servers and CLI tools no longer name (`forget_removed_secrets`): a new kind of secret of theirs goes in `mcp_secret_names` / `cli_secret_names` too
 - On macOS a pynput Listener is created once per `HotkeyListener`: another crashes the process (SIGTRAP). Off, it stays open without a matcher (`_pause`); the pynput thread reads `_matcher`, replaced whole, never edited
@@ -320,4 +318,5 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 
 ### Wake word
 - The shared mic source runs only while the wake word is enabled; otherwise the engine's capture source is cleared and sessions open the device themselves. `wakeword/controller.py` owns that lifetime
-- Heavy work (whisper encoder, DTW) goes through `wakeword/jobs.py`'s `SerialWorker`, never the Qt thread. A capture recreates its queues on each start, and never closes the device from inside the drain (`stream.stop()` there deadlocks the UI)
+- roomkit recognizes the phrase (`SherpaOnnxWakeWordDetector.kroko_fr`, French only) on a thread of its own; the model loads through `asyncio.to_thread`, once per listener. The controller's `error` says what is missing when the wake word is on and cannot listen
+- sherpa-onnx 1.13.4 must not come back: on macOS arm64 the wake word's model transcribes nothing with it, without an error

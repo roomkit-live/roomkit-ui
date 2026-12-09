@@ -37,16 +37,19 @@ from roomkit_ui.model_catalog import (
     SMART_TURN_MODEL_ID,
     SMART_TURN_SHA256,
     SMART_TURN_URL,
+    WAKEWORD_ARCHIVE,
     ReleaseArchive,
     espeak_ng_data_path,
     get_models_dir,
     is_espeak_ng_downloaded,
     is_kokoro_downloaded,
+    is_wakeword_model_downloaded,
     kokoro_model_path,
     model_path,
     speaker_model_path,
     tts_model_path,
     vad_model_path,
+    wakeword_model_path,
 )
 
 _RAW_URL = "https://raw.githubusercontent.com/anganyAI/edge-ai-models/main"
@@ -322,6 +325,14 @@ def _download_kokoro_sync(progress: ProgressCallback | None = None) -> None:
     if is_kokoro_downloaded():
         return
     _download_archive(KOKORO_ARCHIVE, kokoro_model_path(), progress)
+
+
+@single_flight
+def _download_wakeword_model_sync(progress: ProgressCallback | None = None) -> None:
+    """Download and unpack the wake word model (blocking)."""
+    if is_wakeword_model_downloaded():
+        return
+    _download_archive(WAKEWORD_ARCHIVE, wakeword_model_path(), progress)
 
 
 def _download_archive(

@@ -6,13 +6,9 @@ word is enabled.  Sessions take their audio from it while it does, which is
 what lets them replay the words spoken before they existed; when it does
 not, they open the device themselves.
 
-Settings apply as soon as they are saved — enabling, sensitivity, a
-re-recorded phrase, another microphone — and the listener stands down
-while Settings is open, so recording the phrase again cannot wake it.
-
-Nothing here stops the device from inside the capture drain: every path
-that releases it is driven by a setting being saved, a session ending or
-the application quitting (see ``SegmentCapture.stop`` for why).
+Settings apply as soon as they are saved — enabling, sensitivity, another
+phrase, another microphone — and the listener stands down while Settings is
+open, so saying the phrase there opens nothing.
 """
 
 from __future__ import annotations
@@ -22,8 +18,6 @@ from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QObject, Signal
-
-from roomkit_ui.wakeword.capture import SAMPLE_RATE
 
 logger = logging.getLogger(__name__)
 
@@ -38,10 +32,14 @@ _SESSION = "session"
 _SOURCE_SETTINGS = ("input_device", "conversation_mode", "provider")
 
 
+class WakeWordNotReadyError(RuntimeError):
+    """The wake word is on and something it needs is missing; says what."""
+
+
 class WakeWordController(QObject):
     """Owns the shared microphone and the listener, and when each runs."""
 
-    detected = Signal(object)  # replay mark on the shared source, or None
+    detected = Signal(object)  # replay mark on the shared source
     error = Signal(str)
 
     def __init__(
@@ -78,8 +76,8 @@ class WakeWordController(QObject):
         """Make the wake word match *settings*, at launch or once saved.
 
         The listener is rebuilt every time — that is what picks up a new
-        sensitivity or a re-recorded phrase; the device is reopened only
-        when what it was opened with changed.
+        sensitivity or phrase; the device is reopened only when what it was
+        opened with changed.
         """
         if _SESSION in self._suspended_by:
             # The session is subscribed to the source: rebuilding now would
@@ -92,9 +90,12 @@ class WakeWordController(QObject):
             self._release_source()
             return
         source = self._source_for(settings)
-        listener = self._build_listener(settings, source)
-        if listener is None:
+        try:
+            listener = self._build_listener(settings, source)
+        except WakeWordNotReadyError as exc:
+            logger.warning("Wake word enabled but not listening: %s", exc)
             self._release_source()
+            self.error.emit(f"The wake word cannot listen yet. {exc} See Settings → Wake Word.")
             return
         if not self._acquire_source():
             # Armed on a source that captures nothing, it would look on and
@@ -104,7 +105,7 @@ class WakeWordController(QObject):
         self._adopt(listener)
 
     def _adopt(self, listener: Any) -> None:
-        listener.detected.connect(lambda mark, _distance: self.detected.emit(mark))
+        listener.detected.connect(self.detected)
         listener.error.connect(self.error)
         for reason in self._suspended_by:
             listener.suspend(reason)
@@ -144,10 +145,7 @@ class WakeWordController(QObject):
         return self._source
 
     def _acquire_source(self) -> bool:
-        """Hold the shared device, and whether there is audio to listen to: an
-        install without a shared source lets the listener open its own."""
-        if self._source is None:
-            return True
+        """Hold the shared device; whether there is audio to listen to."""
         if not self._source_running:
             try:
                 self._source.start()
@@ -191,85 +189,36 @@ class WakeWordController(QObject):
 
 
 def build_capture_source(settings: dict) -> Any:
-    """Open the shared microphone, when this roomkit provides one.
+    """The shared microphone, stopped: the controller decides when it runs.
 
     Shared so that a session subscribes to a device already capturing,
     instead of the listener handing it back and the session reopening it —
     a gap of a few hundred milliseconds landing exactly while the user is
-    still talking.  Returns None on an install without the primitive, where
-    everything still works minus the replay.
-
-    The source is returned stopped: the controller starts it, and owns
-    when it stops.
+    still talking.  The source owns the input format and refuses a
+    conflicting one, so it runs at the rate a session in the configured
+    mode asks for.
     """
-    try:
-        from roomkit.voice.capture import LocalMicSource
-    except ImportError:
-        logger.info(
-            "roomkit has no shared capture source — the wake word will open its "
-            "own device and speech before the session will not be replayed"
-        )
-        return None
+    from roomkit.voice.capture import LocalMicSource
+
+    from roomkit_ui.engine_audio import session_input_rate
 
     return LocalMicSource(
         input_device=settings.get("input_device"),
-        sample_rate=capture_rate(settings),
+        sample_rate=session_input_rate(settings),
         backlog_seconds=10,
     )
 
 
-def capture_rate(settings: dict) -> int:
-    """The rate the wake word hears the microphone at.
-
-    The shared source owns the input format and refuses a conflicting one,
-    so it runs at the rate a session in the configured mode asks for: the
-    provider's transport rate in realtime, 16 kHz in voice-channel mode.
-    Enrolment records at this rate too, so its takes are converted to
-    16 kHz exactly as detection's audio will be.  Without the shared
-    source the listener opens the device at 16 kHz itself.
-    """
-    try:
-        import roomkit.voice.capture  # noqa: F401
-    except ImportError:
-        return SAMPLE_RATE
-
-    from roomkit_ui.engine_audio import session_input_rate
-
-    return session_input_rate(settings)
-
-
 def build_listener(settings: dict, source: Any) -> Any:
-    """Assemble the wake-word listener, or None when it cannot run."""
-    from roomkit_ui.features import is_available
-    from roomkit_ui.model_catalog import (
-        is_vad_model_downloaded,
-        is_wakeword_encoder_downloaded,
-        vad_model_path,
-        wakeword_encoder_path,
-    )
-    from roomkit_ui.wakeword import load as load_fingerprint
-    from roomkit_ui.wakeword.detector import EmbeddingWakeDetector
+    """The listener for the phrase in *settings*, its model not loaded yet.
+
+    Raises :class:`WakeWordNotReadyError` when it cannot run.
+    """
     from roomkit_ui.wakeword.listener import WakeWordListener
-    from roomkit_ui.wakeword.page_sensitivity import apply_sensitivity
+    from roomkit_ui.wakeword.phrase import load_detector, not_ready_reason
 
-    if not is_available("wakeword") or not is_vad_model_downloaded("ten-vad"):
-        logger.warning("Wake word enabled but its dependencies are missing — skipping")
-        return None
-    if not is_wakeword_encoder_downloaded():
-        logger.warning("Wake word enabled but the encoder is not downloaded — skipping")
-        return None
-
-    fingerprint = load_fingerprint()
-    if fingerprint is None or not fingerprint.usable:
-        logger.warning("Wake word enabled but no phrase is enrolled — skipping")
-        return None
-
-    apply_sensitivity(fingerprint, str(settings.get("wakeword_sensitivity", "balanced")))
-    detector = EmbeddingWakeDetector(str(wakeword_encoder_path()), fingerprint)
-    logger.info("Wake word armed: %r", fingerprint.label)
-    return WakeWordListener(
-        detector,
-        str(vad_model_path("ten-vad") / "ten-vad.int8.onnx"),
-        input_device=settings.get("input_device"),
-        source=source,
-    )
+    phrase = str(settings.get("wakeword_phrase", ""))
+    if reason := not_ready_reason(phrase):
+        raise WakeWordNotReadyError(reason)
+    sensitivity = str(settings.get("wakeword_sensitivity", "balanced"))
+    return WakeWordListener(source, lambda: load_detector(phrase, sensitivity))

@@ -212,38 +212,35 @@ def delete_dpdfnet() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Wake word encoder (whisper-tiny's encoder alone)
+# Wake word model (Kroko's French streaming recognizer)
 # ---------------------------------------------------------------------------
-# Only the encoder: it turns a speech segment into a comparable acoustic
-# sequence.  The decoder is 97 of whisper-tiny's 109 MB and would only give
-# us text, which is exactly what the wake word must not depend on.
+# Not the Kroko that dictation offers (kroko-streaming-fr): RoomKit's wake word
+# detector is made for, and was measured on, these weights.
 
-WAKEWORD_ENCODER_ID = "wakeword-encoder"
-WAKEWORD_ENCODER_SIZE = "~12 MB"
-_WAKEWORD_ENCODER_FILENAME = "tiny-encoder.int8.onnx"
-# sherpa-onnx's whisper-tiny export (input "mel", output n_layer_cross_k),
-# which features.WhisperEmbedder is written against.  Pinned to a commit so
-# the digest below stays the file's: an upstream re-export would otherwise
-# fail the check rather than silently change what detection measures.
-WAKEWORD_ENCODER_URL = (
-    "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/"
-    "65176e2deb88badc814a94058666cadccc29b61c/tiny-encoder.int8.onnx"
+WAKEWORD_MODEL_ID = "wakeword-kroko-fr"
+WAKEWORD_MODEL_SIZE = "~57 MB"
+# The sha256 roomkit pins for the same archive (roomkit.local_models).
+WAKEWORD_ARCHIVE = ReleaseArchive(
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
+    "sherpa-onnx-streaming-zipformer-fr-kroko-2025-08-06.tar.bz2",
+    "e6ffd3dc43725cd6c8137b05c739f15607d0df946b9b90eb141e10059efca024",
+    57_220_361,
+    "sherpa-onnx-streaming-zipformer-fr-kroko-2025-08-06",
 )
-WAKEWORD_ENCODER_BYTES = 12_937_772
-WAKEWORD_ENCODER_SHA256 = "d24fb083ae3b1041fc24e97971d60e280c9342201fbb67b0ab428a8b4a51a434"
+_WAKEWORD_FILES = ("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt")
 
 
-def wakeword_encoder_path() -> Path:
-    """Path to the wake-word encoder ONNX file."""
-    return get_models_dir() / WAKEWORD_ENCODER_ID / _WAKEWORD_ENCODER_FILENAME
+def wakeword_model_path() -> Path:
+    """The folder of the wake word model's files."""
+    return get_models_dir() / WAKEWORD_MODEL_ID / "v1"
 
 
-def is_wakeword_encoder_downloaded() -> bool:
-    return wakeword_encoder_path().is_file()
+def is_wakeword_model_downloaded() -> bool:
+    return all((wakeword_model_path() / name).is_file() for name in _WAKEWORD_FILES)
 
 
-def delete_wakeword_encoder() -> None:
-    d = get_models_dir() / WAKEWORD_ENCODER_ID
+def delete_wakeword_model() -> None:
+    d = get_models_dir() / WAKEWORD_MODEL_ID
     if d.exists():
         shutil.rmtree(d)
 

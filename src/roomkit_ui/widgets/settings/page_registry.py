@@ -323,19 +323,16 @@ PAGE_SPECS = (
         _WakeWordPage,
         "refresh",
         search=(
+            SearchTarget("Wake phrase", "mot réveil éveil phrase activation", "_phrase"),
             SearchTarget(
-                "Record a wake phrase",
-                "mot réveil enregistrer phrase enrollment",
-                "_setup_button",
-                disclosure="requirements",
-                fallback="requirements.button",
-                unavailable="Install the required components and files before recording a phrase.",
+                "Wake word model", "mot réveil éveil kroko modèle fichiers prérequis", "_model_row"
             ),
             SearchTarget(
-                "Wake word local files",
-                "mot réveil encoder ten vad fichiers prérequis",
-                "_encoder_row",
-                disclosure="requirements",
+                "Listen for the wake word",
+                "mot réveil éveil activer écouter hands-free",
+                "_enabled",
+                fallback="_phrase",
+                unavailable="Type a phrase and download its model to listen for it.",
             ),
             SearchTarget("Wake word sensitivity", "mot réveil sensibilité phrase", "_sensitivity"),
             SearchTarget(

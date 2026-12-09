@@ -87,5 +87,11 @@ MODEL_LICENSES: dict[str, ModelLicense] = {
     "3dspeaker-campplus-voxceleb": ModelLicense(
         "Apache-2.0", "3D-Speaker", f"{_GITHUB}/modelscope/3D-Speaker"
     ),
-    "wakeword-encoder": ModelLicense("Apache-2.0", "OpenAI", f"{_HF}/openai/whisper-tiny"),
+    # Published before Kroko's Community models: the terms of its page at that date.
+    "wakeword-kroko-fr": ModelLicense(
+        "Noncommercial use",
+        "Banafo (Kroko)",
+        f"{_HF}/Banafo/Kroko-ASR/blob/c683ee760ec77c86ab49dd9bf524e72ef1a47b3d/README.md",
+        "Free for noncommercial use only. Commercial use needs a license from Banafo.",
+    ),
 }

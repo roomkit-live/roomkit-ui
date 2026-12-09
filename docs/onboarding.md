@@ -132,7 +132,7 @@ add logic that is testable without Qt, add a pytest target with it (see
 | Add an optional backend | `pyproject.toml` extras, `features.py` (the Components tab and Install offers follow from it) |
 | Add a tool | `builtin_tools.py` (builtin), or declare a CLI tool / MCP server in Settings → Integrations |
 | Touch teardown/cleanup | `engine.py:_cleanup`, `cleanup.py` |
-| Work on the wake word | `wakeword/` (start with `controller.py`), `widgets/wakeword_wizard.py` |
+| Work on the wake word | `wakeword/` (start with `controller.py`) |
 | Add a settings field | `widgets/settings/<page>.py` + key in `settings.py` (secrets: `settings_secrets.py`) |
 | Debug "model didn't call my tool" | `DEBUG=1`, and `ROOMKIT_GEMINI_DEBUG=1` (roomkit-side) |
 | Build a release bundle | `./scripts/build_app.sh`, `.github/workflows/build.yml` |

@@ -235,13 +235,6 @@ class SettingsPanel(QDialog):
         page = self.page(key)
         self._stack.setCurrentWidget(self._scrolls[key])
         self._breadcrumb.setText(f"Settings  /  {spec.group}  /  {spec.title}")
-        if key == "wakeword":
-            # Pending choices only: a page never opened still holds the saved ones.
-            pending: dict = {}
-            for source in ("audio", "conversation"):
-                if (built := self._page_widgets.get(source)) is not None:
-                    pending.update(built.get_settings())
-            page.set_capture_settings(pending)
         if spec.refresh:
             getattr(page, spec.refresh)()
 

@@ -87,7 +87,7 @@ xattr -cr "RoomKit UI.app"
 - **Local LLM with nothing to install** — llama.cpp: roomkit downloads a pinned `llama-server` and the GGUF model at first use
 - **Local TTS** — offline text-to-speech with Piper, Kokoro (37 voices in five languages), Pocket TTS (seven languages, voice clone), Vui (English, NVIDIA GPU, replies inside the conversation, voice clone), Qwen3-TTS (voice clone), and NeuTTS (voice clone)
 - **Who is speaking** — with Meta Muse as the STT, the voices are told apart live, no enrolment: click a speaker in the chat to name them, the assistant names those who introduce themselves, and "Listen only to primary speaker" follows your name. With local STT, enrolled voices are recognised offline
-- **Wake word** — say an enrolled phrase to open a session; detection runs locally and nothing leaves the machine until it fires. Optional hang-up once the conversation goes quiet
+- **Wake word** — type a phrase in French, say it to open a session; detection runs locally and nothing leaves the machine until it fires. Optional hang-up once the conversation goes quiet
 - **Conversation history** — separate threads with automatic titles, 30 recent conversations, title search, rename and delete; reopen a thread with its own context, images and saved tool results
 - **Real-time voice** — full-duplex voice conversation with interruption support; in Voice Channel mode, barge-in can be off, on any speech, or on words only (an "ok" or "mm-hmm" lets the assistant go on)
 - **Clean speech** — the Voice Channel voice skips emoji, tool JSON and stage directions
@@ -152,7 +152,7 @@ the dialog links to **System Settings → Privacy & Security → Camera**.
 | `local-voice` | Offline speech: sherpa-onnx STT, Piper TTS, VAD, speaker diarization |
 | `llamacpp` | llama.cpp, a local GGUF model; roomkit fetches `llama-server` and the model at first use |
 | `dictation` | Global-hotkey dictation (implies `local-voice`) |
-| `wakeword` | Wake word detection (implies `local-voice`; onnxruntime runs the whisper encoder it matches with) |
+| `wakeword` | Wake word detection (same packages as `local-voice`) |
 | `mcp-apps` | Embedded MCP App web UIs, notification sounds, audio preview |
 | `camera` | Camera capture and review for image attachments |
 | `telemetry` | OpenTelemetry / OTLP trace export |
@@ -202,11 +202,11 @@ Requires cuDNN 9 and the sherpa-onnx CUDA wheel:
 sudo apt-get install cudnn9-cuda-12
 
 # Install the CUDA wheel of the locked sherpa-onnx version (after uv sync)
-uv pip install "sherpa-onnx==1.13.4+cuda12.cudnn9" \
+uv pip install "sherpa-onnx==1.13.8+cuda12.cudnn9" \
     -f https://k2-fsa.github.io/sherpa/onnx/cuda.html
 ```
 
-Match the version to what `uv pip show sherpa-onnx` reports (1.13.4 in the current
+Match the version to what `uv pip show sherpa-onnx` reports (1.13.8 in the current
 lock). Since 1.13 the CPU build keeps its native libraries in a separate
 `sherpa-onnx-core` package, at the same paths the self-contained CUDA wheel
 writes, so a CUDA wheel of another version mixes two builds' libraries.
@@ -318,19 +318,16 @@ permissions for the app or terminal that launched it.
 
 ### Wake word
 
-1. Go to **Settings > Wake Word**. Open **Components & local models** to install any
-   missing component and download the encoder (~12 MB) and TEN VAD. Downloads continue
-   if you close Settings; their progress is shared with **Models & components**
-2. Click **Record a phrase…** and follow the guided recording: the phrase said
-   normally, more quietly and from further away, then a few words that sound
-   close to it and must not wake it
-3. Enable **Listen for the wake word**. Saying the phrase opens a session, and what
-   you say right after it reaches the assistant. **Automatic hangup** returns to
-   listening after the configured quiet period
+1. Go to **Settings > Wake Word** and type your phrase, in French and in two words or
+   more ("Salut Marcel"). There is nothing to record
+2. Download the model that recognizes it (~57 MB). It is free for noncommercial use only.
+   The download goes on if you close Settings
+3. Switch on **Listen for the wake word**, then close Settings. Saying the phrase opens a
+   session, and what you say right after it reaches the assistant. **Automatic hangup**
+   returns to listening after the configured quiet period
 
 The wake word stands down during a session, during dictation and while Settings
 is open.
-Recording or forgetting a phrase takes effect immediately; other settings save on close.
 
 ## Documentation
 
@@ -360,8 +357,8 @@ src/roomkit_ui/
 ├── settings*.py, secret_store.py                        # QSettings + keyring
 ├── theme.py, icons.py, sounds.py, constants.py, aec_dump.py
 ├── providers/, tts/            # LLM and TTS factories (lazy registries)
-├── wakeword/                   # Wake word: capture, detection, enrolment
-└── widgets/                    # Main window, chat, MCP App views, wake-word wizard,
+├── wakeword/                   # Wake word: shared microphone, listener, typed phrase
+└── widgets/                    # Main window, chat, MCP App views,
                                 #  settings workspace with grouped navigation
 ```
 

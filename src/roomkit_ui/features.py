@@ -98,9 +98,7 @@ FEATURES: dict[str, Feature] = {
     # The global shortcuts alone (dictation's, the conversation's): pynput, and
     # on macOS the AppKit it pulls in.  Local dictation also needs sherpa-onnx.
     "hotkey": Feature("dictation", "Global hotkey support", ("pynput",)),
-    # sherpa_onnx supplies the VAD that gates the detector; onnxruntime runs
-    # the whisper encoder that turns a segment into a comparable embedding.
-    "wakeword": Feature("wakeword", "Wake word detection", ("onnxruntime", "sherpa_onnx")),
+    "wakeword": Feature("wakeword", "Wake word detection", ("sherpa_onnx",)),
     "mcp-apps": Feature(
         "mcp-apps",
         "MCP Apps, notification sounds and audio preview",

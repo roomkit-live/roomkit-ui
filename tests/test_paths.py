@@ -85,3 +85,16 @@ def test_an_old_cache_next_to_the_new_one_is_dropped_not_reported_again(home, mo
     assert not (legacy / "cache").exists()  # rebuilt by the app: nothing lost
     assert (legacy / "models").exists()  # user data: never dropped
     assert not (new / "cache" / "old.svg").exists()
+
+
+def test_the_recorded_wake_phrase_of_older_versions_is_deleted(home):
+    models = paths.data_dir() / "models"
+    for kept in (paths.data_dir() / "wakeword", models / "wakeword-encoder", models / "other"):
+        kept.mkdir(parents=True)
+        (kept / "file").write_text("x")
+
+    paths.remove_retired_data()
+    paths.remove_retired_data()  # nothing left to remove
+
+    assert not (paths.data_dir() / "wakeword").exists()  # a voice print no page could delete
+    assert [folder.name for folder in models.iterdir()] == ["other"]

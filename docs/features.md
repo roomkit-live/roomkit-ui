@@ -193,18 +193,19 @@ but never the classifier's or the thinker's.
 
 ### Wake word
 
-Settings → Wake Word. Detection runs locally and continuously; nothing leaves the
-machine until the phrase is heard, which opens a session. It compares sound to sound — no
-transcription — so the phrase works in any language.
+Settings → Wake Word. Type a phrase in French, say it, and a session opens. Detection runs
+locally and continuously; nothing leaves the machine until the phrase is heard.
 
-- **Enrolment** — a guided wizard records the phrase said normally, more quietly and
-  from further away, then words that sound close and must not wake it; the threshold is
-  measured between the two, and the wizard says when they overlap and suggests a more
-  distinctive phrase. Components & local models on this page offers the whisper-tiny
-  encoder (~12 MB) and TEN VAD, using the same progress and retry state as the library.
-  Closing Settings does not interrupt a download. Recording and forgetting a phrase
-  update it immediately; recording uses pending microphone/provider choices.
-- **Sensitivity** — Cautious, Balanced or Responsive, scaling the measured threshold.
+- **Phrase** — any French words, two or more preferably; there is nothing to record. It is
+  checked as you type: one too short, or with digits, is refused with the reason. Other
+  languages are not recognized.
+- **Model** — Kroko's French streaming recognizer (~57 MB), free for noncommercial use
+  only, which the page says before the download. It shares its progress and retry state
+  with the library; closing Settings does not interrupt it.
+- **Sensitivity** — Cautious, Balanced or Responsive: how far from the phrase speech may
+  sound.
+- When the wake word is on and cannot listen (no phrase, no model), a notification says
+  what is missing.
 - **Replay** — the request said right after the phrase reaches the provider: sessions
   subscribe to the shared microphone and replay from the wake mark (both modes, when the
   microphone's rate fits the session).
@@ -215,7 +216,7 @@ transcription — so the phrase works in any language.
 - The listener stands down during a session, during dictation and while Settings is open.
   With the wake word off, the shared microphone is released.
 
-(`wakeword/`, `widgets/wakeword_wizard.py`, `session_ending.py`, `wakeword` extra)
+(`wakeword/`, `session_ending.py`, `wakeword` extra)
 
 ### Conversation memory
 
@@ -409,8 +410,8 @@ offers Save image…. The file is the image as the chat keeps it (PNG or JPEG).
 
 Settings → Models & components → Local models manages local models: STT (Whisper, Parakeet, Zipformer,
 Kroko FR and EN, Nemotron 3.5 streaming in 35 languages), TTS (3 Piper French voices, espeak-ng data), VAD (TEN, Silero), speaker
-embeddings (TitaNet, WeSpeaker, CAM++), GTCRN and DPDFNet denoisers, Smart Turn v3.2 and the wake-word
-encoder. Vui's weights (model, codec, four voices; and the speaker encoder it clones a clip
+embeddings (TitaNet, WeSpeaker, CAM++), GTCRN and DPDFNet denoisers, Smart Turn v3.2 and the wake word
+model. Vui's weights (model, codec, four voices; and the speaker encoder it clones a clip
 with) and Pocket TTS's (the model and voice of the saved language) download here too,
 into the Hugging Face cache those libraries read, so a session no longer fetches
 gigabytes as it starts. Downloads resolve
@@ -569,14 +570,14 @@ its own Dictation language sets another or Auto-detect.
 Dictation separates activation and shortcut from transcription choices. Missing backends
 offer installation; unavailable local models retain their saved ID until replaced by the
 user. The translation control appears for local Whisper and keeps its value when hidden.
-Wake Word separates activation, phrase recording, prerequisites and quiet-conversation
+Wake Word goes from the phrase to its model, then activation and quiet-conversation
 hangup; sensitivity choices have short labels and explanations. Search reveals unavailable
 controls through an explanation and their prerequisite, preserving the current preferences.
 
 ## User roles & permissions
 
 Single-user desktop app — no roles, no auth. The OS user owns all data
-(settings, conversation history, speaker profiles, wake-word fingerprint, models, tokens).
+(settings, conversation history, speaker profiles, models, tokens).
 
 ## Workflows
 
@@ -643,7 +644,7 @@ sequenceDiagram
 | ElevenLabs / Gradium / Deepgram / Azure MAI / Gemini | outbound | cloud TTS / STT |
 | MCP servers | bidirectional | user-configured; Bearer, raw API key, Basic or OAuth2 for HTTP |
 | skills.sh | outbound HTTPS / browser | skill search; GitHub sources install as Git, well-known sources as local folders |
-| edge-ai-models GitHub repo, Hugging Face | outbound | model downloads (LFS; Smart Turn and the wake-word encoder pinned by SHA-256) |
+| edge-ai-models GitHub repo, Hugging Face | outbound | model downloads (LFS; Smart Turn pinned by SHA-256) |
 
 ## Current limitations
 

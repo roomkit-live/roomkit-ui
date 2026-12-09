@@ -98,7 +98,7 @@ graph TB
 | **Cleanup** | `cleanup.py` | Purge of orphaned qasync/anyio timers and of the FD notifiers a session registered (prevents 100 % CPU) |
 | **Conversations** | `conversations.py`, `memory.py`, `widgets/conversation_history.py` | One RoomKit room per thread, local catalogue and transcript snapshots, selected-thread recap, recall across threads, sliding history panel |
 | **Navigation panels** | `widgets/sliding_panel.py`, `widgets/conversation_drawer.py`, `widgets/session_drawer.py`, `session_models.py` | Shared branded shell, animation and focus restoration; history or current session details over the unchanged transcript layout. Session signals carry the active models by role (resolved STT/LLM/TTS, decision, thinker, Realtime stages), tools, skills, usage and personality. Model metadata reads only named safe fields from SDK configurations; hangup clears the panel. |
-| **Wake word** | `wakeword/`, `widgets/wakeword_wizard.py` | Shared microphone lifetime, VAD-gated capture, whisper-encoder embeddings matched by DTW against an enrolled fingerprint |
+| **Wake word** | `wakeword/` | Shared microphone lifetime, when to listen; roomkit recognizes the typed French phrase with a local streaming model |
 | **Dictation** | `stt_engine.py`, `stt_sessions.py`, `dictation_stream.py`, `hotkey.py`, `paste.py`, `paste_windows.py`, `tray.py` | Composer or global hotkey → STT recording (OpenAI/local/Deepgram) → draft insertion or paste into the focused app |
 | **Speakers** | `speaker_manager.py`, `enrollment.py`, `speaker_roster.py`, `speaker_naming.py`, `widgets/voice_name_dialog.py` | Speaker profile persistence (JSON) and embedding extraction for the local diarization; with Meta Muse, the voices it labels, the names put on them (a click in the chat, or the assistant's `name_speaker`), the user's voice for primary-speaker mode, and who is who in each turn's prompt |
 | **MCP** | `mcp_manager.py`, `mcp_config.py`, `mcp_http_auth.py`, `mcp_auth.py`, `mcp_app_bridge.py`, `url_policy.py`, `widgets/mcp_app_*.py` | MCP server connections (stdio/SSE/HTTP) on the 2026 protocol when the server offers it, the instructions each server publishes (handed to roomkit's `server_instructions=` with the tools), explicit HTTP authentication and OAuth2 flow, MCP App hosting (local server, request filter, JSON-RPC bridge) |
@@ -215,7 +215,7 @@ closes the retained provider as well as any capture still in progress.
 
 ### Wake word
 
-While enabled, `WakeWordController` keeps a shared roomkit `LocalMicSource` running at the rate the next session needs. `SegmentCapture` resamples it to 16 kHz and cuts speech segments with a local VAD on a thread of its own; each segment goes to a serial worker that embeds it with whisper-tiny's encoder and matches it by DTW against the enrolled fingerprint. A match starts a session with a replay mark, so the request said right after the phrase reaches the provider. The listener stands down during sessions, dictation and while Settings is open. When the wake word is off, the source stops and sessions open the device themselves.
+While enabled, `WakeWordController` keeps a shared roomkit `LocalMicSource` running at the rate the next session needs. roomkit's `WakeWordListener` feeds it to `SherpaOnnxWakeWordDetector` on a thread of its own: Kroko's French streaming model transcribes, and the sound of the words is compared with the typed phrase. A match starts a session with a replay mark, so the request said right after the phrase reaches the provider. `wakeword/listener.py` decides when that runs: never during sessions, dictation or while Settings is open. When the wake word is off, the source stops and sessions open the device themselves.
 
 ### Conversation memory
 
@@ -282,7 +282,7 @@ their ordinary tool row and text result. Private conversations keep the HTML in 
 - **skills.sh**: public search endpoint used from settings; GitHub-backed results
   install through explicit git sources, while well-known results are downloaded over
   https into local skill folders after index/path validation.
-- **edge-ai-models (GitHub)**: model distribution repo; downloads resolve Git LFS pointers to S3 URLs. Hugging Face serves the Smart Turn model and the wake-word encoder, each pinned to a commit and a SHA-256.
+- **edge-ai-models (GitHub)**: model distribution repo; downloads resolve Git LFS pointers to S3 URLs. Hugging Face serves the Smart Turn model, pinned to a commit and a SHA-256; sherpa-onnx's releases serve the wake word model, pinned to a SHA-256.
 - **Update check**: PyPI's JSON (`/pypi/roomkit-ui/json`) for a Python install, GitHub's latest release for the built app; at most once a day, with an ETag, a 10 s timeout and no other data than the app's version in the User-Agent. Off in About.
 
 ## Infrastructure & deployment
@@ -313,6 +313,6 @@ trust. See [technical.md — Technical debt](technical.md#known-technical-debt).
 ## Scalability considerations & current limits
 
 - **One voice session at a time** — enforced by the engine state machine; a second `start()` while non-idle is ignored.
-- **Single process, one UI + async thread**; the audio DSP chain runs on one roomkit worker thread, the wake word's VAD and encoder on threads of their own, and blocking work (model downloads, paste and CLI subprocesses, git) on executor threads. The llama.cpp server runs on its own thread and event loop.
+- **Single process, one UI + async thread**; the audio DSP chain runs on one roomkit worker thread, the wake word's recognizer on a thread of its own, and blocking work (model downloads, paste and CLI subprocesses, git) on executor threads. The llama.cpp server runs on its own thread and event loop.
 - Local models are cached across sessions (STT/TTS/diarization/Smart Turn keyed by config) to avoid multi-second reload on every call; the llama.cpp server outlives sessions.
 - The fixed 420×700 window and single-room design are deliberate product constraints, not technical ones.

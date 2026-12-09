@@ -68,6 +68,7 @@ from roomkit_ui.model_download import (
     _download_speaker_model_sync,
     _download_tts_model_sync,
     _download_vad_model_sync,
+    _download_wakeword_model_sync,
     _generate_tokens_txt,  # noqa: F401
     _resolve_lfs_pointer,  # noqa: F401
 )
@@ -222,6 +223,11 @@ def build_vad_config(
 async def download_kokoro(progress: ProgressCallback | None = None) -> None:
     """Download and unpack the Kokoro model in a background thread."""
     await asyncio.to_thread(_download_kokoro_sync, progress)
+
+
+async def download_wakeword_model(progress: ProgressCallback | None = None) -> None:
+    """Download and unpack the wake word model in a background thread."""
+    await asyncio.to_thread(_download_wakeword_model_sync, progress)
 
 
 async def download_smart_turn(progress: ProgressCallback | None = None) -> None:
