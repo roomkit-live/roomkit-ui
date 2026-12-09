@@ -29,6 +29,9 @@ Each released section is the source for that version's GitHub release notes.
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
 
 ### Fixed
+- **"C'est bon, on va redescendre" no longer hangs up** — GPT-Live and its backend read
+  "is done" in thanks before a request, and ended about 1 call in 5. Thanks or "that's
+  good" followed by another request is now that request.
 - **Saving Settings no longer deletes a key macOS refused to give** — when you denied the
   app access to the keychain, its keys showed as empty, and saving Settings deleted them
   for good. They are now kept, and Providers & keys says why they show as empty.

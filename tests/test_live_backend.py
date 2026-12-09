@@ -83,6 +83,18 @@ def test_the_backend_hangs_up_without_asking():
     assert "call end_conversation at once" in BACKEND_INSTRUCTIONS
 
 
+def test_thanks_before_a_request_is_not_a_goodbye():
+    """ "C'est bon, on va redescendre" hung up about 1 time in 5."""
+    from roomkit_ui.builtin_tools import BUILTIN_TOOLS
+    from roomkit_ui.live_backend import _HANG_UP_WHEN
+
+    (end,) = (t for t in BUILTIN_TOOLS if t["name"] == "end_conversation")
+    for text in (BACKEND_INSTRUCTIONS, _HANG_UP_WHEN, end["description"]):
+        assert "followed by another request" in text
+        assert "is that request" in text
+    assert "is done" not in BACKEND_INSTRUCTIONS + _HANG_UP_WHEN
+
+
 @pytest.fixture
 async def live_server():
     """OpenAI's side of a GPT-Live session, as far as its opening."""
@@ -143,7 +155,7 @@ async def test_the_session_opens_with_its_tools_described(engine, live_server, t
     told = session["instructions"]
     assert told.startswith("Be brief.")
     assert "- Call: end it." in told
-    assert "- The user says goodbye, is done, will call back later or asks to hang up." in told
+    assert "- The user says goodbye or that's all, asks to hang up or will call back" in told
     assert "- Donjon et Dragon: spell 0, spell 1," in told
     backend = session["delegation"]["responses"]
     assert backend["instructions"] == BACKEND_INSTRUCTIONS

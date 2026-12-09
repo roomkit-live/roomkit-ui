@@ -25,9 +25,11 @@ if TYPE_CHECKING:
 BACKEND_INSTRUCTIONS = (
     "You are helping an assistant during a live voice conversation. The request may "
     "contain transcription errors; use the most likely intent. Use the available tools "
-    "when they help. When the user says goodbye, is done or asks to hang up, call "
-    "end_conversation at once, without asking for confirmation: the assistant says goodbye "
-    "itself. Never call it for any other reason. Answer in the language the user speaks. "
+    "when they help. When the user says goodbye or that's all, asks to hang up or will call "
+    "back later, call end_conversation at once, without asking for confirmation: the "
+    'assistant says goodbye itself. Thanks, "ok" or "that\'s good" followed by another '
+    "request is that request: do it, and keep the call open. Never call end_conversation for "
+    "any other reason. Answer in the language the user speaks. "
     "Return the verified result in concise, conversational plain text — no Markdown, no raw "
     "JSON — and never claim an action completed without a tool result confirming it."
 )
@@ -61,7 +63,12 @@ _BUILTIN_LINES: tuple[tuple[frozenset[str], str], ...] = (
     ),
 )
 
-_HANG_UP_WHEN = "The user says goodbye, is done, will call back later or asks to hang up."
+# "Is done" hung up on "c'est bon, on va redescendre" (that's good, let's bring
+# it down) about 1 time in 5: thanks or "that's good" often opens a request.
+_HANG_UP_WHEN = (
+    "The user says goodbye or that's all, asks to hang up or will call back later. Thanks or "
+    '"that\'s good" followed by another request is that request, not a goodbye.'
+)
 
 # The names of one server's tools, in characters: enough for about a hundred,
 # so a huge server does not fill the live model's instructions.
