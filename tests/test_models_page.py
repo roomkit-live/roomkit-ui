@@ -211,13 +211,6 @@ def test_failed_deletion_keeps_files_and_explains_the_failure(library):
             (models.STT_MODELS[0].id,),
         ),
         (
-            models.TTS_MODELS[0].id,
-            "is_tts_model_downloaded",
-            "download_tts_model",
-            "delete_tts_model",
-            (models.TTS_MODELS[0].id,),
-        ),
-        (
             models.VAD_MODELS[0].id,
             "is_vad_model_downloaded",
             "download_vad_model",
@@ -244,13 +237,6 @@ def test_failed_deletion_keeps_files_and_explains_the_failure(library):
             "is_smart_turn_downloaded",
             "download_smart_turn",
             "delete_smart_turn",
-            (),
-        ),
-        (
-            "espeak-ng-data",
-            "is_espeak_ng_downloaded",
-            "download_espeak_ng_data",
-            "delete_espeak_ng_data",
             (),
         ),
     ],

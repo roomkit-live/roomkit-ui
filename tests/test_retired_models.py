@@ -1,5 +1,6 @@
 """A retired default moves on with the default; a deliberate pick stays, and is flagged."""
 
+import pytest
 from PySide6.QtCore import QSettings
 
 from roomkit_ui.engine_vc_helpers import announce_llm_model
@@ -148,4 +149,46 @@ def test_the_old_openai_default_moves_to_gpt_6_luna_and_says_so_once():
     assert model == _DEFAULTS["vc_openai_model"] == "gpt-6-luna"
     assert model in {m.id for m in OpenAIAIProvider.available_models() if not m.deprecated}
     assert any("GPT-4o is shut down on 2027-01-14" in n for n in take_model_notices())
+    assert take_model_notices() == []
+
+
+@pytest.mark.parametrize("removed", ["piper", "kokoro"])
+def test_a_removed_local_voice_moves_to_pocket_and_says_so_once(removed):
+    from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS
+
+    save_settings({"vc_tts_provider": removed})
+
+    provider = load_settings()["vc_tts_provider"]
+    assert provider == _DEFAULTS["vc_tts_provider"] == "pocket"
+    assert provider in {value for _label, value in VC_TTS_PROVIDERS}
+    assert _stored("vc_tts_provider") == "pocket"
+    notices = take_model_notices()
+    assert len(notices) == 1
+    assert "Piper and Kokoro are no longer offered" in notices[0]
+    assert take_model_notices() == []
+
+
+def test_another_tts_pick_is_kept():
+    save_settings({"vc_tts_provider": "elevenlabs"})
+
+    assert load_settings()["vc_tts_provider"] == "elevenlabs"
+    assert take_model_notices() == []
+
+
+async def test_a_voice_channel_start_says_it_before_a_provider_can_fail(qapp, monkeypatch):
+    # Pocket TTS is not in the `all` extra: a start that cannot build it, or
+    # any provider before it, must still say why the voice changed.
+    from roomkit_ui import features
+    from roomkit_ui.engine import Engine
+
+    monkeypatch.setattr(features, "missing_modules", lambda key: ("absent",))
+    save_settings({"vc_tts_provider": "piper"})
+    load_settings()
+    engine = Engine()
+    notices: list[str] = []
+    engine.session_notice.connect(notices.append)
+
+    await engine._start_voice_channel({"vc_stt_provider": "deepgram"})
+
+    assert len(notices) == 1 and "Piper and Kokoro are no longer offered" in notices[0]
     assert take_model_notices() == []

@@ -33,7 +33,6 @@ _PROVIDER_NAMES = {
     "openai_live": "OpenAI GPT-Live",
     "llamacpp": "llama.cpp",
     "local": "Local",
-    "piper": "Piper",
     "qwen3": "Qwen3-TTS",
     "neutts": "NeuTTS",
     "pocket": "Pocket TTS",

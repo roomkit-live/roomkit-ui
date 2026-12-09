@@ -90,7 +90,6 @@ def test_tts_models_and_voices_from_resolved_sdk_configs(name, expected, tmp_pat
         out.writeframes(bytes(3200))
     settings = {
         "vc_tts_provider": name,
-        "vc_tts_model": "unused-local-model",
         "api_key": "secret-test",
         "gradium_api_key": "secret-test",
         "elevenlabs_api_key": "secret-test",
@@ -110,15 +109,13 @@ def test_tts_models_and_voices_from_resolved_sdk_configs(name, expected, tmp_pat
     assert part["model"] == expected
     assert "Voice · " in part["description"]
     assert "secret-test" not in json.dumps(part)
-    assert "unused-local-model" not in json.dumps(part)
     if name == "neutts":
         assert "neuphonic/neucodec" in part["description"]
 
 
 def test_local_models_use_catalogue_ids_and_a_cloned_voice_hides_its_path():
-    models = _vc({"vc_stt_model": "whisper-small", "vc_tts_model": "piper-fr-siwis"})
+    models = _vc({"vc_stt_model": "whisper-small"})
     assert models[0]["model"] == "whisper-small"
-    assert models[2]["model"] == "piper-fr-siwis"
     assert models[3]["model"] == "Always answer"
     tts = _Backend()
     tts.default_voice = "default"

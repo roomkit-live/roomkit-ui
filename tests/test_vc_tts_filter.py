@@ -5,7 +5,7 @@ themselves or "[smiles]" into replies; a TTS reads them out. The voice
 channel now filters them — keeping ElevenLabs audio tags on the models that
 perform them — and the assistant bubble shows the filtered text, on both
 delivery paths: sentence by sentence (a TTS fed streamed text) and whole (a
-TTS that is not: Piper, Qwen3, NeuTTS).
+TTS that is not: Pocket, Qwen3, NeuTTS).
 """
 
 import pytest
@@ -14,7 +14,8 @@ from vc_harness import StreamingInputTTS, open_session, until
 
 from roomkit_ui.engine_vc_helpers import build_tts_filter
 
-_PIPER = {"vc_tts_provider": "piper"}
+# A TTS that performs no audio tags: every bracket goes.
+_QWEN3 = {"vc_tts_provider": "qwen3"}
 
 # A reply streamed in tokens, its JSON cut across them.
 _REPLY = [
@@ -37,7 +38,7 @@ _SPOKEN = "Sure here it is. It is sunny."
     ],
 )
 def test_the_voice_skips_what_is_not_meant_to_be_heard(text, spoken):
-    assert build_tts_filter(_PIPER)(text) == spoken
+    assert build_tts_filter(_QWEN3)(text) == spoken
 
 
 @pytest.mark.parametrize("model", ["", "eleven_v3", "eleven_v4", "eleven_v4_turbo"])
@@ -55,7 +56,7 @@ def test_elevenlabs_drops_them_on_a_model_that_would_read_them():
 
 async def test_a_streamed_reply_is_spoken_and_shown_filtered():
     tts = StreamingInputTTS()
-    vc = await open_session(tts=tts, reply=_REPLY, tts_filter=build_tts_filter(_PIPER))
+    vc = await open_session(tts=tts, reply=_REPLY, tts_filter=build_tts_filter(_QWEN3))
     try:
         await vc.speak()
         await until(lambda: vc.engine.finals("assistant"))
@@ -74,7 +75,7 @@ async def test_a_reply_delivered_whole_never_shows_what_was_not_said():
     bubble filtering it too, the emoji and the JSON stayed on screen for as
     long as the reply played."""
     tts = MockTTSProvider()
-    vc = await open_session(tts=tts, reply=_REPLY, tts_filter=build_tts_filter(_PIPER))
+    vc = await open_session(tts=tts, reply=_REPLY, tts_filter=build_tts_filter(_QWEN3))
     try:
         await vc.speak()
         await until(lambda: vc.engine.finals("assistant"))

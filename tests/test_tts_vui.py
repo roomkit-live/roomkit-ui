@@ -79,7 +79,7 @@ def test_the_prompt_asks_for_english_and_lists_vuis_tags_when_asked():
 
 
 def test_another_voice_gets_no_language_note():
-    assert engine_vc._voice_note({"vc_tts_provider": "piper"}) == ""
+    assert engine_vc._voice_note({"vc_tts_provider": "pocket"}) == ""
 
 
 def test_vuis_own_tags_pass_and_any_other_is_stripped():

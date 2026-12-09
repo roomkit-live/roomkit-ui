@@ -89,7 +89,7 @@ FEATURES: dict[str, Feature] = {
     "gradium": Feature("gradium", "Gradium", ("gradium",)),
     "local-voice": Feature(
         "local-voice",
-        "Local speech (STT, Piper TTS, VAD, speaker diarization)",
+        "Local speech (STT, VAD, speaker diarization)",
         ("sherpa_onnx",),
     ),
     "qwen3-tts": Feature("qwen3-tts", "Qwen3-TTS voice cloning", ("qwen_tts",)),
@@ -166,8 +166,6 @@ STT_PROVIDER_FEATURES: dict[str, str] = {
 }
 
 TTS_PROVIDER_FEATURES: dict[str, str] = {
-    "piper": "local-voice",
-    "kokoro": "local-voice",
     "qwen3": "qwen3-tts",
     "neutts": "neutts",
     "gradium": "gradium",

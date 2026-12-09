@@ -50,7 +50,7 @@ meta-stt = ["roomkit[meta-stt]>=0.120.0"]
 typesafe = ["roomkit[typesafe]>=0.120.0"]
 
 # ── Local inference ───────────────────────────────────────────────────────
-# sherpa-onnx powers local STT, Piper TTS, VAD and speaker diarization.
+# sherpa-onnx powers local STT, VAD and speaker diarization.
 # sherpa-onnx >=1.13 splits its binaries (libonnxruntime, libsherpa-onnx) into
 # sherpa-onnx-core, but the sdist metadata omits that dependency, so uv locks
 # without it and every `uv sync` uninstalls the libraries.  Declare it

@@ -146,7 +146,7 @@ async def test_cached_tts_is_not_closed(engine):
     engine._kit = _Kit(rec, ch)
     engine._tts = tts
     # _build_tts caches the provider with its output rate.
-    engine._cached_models["tts"] = (("piper", "model"), (tts, 22050))
+    engine._cached_models["tts"] = (("tts", "pocket", "cpu"), (tts, 24000))
 
     await _run_cleanup(engine)
 
@@ -232,11 +232,11 @@ class _STT:
 
 
 async def test_a_cloud_tts_is_closed_after_a_cached_local_one(engine):
-    # A Piper session left its TTS in the cache; this ElevenLabs session's TTS
+    # A Pocket session left its TTS in the cache; this ElevenLabs session's TTS
     # is not that instance and must be closed.
     rec = _Recorder()
     ch = _Channel()
-    engine._cached_models["tts"] = (("tts", "piper", "model", "cpu"), (_TTS(rec), 22050))
+    engine._cached_models["tts"] = (("tts", "pocket", "cpu"), (_TTS(rec), 24000))
     engine._channel = ch
     engine._kit = _Kit(rec, ch)
     engine._tts = _TTS(rec)

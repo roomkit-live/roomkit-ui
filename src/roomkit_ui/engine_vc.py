@@ -175,6 +175,8 @@ class VoiceChannelMixin:
             pass
 
     async def _start_voice_channel(self, settings: dict) -> None:
+        from roomkit_ui.settings import take_model_notices
+
         try:
             voice_note = _voice_note(settings)
             system_prompt = self._compose_session_prompt(  # type: ignore[attr-defined]
@@ -187,6 +189,10 @@ class VoiceChannelMixin:
                 # speakers, so there is no echo to cancel.
                 aec_mode = "none"
             denoise_mode = settings.get("denoise", "none")
+            # A saved choice moved on (settings._RETIRED_DEFAULTS): said before the
+            # providers are built, so a TTS this install lacks does not hide why.
+            for notice in take_model_notices():
+                self.session_notice.emit(notice)  # type: ignore[attr-defined]
 
             # 1-2. STT + TTS providers
             stt, stt_provider_name = await self._build_stt(settings, inference_device)
@@ -564,13 +570,12 @@ class VoiceChannelMixin:
 
     async def _build_tts(self, settings: dict, inference_device: str) -> tuple[Any, int]:
         """Build the TTS provider. Returns (tts, output_sample_rate)."""
-        tts_provider_name = settings.get("vc_tts_provider", "piper")
-        tts_model_id = settings.get("vc_tts_model", "")
-        tts_key = _tts_cache_key(settings, tts_provider_name, tts_model_id, inference_device)
+        tts_provider_name = settings.get("vc_tts_provider", "pocket")
+        tts_key = _tts_cache_key(settings, tts_provider_name, inference_device)
         cached_tts = self._get_cached("tts", tts_key)  # type: ignore[attr-defined]
         if cached_tts is not None:
             tts, output_sample_rate = cached_tts
-            logger.info("TTS: reusing cached %s/%s", tts_provider_name, tts_model_id)
+            logger.info("TTS: reusing cached %s", tts_provider_name)
         else:
             if is_cached_tts(tts_provider_name):
                 # The model it replaces goes first: two on one GPU may not fit.
@@ -580,7 +585,7 @@ class VoiceChannelMixin:
             if hasattr(tts, "warmup"):
                 self.loading_status.emit("Warming up TTS model…")  # type: ignore[attr-defined]
                 await warm_up(tts)
-            # Cache local TTS providers (ONNX models are expensive to load)
+            # Cache local TTS providers (their models are expensive to load)
             if is_cached_tts(tts_provider_name):
                 self._set_cached("tts", tts_key, (tts, output_sample_rate))  # type: ignore[attr-defined]
         logger.info("TTS: provider=%s, sample_rate=%d", tts_provider_name, output_sample_rate)
@@ -689,7 +694,7 @@ def _voice_note(settings: dict) -> str:
     performs, and what its TTS needs of a reply (Vui: English)."""
     tags = audio_tags_note(settings)
     logger.info("Audio tags: %s", "in the prompt" if tags else "off")
-    needs = tts_prompt_note(settings.get("vc_tts_provider", "piper"), settings)
+    needs = tts_prompt_note(settings.get("vc_tts_provider", "pocket"), settings)
     return "\n\n".join(note for note in (tags, needs) if note)
 
 
@@ -732,14 +737,14 @@ def _build_voice_channel(
 _VOICE_CLONING_TTS = frozenset({"qwen3", "neutts"})
 
 
-def _tts_cache_key(settings: dict, provider: str, model: str, device: str) -> tuple:
+def _tts_cache_key(settings: dict, provider: str, device: str) -> tuple:
     """Everything a cached TTS was built from, so a change rebuilds it.
 
     A voice-cloning TTS speaks with the reference it was built from: its key
     carries the reference file — path and modification time, so a recording
     replaced in place counts — and its transcript.
     """
-    key: tuple = ("tts", provider, model, device, *tts_cache_fields(provider, settings))
+    key: tuple = ("tts", provider, device, *tts_cache_fields(provider, settings))
     if provider not in _VOICE_CLONING_TTS:
         return key
     ref_audio = settings.get("vc_tts_ref_audio", "")

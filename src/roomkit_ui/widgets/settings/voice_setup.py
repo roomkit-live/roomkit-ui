@@ -39,8 +39,6 @@ VC_STT_PROVIDERS: list[tuple[str, str]] = [
 ]
 
 VC_TTS_PROVIDERS: list[tuple[str, str]] = [
-    ("Piper (sherpa-onnx)", "piper"),
-    ("Kokoro (local, five languages)", "kokoro"),
     ("Qwen3-TTS (voice clone)", "qwen3"),
     ("NeuTTS (voice clone)", "neutts"),
     ("Gradium", "gradium"),
@@ -184,7 +182,7 @@ class VoiceSetup(QWidget):
 
         self.vc_tts_provider = QComboBox()
         populate_provider_combo(self.vc_tts_provider, VC_TTS_PROVIDERS, TTS_PROVIDER_FEATURES)
-        current_tts_prov = settings.get("vc_tts_provider", "piper")
+        current_tts_prov = settings.get("vc_tts_provider", "pocket")
         for i, (_, val) in enumerate(VC_TTS_PROVIDERS):
             if val == current_tts_prov:
                 self.vc_tts_provider.setCurrentIndex(i)
@@ -222,9 +220,6 @@ class VoiceSetup(QWidget):
 
         self._local.vc_stt_model.currentIndexChanged.connect(
             lambda: self._local.update_stt_visibility(self._current_stt_provider())
-        )
-        self._local.vc_tts_model.currentIndexChanged.connect(
-            lambda: self._local.update_tts_visibility(self._current_tts_provider())
         )
 
         # Initial state
@@ -278,8 +273,6 @@ class VoiceSetup(QWidget):
         stt = {"local": "Local", "azure_mai": "Azure MAI", "meta": "Meta Muse", "gemini": "Gemini"}
         llm = {"local": "Local", "llamacpp": "llama.cpp", "gemini": "Gemini"}
         tts = {
-            "piper": "Piper",
-            "kokoro": "Kokoro",
             "qwen3": "Qwen3-TTS",
             "neutts": "NeuTTS",
             "pocket": "Pocket TTS",
@@ -312,10 +305,7 @@ class VoiceSetup(QWidget):
         # The saved models seed the first fill only.  Refills (to list models
         # downloaded meanwhile) keep the user's current pick.
         local = self._local
-        local.refresh_model_combos(
-            local.vc_stt_model.currentData() or local._vc_saved_stt,
-            local.vc_tts_model.currentData() or local._vc_saved_tts,
-        )
+        local.refresh_model_combos(local.vc_stt_model.currentData() or local._vc_saved_stt)
         # Re-apply provider visibility (controls model combo vs no-models label)
         self._on_vc_stt_provider_changed(self.vc_stt_provider.currentIndex())
         self._on_vc_tts_provider_changed(self.vc_tts_provider.currentIndex())

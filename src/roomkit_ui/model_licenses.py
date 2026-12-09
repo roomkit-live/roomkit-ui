@@ -21,8 +21,6 @@ class ModelLicense:
 _HF = "https://huggingface.co"
 _GITHUB = "https://github.com"
 _KROKO = ModelLicense("CC-BY-SA", "Banafo (Kroko Community)", f"{_HF}/Banafo/Kroko-ASR")
-_PIPER = f"{_HF}/rhasspy/piper-voices/blob/main/fr/fr_FR"
-_ESPEAK = ModelLicense("GPL-3.0-or-later", "eSpeak NG", f"{_GITHUB}/espeak-ng/espeak-ng")
 
 MODEL_LICENSES: dict[str, ModelLicense] = {
     "whisper-small": ModelLicense("Apache-2.0", "OpenAI", f"{_HF}/openai/whisper-small"),
@@ -40,30 +38,11 @@ MODEL_LICENSES: dict[str, ModelLicense] = {
         "Shaojie Li",
         f"{_HF}/shaojieli/sherpa-onnx-streaming-zipformer-fr-2023-04-14",
     ),
-    "kokoro-int8-multi-lang-v1_0": ModelLicense(
-        "Apache-2.0",
-        "hexgrad",
-        f"{_HF}/hexgrad/Kokoro-82M",
-        "Its pronunciation data is eSpeak NG's, under GPL-3.0-or-later.",
-    ),
     "tts-weights-vui": ModelLicense("Apache-2.0", "Fluxions, Qwen", f"{_HF}/fluxions/vui"),
     "tts-weights-vui-cloning": ModelLicense(
         "Apache-2.0", "Qwen", f"{_HF}/Qwen/Qwen3-TTS-12Hz-0.6B-Base"
     ),
     "tts-weights-pocket": ModelLicense("CC-BY-4.0", "Kyutai", f"{_HF}/kyutai/pocket-tts"),
-    "espeak-ng-data": _ESPEAK,
-    "piper-siwis-medium": ModelLicense(
-        "CC-BY-4.0", "Piper, SIWIS dataset", f"{_PIPER}/siwis/medium/MODEL_CARD"
-    ),
-    "piper-mls-medium": ModelLicense(
-        "CC-BY-4.0", "Piper, Multilingual LibriSpeech", f"{_PIPER}/mls/medium/MODEL_CARD"
-    ),
-    "piper-tom-medium": ModelLicense(
-        "AGPL-3.0",
-        "Piper, Tjiho",
-        f"{_PIPER}/tom/medium/MODEL_CARD",
-        "Sharing it, or a service that uses it, means sharing the source under the same license.",
-    ),
     "ten-vad": ModelLicense(
         "Apache-2.0 with conditions",
         "TEN Framework, Agora",

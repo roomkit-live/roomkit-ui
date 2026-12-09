@@ -1,6 +1,5 @@
-"""Model downloads: bounded waits, resumable espeak-ng data, one download at a time."""
+"""Model downloads: bounded waits, checked files, one download at a time."""
 
-import hashlib
 import io
 import socket
 import threading
@@ -93,69 +92,6 @@ def test_smart_turn_is_checked_against_its_pinned_sha256(models_dir, monkeypatch
     md._download_smart_turn_sync()
 
     assert calls[0]["expected_sha256"] == catalog.SMART_TURN_SHA256
-
-
-# -- espeak-ng-data is complete only once every file is in ----------------
-
-
-def _blob_sha(data: bytes) -> str:
-    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()  # noqa: S324
-
-
-_ESPEAK = {"phontab": b"P" * 10, "phondata": b"D" * 20, "lang/roa/fr": b"F" * 5}
-
-
-@pytest.fixture
-def espeak_repo(monkeypatch):
-    """The Contents API listing and a raw server that can be made to fail."""
-    entries = [
-        {"path": f"tts/espeak-ng-data/{rel}", "size": len(data), "sha": _blob_sha(data)}
-        for rel, data in _ESPEAK.items()
-    ]
-    monkeypatch.setattr(md, "_list_gh_tree", lambda path: entries)
-    failing: set[str] = set()
-
-    def urlopen(url):
-        rel = url.rsplit("espeak-ng-data/", 1)[1]
-        if rel in failing:
-            raise OSError("connection reset")
-        return _FakeResponse(_ESPEAK[rel])
-
-    monkeypatch.setattr(md, "_urlopen", urlopen)
-    return failing
-
-
-def test_espeak_cut_short_after_phontab_is_not_downloaded(models_dir, espeak_repo):
-    espeak_repo.add("lang/roa/fr")
-
-    with pytest.raises(OSError):
-        md._download_espeak_ng_sync()
-
-    assert (catalog.espeak_ng_data_path() / "phontab").is_file()
-    assert catalog.is_espeak_ng_downloaded() is False
-
-
-def test_espeak_resumes_and_replaces_a_truncated_file(models_dir, espeak_repo):
-    espeak_repo.add("lang/roa/fr")
-    with pytest.raises(OSError):
-        md._download_espeak_ng_sync()
-    (catalog.espeak_ng_data_path() / "phondata").write_bytes(b"D" * 3)  # truncated by a crash
-    espeak_repo.clear()
-
-    md._download_espeak_ng_sync()
-
-    data_dir = catalog.espeak_ng_data_path()
-    assert catalog.is_espeak_ng_downloaded() is True
-    assert (data_dir / "phondata").read_bytes() == _ESPEAK["phondata"]
-    assert (data_dir / "lang" / "roa" / "fr").read_bytes() == _ESPEAK["lang/roa/fr"]
-
-
-def test_an_install_made_before_the_marker_still_counts(models_dir):
-    data_dir = catalog.espeak_ng_data_path()
-    data_dir.mkdir(parents=True)
-    (data_dir / "phontab").write_bytes(b"P")
-
-    assert catalog.is_espeak_ng_downloaded() is True
 
 
 # -- one download per model at a time --------------------------------------
@@ -343,16 +279,6 @@ def test_nemotron_comes_from_its_checked_release_archive(models_dir, monkeypatch
     assert [p.name for p in (models_dir / "nemotron-streaming").iterdir()] == ["v1"]
     md._download_model_sync("nemotron-streaming")  # already there: nothing fetched
     assert len(fetched) == 1
-
-
-@pytest.mark.parametrize("path", ["tts/espeak-ng-data/../../../escaped", "/tmp/escaped"])
-def test_a_listed_file_never_leaves_the_espeak_folder(models_dir, monkeypatch, path):
-    def forbidden(_req):
-        raise AssertionError("fetched")
-
-    monkeypatch.setattr(md, "_urlopen", forbidden)
-    with pytest.raises(RuntimeError, match="not a file of the folder"):
-        md._fetch_espeak_file({"path": path}, catalog.espeak_ng_data_path())
 
 
 def test_a_small_file_whose_write_is_cut_short_is_not_taken_for_downloaded(tmp_path, monkeypatch):

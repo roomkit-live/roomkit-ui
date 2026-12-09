@@ -109,11 +109,10 @@ _DEFAULTS = {
     "vc_openai_model": "gpt-6-luna",
     "vc_gemini_model": "gemini-3.8-flash",
     "vc_stt_provider": "local",  # voice_setup.VC_STT_PROVIDERS
-    "vc_tts_provider": "piper",  # voice_setup.VC_TTS_PROVIDERS
+    "vc_tts_provider": "pocket",  # voice_setup.VC_TTS_PROVIDERS
     "elevenlabs_api_key": "",
     "elevenlabs_voice_id": "",  # Empty = Rachel default (21m00Tcm4TlvDq8ikWAM)
     "elevenlabs_model": "",  # Empty = eleven_v4
-    "vc_tts_model": "",
     "vc_tts_ref_audio": "",  # Path to reference WAV for voice cloning
     "vc_tts_ref_text": "",  # Transcript of reference audio
     "vc_local_base_url": "http://localhost:11434/v1",
@@ -221,7 +220,6 @@ _DEFAULTS = {
     "vc_pocket_language": "",
     "vc_pocket_voice": "",  # pre-made voice or a clip to clone (empty = alba / estelle)
     "vc_vui_voice": "maeve",  # tts/vui.py PRESETS, or "clone"
-    "vc_kokoro_voice": "",  # tts/kokoro.py VOICES (empty = the STT language's)
     # Azure / Microsoft Foundry speech (roomkit 0.96, public preview): one resource,
     # one key for MAI-Transcribe (endpoint) and Azure Speech TTS (region)
     "azure_speech_api_key": "",  # secret — keyring, never QSettings
@@ -339,9 +337,10 @@ _RENAMED_KEYS: dict[str, tuple[str, Callable[[Any], Any]]] = {
 # every field on close, so a stored value equal to an old default is, almost
 # always, that default and not a deliberate pick.  It moves on with the
 # default, and the chat says so once — a pick that happens to match can be
-# made again.  Dates from roomkit 0.96.1's Anthropic catalog: Sonnet 4.5
-# deprecated 2026-09-30, retiring 2026-11-30.
-_RETIRED_DEFAULTS: dict[str, tuple[str, str, str]] = {
+# made again.  A tuple of old values names choices the app no longer offers:
+# any of them moves on.  Dates from roomkit 0.96.1's Anthropic catalog:
+# Sonnet 4.5 deprecated 2026-09-30, retiring 2026-11-30.
+_RETIRED_DEFAULTS: dict[str, tuple[str | tuple[str, ...], str, str]] = {
     "vc_anthropic_model": (
         "claude-sonnet-4-5-20250929",
         "claude-sonnet-5-5",
@@ -384,6 +383,15 @@ _RETIRED_DEFAULTS: dict[str, tuple[str, str, str]] = {
         "GPT-Live's tools model is now GPT-6.1 Terra, newer and half the price. "
         "GPT-5.6 Terra is still in Settings → Conversation → Voice setup.",
     ),
+    # Piper and Kokoro, removed: their French goes through espeak-ng (GPL-3.0),
+    # which sherpa-onnx 2 no longer carries.
+    "vc_tts_provider": (
+        ("piper", "kokoro"),
+        "pocket",
+        "Piper and Kokoro are no longer offered: their voices need espeak-ng, a GPL "
+        "library that sherpa-onnx 2 dropped. The voice channel now uses Pocket TTS. "
+        "Pick another voice in Settings → Conversation → Voice setup → Speak · TTS.",
+    ),
 }
 _NOTICES_GROUP = "notices"
 
@@ -394,7 +402,7 @@ def _migrate_retired_default(qs: QSettings, key: str) -> None:
     if retired is None:
         return
     old, new, notice = retired
-    if qs.value(f"room/{key}") != old:
+    if qs.value(f"room/{key}") not in ((old,) if isinstance(old, str) else old):
         return
     qs.setValue(f"room/{key}", new)
     qs.setValue(f"{_NOTICES_GROUP}/{key}", notice)

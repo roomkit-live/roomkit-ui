@@ -34,7 +34,7 @@ def test_a_voice_that_performs_tags_lists_its_own(settings, has):
 @pytest.mark.parametrize(
     "settings",
     [
-        {"vc_tts_provider": "piper"},
+        {"vc_tts_provider": "pocket"},
         {"vc_tts_provider": "azure"},
         {"vc_tts_provider": "elevenlabs", "elevenlabs_model": "eleven_flash_v2_5"},
     ],
@@ -109,7 +109,7 @@ def test_the_option_is_offered_where_the_voice_performs_tags(qapp):
 
 
 def test_a_voice_that_would_read_them_keeps_the_choice_disabled(qapp):
-    page = VoiceSetup({**_DEFAULTS, "vc_tts_provider": "piper", "vc_tts_audio_tags": True})
+    page = VoiceSetup({**_DEFAULTS, "vc_tts_provider": "pocket", "vc_tts_audio_tags": True})
     try:
         cloud = page._cloud
         assert not cloud.vc_tts_audio_tags.isEnabled()

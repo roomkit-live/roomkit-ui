@@ -1,5 +1,4 @@
-"""Voice Channel local provider fields: local STT, Piper and Kokoro TTS, voice clone,
-Pocket, Vui.
+"""Voice Channel local provider fields: local STT, voice clone, Pocket, Vui.
 
 A local LLM's fields are ``llm_fields.LLMFields``, as in every place a model is
 chosen."""
@@ -48,18 +47,6 @@ class VCLocalFields:
     def add_tts_fields(self, form: QFormLayout) -> None:
         s = self._settings
 
-        # Piper model combo
-        self.vc_tts_model = QComboBox()
-        self._vc_tts_model_label = QLabel("TTS Model")
-        self._vc_tts_no_models = QLabel(
-            "No TTS models downloaded \u2014 open Models & components."
-        )
-        self._vc_tts_no_models.setWordWrap(True)
-        self._vc_tts_no_models.setObjectName("settingsHint")
-        form.addRow(self._vc_tts_model_label, self.vc_tts_model)
-        form.addRow("", self._vc_tts_no_models)
-        self._vc_saved_tts = s.get("vc_tts_model", "")
-
         # Voice clone reference fields (Qwen3 / NeuTTS)
         self.vc_tts_ref_audio = QLineEdit(s.get("vc_tts_ref_audio", ""))
         self.vc_tts_ref_audio.setPlaceholderText("Path to reference WAV (3-15s of speech)")
@@ -79,7 +66,6 @@ class VCLocalFields:
         self._vc_ref_text_label = QLabel("Ref Text")
         form.addRow(self._vc_ref_text_label, self.vc_tts_ref_text)
 
-        self._add_kokoro_fields(form)
         self._add_pocket_fields(form)
         self._add_vui_fields(form)
 
@@ -114,23 +100,6 @@ class VCLocalFields:
         voice_row.addWidget(self._vc_pocket_browse)
         self._vc_pocket_voice_label = QLabel("Voice")
         form.addRow(self._vc_pocket_voice_label, voice_row)
-
-    def _add_kokoro_fields(self, form: QFormLayout) -> None:
-        """Kokoro: a voice, whose language it speaks; by default the STT language's."""
-        from roomkit_ui.tts.kokoro import VOICES
-
-        self.vc_kokoro_voice = QComboBox()
-        self.vc_kokoro_voice.addItem("Same language as speech recognition", "")
-        for label, name in VOICES:
-            self.vc_kokoro_voice.addItem(label, name)
-        index = self.vc_kokoro_voice.findData(self._settings.get("vc_kokoro_voice", ""))
-        self.vc_kokoro_voice.setCurrentIndex(max(index, 0))
-        self._vc_kokoro_voice_label = QLabel("Voice")
-        form.addRow(self._vc_kokoro_voice_label, self.vc_kokoro_voice)
-        self._vc_kokoro_missing = QLabel("Download Kokoro in Models & components.")
-        self._vc_kokoro_missing.setWordWrap(True)
-        self._vc_kokoro_missing.setObjectName("settingsHint")
-        form.addRow("", self._vc_kokoro_missing)
 
     def _add_vui_fields(self, form: QFormLayout) -> None:
         """Vui: one of its voices, or the clip in Ref Audio and Ref Text."""
@@ -171,20 +140,10 @@ class VCLocalFields:
         from roomkit_ui.tts.vui import CLONE
 
         self._tts_provider = provider
-        is_piper = provider == "piper"
         is_vui = provider == "vui"
         is_voice_clone = provider in ("qwen3", "neutts") or (
             is_vui and self.vc_vui_voice.currentData() == CLONE
         )
-        self._vc_tts_model_label.setVisible(is_piper and self.vc_tts_model.count() > 0)
-        self.vc_tts_model.setVisible(is_piper and self.vc_tts_model.count() > 0)
-        missing = bool(self.vc_tts_model.currentData(_MODEL_MISSING_ROLE))
-        self._vc_tts_no_models.setText(
-            "Download the selected voice in Models & components."
-            if missing
-            else "No TTS models downloaded — open Models & components."
-        )
-        self._vc_tts_no_models.setVisible(is_piper and (missing or self.vc_tts_model.count() == 0))
         self._vc_ref_audio_label.setVisible(is_voice_clone)
         self.vc_tts_ref_audio.setVisible(is_voice_clone)
         self._vc_ref_audio_browse.setVisible(is_voice_clone)
@@ -201,26 +160,12 @@ class VCLocalFields:
             widget.setVisible(is_pocket)
         self._vc_vui_voice_label.setVisible(is_vui)
         self.vc_vui_voice.setVisible(is_vui)
-        self._update_kokoro_visibility(provider == "kokoro")
-
-    def _update_kokoro_visibility(self, is_kokoro: bool) -> None:
-        from roomkit_ui.model_catalog import is_kokoro_downloaded
-
-        self._vc_kokoro_voice_label.setVisible(is_kokoro)
-        self.vc_kokoro_voice.setVisible(is_kokoro)
-        self._vc_kokoro_missing.setVisible(is_kokoro and not is_kokoro_downloaded())
 
     # -- Model combos --
 
-    def refresh_model_combos(self, saved_stt: str, saved_tts: str) -> None:
-        from roomkit_ui.model_manager import (
-            STT_MODELS,
-            TTS_MODELS,
-            is_model_downloaded,
-            is_tts_model_downloaded,
-        )
+    def refresh_model_combos(self, saved_stt: str) -> None:
+        from roomkit_ui.model_manager import STT_MODELS, is_model_downloaded
 
-        # STT
         self.vc_stt_model.blockSignals(True)
         self.vc_stt_model.clear()
         for m in STT_MODELS:
@@ -237,24 +182,6 @@ class VCLocalFields:
                 self.vc_stt_model.setCurrentIndex(i)
                 break
         self.vc_stt_model.blockSignals(False)
-
-        # TTS
-        self.vc_tts_model.blockSignals(True)
-        self.vc_tts_model.clear()
-        for tm in TTS_MODELS:
-            if is_tts_model_downloaded(tm.id):
-                self.vc_tts_model.addItem(tm.name, tm.id)
-        target = saved_tts or (self.vc_tts_model.itemData(0) if self.vc_tts_model.count() else "")
-        missing_tts = bool(target and self.vc_tts_model.findData(target) < 0)
-        if missing_tts:
-            name = next((model.name for model in TTS_MODELS if model.id == target), target)
-            self.vc_tts_model.addItem(f"{name} — not downloaded", target)
-            self.vc_tts_model.setItemData(self.vc_tts_model.count() - 1, True, _MODEL_MISSING_ROLE)
-        for i in range(self.vc_tts_model.count()):
-            if self.vc_tts_model.itemData(i) == target:
-                self.vc_tts_model.setCurrentIndex(i)
-                break
-        self.vc_tts_model.blockSignals(False)
 
     def _browse_ref_audio(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -275,11 +202,9 @@ class VCLocalFields:
     def get_settings(self) -> dict:
         return {
             "vc_stt_model": self.vc_stt_model.currentData() or "",
-            "vc_tts_model": self.vc_tts_model.currentData() or "",
             "vc_tts_ref_audio": self.vc_tts_ref_audio.text().strip(),
             "vc_tts_ref_text": self.vc_tts_ref_text.text().strip(),
             "vc_pocket_language": self.vc_pocket_language.currentData() or "",
             "vc_pocket_voice": self.vc_pocket_voice.text().strip(),
             "vc_vui_voice": self.vc_vui_voice.currentData() or "",
-            "vc_kokoro_voice": self.vc_kokoro_voice.currentData() or "",
         }

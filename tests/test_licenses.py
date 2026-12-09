@@ -20,16 +20,16 @@ def test_every_model_of_the_library_has_its_terms():
 
 
 def test_a_model_shows_its_terms_before_its_download(qapp, monkeypatch):
-    tom = next(m for g in model_groups() for m in g.models if m.id == "piper-tom-medium")
-    row = _ModelRow(tom)
+    vad = next(m for g in model_groups() for m in g.models if m.id == "ten-vad")
+    row = _ModelRow(vad)
     opened = []
     monkeypatch.setattr(
         models_widgets.QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
     )
-    assert "AGPL-3.0" in row.terms.link.text()
-    assert row.terms.condition.text() == MODEL_LICENSES[tom.id].condition
+    assert "Apache-2.0 with conditions" in row.terms.link.text()
+    assert row.terms.condition.text() == MODEL_LICENSES[vad.id].condition
     row.terms.link.click()
-    assert opened == [MODEL_LICENSES[tom.id].url]
+    assert opened == [MODEL_LICENSES[vad.id].url]
     shiboken6.delete(row)
 
 

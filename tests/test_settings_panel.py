@@ -635,24 +635,20 @@ def test_temporarily_missing_devices_and_models_are_not_cleared(open_panel, monk
 
 @pytest.fixture
 def all_models_downloaded(monkeypatch):
-    """Pretend every local STT and TTS model is on disk."""
+    """Pretend every local STT model is on disk."""
     import roomkit_ui.model_manager as model_manager
 
     monkeypatch.setattr(model_manager, "is_model_downloaded", lambda _id: True)
-    monkeypatch.setattr(model_manager, "is_tts_model_downloaded", lambda _id: True)
     return model_manager
 
 
 def test_vc_models_survive_a_session_in_realtime_mode(open_panel, all_models_downloaded):
     stt = all_models_downloaded.STT_MODELS[-1].id
-    tts = all_models_downloaded.TTS_MODELS[-1].id
-    save_settings({"conversation_mode": "realtime", "vc_stt_model": stt, "vc_tts_model": tts})
+    save_settings({"conversation_mode": "realtime", "vc_stt_model": stt})
 
     open_panel().reject()  # opens on General: Conversation is never shown
 
-    saved = load_settings()
-    assert saved["vc_stt_model"] == stt
-    assert saved["vc_tts_model"] == tts
+    assert load_settings()["vc_stt_model"] == stt
 
 
 # -- revisiting a tab ----------------------------------------------------------
@@ -682,25 +678,15 @@ def test_revisiting_conversation_keeps_the_picked_attitude(open_panel):
 
 def test_revisiting_conversation_keeps_the_picked_vc_models(open_panel, all_models_downloaded):
     stt_models = all_models_downloaded.STT_MODELS
-    tts_models = all_models_downloaded.TTS_MODELS
-    save_settings(
-        {
-            "conversation_mode": "voice_channel",
-            "vc_stt_model": stt_models[0].id,
-            "vc_tts_model": tts_models[0].id,
-        }
-    )
+    save_settings({"conversation_mode": "voice_channel", "vc_stt_model": stt_models[0].id})
     panel = open_panel()
     panel._sidebar.select_page("conversation")
 
     _pick(panel.page("conversation").voice._local.vc_stt_model, stt_models[1].id)
-    _pick(panel.page("conversation").voice._local.vc_tts_model, tts_models[1].id)
     _leave_and_come_back(panel, "conversation")
     panel.reject()
 
-    saved = load_settings()
-    assert saved["vc_stt_model"] == stt_models[1].id
-    assert saved["vc_tts_model"] == tts_models[1].id
+    assert load_settings()["vc_stt_model"] == stt_models[1].id
 
 
 def test_revisiting_the_dictation_tab_keeps_the_picked_model(open_panel, all_models_downloaded):
@@ -872,7 +858,11 @@ def test_conversation_mode_cards_support_clicks_and_arrow_keys(panel, qapp):
 
 def test_pipeline_summary_follows_all_three_provider_choices(panel):
     voice = panel.page("conversation").voice
-    assert [item.text() for item in voice.pipeline.providers] == ["Local", "Anthropic", "Piper"]
+    assert [item.text() for item in voice.pipeline.providers] == [
+        "Local",
+        "Anthropic",
+        "Pocket TTS",
+    ]
     voice.vc_stt_provider.setCurrentIndex(2)
     voice.llm.provider.setCurrentIndex(4)
     tts_ids = [value for _label, value in VC_TTS_PROVIDERS]
@@ -930,18 +920,14 @@ def test_mode_cards_preserve_missing_local_models_until_replaced(open_panel, mon
     import roomkit_ui.model_manager as models
 
     monkeypatch.setattr(models, "is_model_downloaded", lambda _id: False)
-    monkeypatch.setattr(models, "is_tts_model_downloaded", lambda _id: False)
-    save_settings({"vc_stt_model": "missing-stt", "vc_tts_model": "missing-tts"})
+    save_settings({"vc_stt_model": "missing-stt"})
     panel = open_panel()
     voice = panel.page("conversation").voice
     for mode in ("voice_channel", "realtime", "voice_channel"):
         voice.mode_picker.set_value(mode)
         assert voice.get_settings()["vc_stt_model"] == "missing-stt"
-        assert voice.get_settings()["vc_tts_model"] == "missing-tts"
     assert "not downloaded" in voice._local.vc_stt_model.currentText()
-    assert "not downloaded" in voice._local.vc_tts_model.currentText()
     assert not voice._local._vc_stt_no_models.isHidden()
-    assert not voice._local._vc_tts_no_models.isHidden()
     # Availability can change while Settings is open; an explicit replacement clears the hint.
     monkeypatch.setattr(models, "is_model_downloaded", lambda _id: True)
     voice.refresh_vc_model_combos()

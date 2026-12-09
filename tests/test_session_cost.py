@@ -145,8 +145,8 @@ def test_usage_summary_without_pricing_shows_tokens_only():
 def test_voice_error_notice_includes_provider_and_error():
     from roomkit_ui.hooks import _voice_error_notice
 
-    text = _voice_error_notice("Speech synthesis failed", {"provider": "piper", "error": "boom"})
-    assert text == "Speech synthesis failed (piper): boom"
+    text = _voice_error_notice("Speech synthesis failed", {"provider": "pocket", "error": "boom"})
+    assert text == "Speech synthesis failed (pocket): boom"
 
 
 def test_voice_error_notice_truncates_and_tolerates_empty():

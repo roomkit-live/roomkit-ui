@@ -114,41 +114,8 @@ def model_groups() -> tuple[ModelGroup, ...]:
         ModelGroup(
             "speech",
             "Speech & voices",
-            "Piper and Kokoro voices run locally. Piper needs the shared pronunciation "
-            "data once; Kokoro carries its own.",
-            (
-                LibraryModel(
-                    catalog.KOKORO_MODEL_ID,
-                    "Kokoro",
-                    "Text to speech · 37 voices: English, French, Spanish, Italian, Portuguese",
-                    catalog.KOKORO_SIZE,
-                    catalog.is_kokoro_downloaded,
-                    models.download_kokoro,
-                    catalog.delete_kokoro,
-                ),
-                *tts_weight_models(),
-                LibraryModel(
-                    "espeak-ng-data",
-                    "espeak-ng data",
-                    "Shared pronunciation data for Piper",
-                    "~1 MB",
-                    models.is_espeak_ng_downloaded,
-                    models.download_espeak_ng_data,
-                    models.delete_espeak_ng_data,
-                ),
-                *(
-                    LibraryModel(
-                        m.id,
-                        m.name,
-                        "Text to speech · Piper",
-                        m.size,
-                        partial(models.is_tts_model_downloaded, m.id),
-                        partial(models.download_tts_model, m.id),
-                        partial(models.delete_tts_model, m.id),
-                    )
-                    for m in models.TTS_MODELS
-                ),
-            ),
+            "Turn replies into speech on this computer for Voice Channel conversations.",
+            tts_weight_models(),
         ),
         ModelGroup(
             "audio",

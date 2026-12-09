@@ -145,19 +145,12 @@ def voice_channel_models(
 
 
 def _tts_model(settings: dict, tts: Any) -> SessionModel:
-    provider = settings.get("vc_tts_provider", "piper")
+    provider = settings.get("vc_tts_provider", "pocket")
     config = _config(tts)
     model = _text(config, "model", "model_id", "model_name", "backbone_repo")
     voice = _text(tts, "default_voice")
     extra = ""
-    if provider == "piper":
-        model = settings.get("vc_tts_model", "")
-    elif provider == "kokoro":
-        from roomkit_ui.tts.kokoro import voice_label
-
-        model = "Kokoro 82M (int8)"
-        voice = voice_label(voice)
-    elif provider == "pocket":
+    if provider == "pocket":
         model = _text(config, "language")
         voices = getattr(config, "voices", {})
         source = voices.get(voice, "") if isinstance(voices, dict) else ""

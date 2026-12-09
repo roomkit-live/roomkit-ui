@@ -127,7 +127,7 @@ def test_the_stream_input_toggle_shows_with_elevenlabs_only(page_over):
     toggle = page._cloud.elevenlabs_stream_input
     assert not toggle.isHidden()
 
-    page._cloud.update_tts_visibility("piper")
+    page._cloud.update_tts_visibility("pocket")
     assert toggle.isHidden()
 
 

@@ -48,7 +48,7 @@ src/roomkit_ui/
 ├── model_catalog.py, model_download.py, model_manager.py, download_flight.py
 ├── settings.py, settings_secrets.py, secret_store.py, constants.py, icons.py, theme.py
 ├── providers/                  # LLM factories: anthropic, openai, gemini, local, llamacpp (lazy registry)
-├── tts/                        # TTS factories: piper, kokoro, pocket, vui, qwen3, neutts, gradium, elevenlabs, azure
+├── tts/                        # TTS factories: pocket, vui, qwen3, neutts, gradium, elevenlabs, azure
 ├── wakeword/                   # Wake word: controller, listener, typed phrase
 └── widgets/                    # Main window, chat, tool activity, MCP App views, startup progress,
                                 #  settings/ (grouped settings workspace)
@@ -62,9 +62,9 @@ There is no server database. State lives in these places:
 
 1. **QSettings** (`settings.py`) — ~150 flat keys: model choices, VAD/AEC/denoise
    tuning, hotkeys, theme, sanitized MCP server and CLI tool configs (JSON strings), skill
-   sources, attitudes, wake word options. Renamed keys and retired defaults migrate on
-   load. Secrets go through `settings_secrets.py` → `SecretStore` (OS keyring first,
-   QSettings fallback).
+   sources, attitudes, wake word options. Renamed keys, retired defaults and removed
+   choices migrate on load. Secrets go through `settings_secrets.py` → `SecretStore` (OS
+   keyring first, QSettings fallback).
 2. **Conversation history** — `conversations.db`, RoomKit's `SQLiteStore` plus the
    UI-owned `ui_conversations` table (ID, title, title source, created/updated timestamps, JSON display
    snapshot). Each conversation uses a separate room; multiple Live calls can continue
@@ -330,8 +330,8 @@ Settings dialog (destroyed on close) checks its widget still exists before touch
   streamed under a 5 MB per-file and 50 MB per-skill cap.
 - **Model downloads** — every request gives up after 30 s without a byte; Git LFS files
   are checked against their OID (SHA-256); Smart Turn and the
-  sherpa-onnx release assets (GTCRN, DPDFNet, the speaker models, the Kokoro, Nemotron
-  and wake word archives) against a pinned SHA-256; espeak-ng data against git blob ids; one download
+  sherpa-onnx release assets (GTCRN, DPDFNet, the speaker models, the Nemotron
+  and wake word archives) against a pinned SHA-256; one download
   per model at a time (`download_flight.py`), joined by a second request.
 
 ## Configuration management

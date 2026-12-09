@@ -36,6 +36,18 @@ Each released section is the source for that version's GitHub release notes.
   half its price. A setting left on GPT-5.6 Terra moves to it once, with a notice; another
   choice is kept.
 
+### Removed
+- **Piper and Kokoro, the local voices that ran through sherpa-onnx** — their French needs
+  espeak-ng to turn text into sounds, and espeak-ng is GPL-3.0: sherpa-onnx 2 no longer
+  carries it, and without it these voices make no sound, with no error. Local
+  transcription, voice detection, speaker recognition, the GTCRN and DPDFNet noise
+  filters, the wake word and Smart Turn stay. A Voice Channel set to Piper or Kokoro now
+  uses Pocket TTS, with a notice; pick another voice in Settings → Conversation → Voice
+  setup → Speak · TTS. The built apps carry no local voice: choose a cloud one there.
+  Downloaded voices stay on disk: delete the `models/tts` and `models/kokoro` folders in
+  `~/Library/Application Support/RoomKit UI` (macOS) or `~/.local/share/roomkit-ui`
+  (Linux, Windows) to free the space.
+
 ### Fixed
 - **"C'est bon, on va redescendre" no longer hangs up** — GPT-Live and its backend read
   "is done" in thanks before a request, and ended about 1 call in 5. Thanks or "that's

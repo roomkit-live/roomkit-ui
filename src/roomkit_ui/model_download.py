@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import shutil
 import tarfile
 import tempfile
-import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -23,38 +21,29 @@ from roomkit_ui.model_catalog import (
     _SPEAKER_ASSET_SHA256,
     _SPEAKER_ASSET_URLS,
     _SPEAKER_MODELS_BY_ID,
-    _TTS_MODELS_BY_ID,
     _VAD_MODELS_BY_ID,
     _VAD_REPO_PATHS,
     DPDFNET_MODEL_ID,
     DPDFNET_SHA256,
     DPDFNET_URL,
-    ESPEAK_NG_INCOMPLETE_MARKER,
     GTCRN_MODEL_ID,
     GTCRN_SHA256,
     GTCRN_URL,
-    KOKORO_ARCHIVE,
     SMART_TURN_MODEL_ID,
     SMART_TURN_SHA256,
     SMART_TURN_URL,
     WAKEWORD_ARCHIVE,
     ReleaseArchive,
-    espeak_ng_data_path,
     get_models_dir,
-    is_espeak_ng_downloaded,
-    is_kokoro_downloaded,
     is_wakeword_model_downloaded,
-    kokoro_model_path,
     model_path,
     speaker_model_path,
-    tts_model_path,
     vad_model_path,
     wakeword_model_path,
 )
 
 _RAW_URL = "https://raw.githubusercontent.com/anganyAI/edge-ai-models/main"
 _LFS_BATCH_URL = "https://github.com/anganyAI/edge-ai-models.git/info/lfs/objects/batch"
-_GH_API_URL = "https://api.github.com/repos/anganyAI/edge-ai-models/contents"
 
 # Seconds without a byte (connect, or between reads) before a download fails.
 # Without it a stalled connection left the row "downloading" forever.
@@ -320,14 +309,6 @@ def _download_smart_turn_sync(progress: ProgressCallback | None = None) -> None:
 
 
 @single_flight
-def _download_kokoro_sync(progress: ProgressCallback | None = None) -> None:
-    """Download and unpack sherpa-onnx's Kokoro archive (blocking)."""
-    if is_kokoro_downloaded():
-        return
-    _download_archive(KOKORO_ARCHIVE, kokoro_model_path(), progress)
-
-
-@single_flight
 def _download_wakeword_model_sync(progress: ProgressCallback | None = None) -> None:
     """Download and unpack the wake word model (blocking)."""
     if is_wakeword_model_downloaded():
@@ -377,135 +358,6 @@ def _unpack_archive(path: Path, dest: Path, folder: str) -> None:
         unpacked.rename(dest)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
-
-
-def _generate_tokens_txt(onnx_json_path: Path, tokens_path: Path) -> None:
-    """Generate tokens.txt from Piper .onnx.json phoneme_id_map.
-
-    sherpa-onnx expects ``symbol ID`` pairs, one per line (e.g. ``_ 0``).
-    """
-    config = json.loads(onnx_json_path.read_text())
-    phoneme_map: dict[str, list[int]] = config["phoneme_id_map"]
-    max_id = max(max(ids) for ids in phoneme_map.values())
-    tokens: list[str] = [""] * (max_id + 1)
-    for symbol, ids in phoneme_map.items():
-        tokens[ids[0]] = symbol
-    lines = [f"{tok} {i}" for i, tok in enumerate(tokens)]
-    tokens_path.write_text("\n".join(lines) + "\n")
-
-
-@single_flight
-def _download_tts_model_sync(
-    model_id: str,
-    progress: ProgressCallback | None = None,
-) -> None:
-    """Download TTS model files (blocking)."""
-    m = _TTS_MODELS_BY_ID.get(model_id)
-    if m is None:
-        raise ValueError(f"Unknown TTS model: {model_id}")
-
-    dest = tts_model_path(model_id)
-    dest.mkdir(parents=True, exist_ok=True)
-
-    planned = []
-    for fname in (m.onnx_file, m.config_file, "tokens.txt"):
-        target = dest / fname
-        if target.is_file():
-            continue
-        try:
-            lfs = _fetch_or_plan(f"{_RAW_URL}/tts/{model_id}/v1/{fname}", target)
-        except urllib.error.HTTPError:
-            continue  # tokens.txt may not be in repo yet
-        if lfs is not None:
-            planned.append(lfs)
-    _download_planned(planned, progress)
-
-    # Fallback: generate tokens.txt from .onnx.json if not downloaded
-    json_path = dest / m.config_file
-    tokens_path = dest / "tokens.txt"
-    if json_path.is_file() and not tokens_path.is_file():
-        _generate_tokens_txt(json_path, tokens_path)
-
-
-def _list_gh_tree(path: str) -> list[dict]:
-    """Recursively list files under *path* via GitHub Contents API."""
-    url = f"{_GH_API_URL}/{path}"
-    req = urllib.request.Request(url)  # noqa: S310
-    req.add_header("Accept", "application/vnd.github.v3+json")
-    with _urlopen(req) as resp:
-        entries = json.loads(resp.read())
-    files: list[dict] = []
-    for entry in entries:
-        if entry["type"] == "file":
-            files.append(entry)
-        elif entry["type"] == "dir":
-            files.extend(_list_gh_tree(entry["path"]))
-    return files
-
-
-@single_flight
-def _download_espeak_ng_sync(
-    progress: ProgressCallback | None = None,
-) -> None:
-    """Download espeak-ng-data directory from edge-ai-models (blocking).
-
-    The files arrive in API order, phontab among the first, so an
-    incomplete marker is written before the first and removed after the
-    last: a download cut short is not taken for a complete one. A retry
-    keeps only the files that match their git blob id, so it resumes.
-    """
-    if is_espeak_ng_downloaded():
-        return
-    dest = espeak_ng_data_path()
-    dest.mkdir(parents=True, exist_ok=True)
-    marker = dest / ESPEAK_NG_INCOMPLETE_MARKER
-    marker.touch()
-
-    # Enumerate all files via GitHub API
-    entries = _list_gh_tree("tts/espeak-ng-data")
-    total_bytes = sum(e.get("size", 0) for e in entries)
-    downloaded = 0
-
-    if progress is not None:
-        progress(0, total_bytes)
-
-    for entry in entries:
-        _fetch_espeak_file(entry, dest)
-        downloaded += entry.get("size", 0)
-        if progress is not None:
-            progress(downloaded, total_bytes)
-
-    marker.unlink()
-
-
-def _fetch_espeak_file(entry: dict, dest: Path) -> None:
-    """Write one espeak-ng-data file atomically, unless an intact copy is there.
-
-    Checked against the blob id the Contents API lists (``sha``): a file a
-    crash truncated is fetched again instead of kept forever.
-    """
-    # entry["path"] is like "tts/espeak-ng-data/lang/roa/fr"
-    rel = entry["path"].removeprefix("tts/espeak-ng-data/")
-    target = dest / rel
-    if not Path(os.path.normpath(target)).is_relative_to(dest):
-        raise RuntimeError(f"espeak-ng-data: {rel!r} is not a file of the folder")
-    expected = entry.get("sha")
-    if target.is_file() and (not expected or _git_blob_sha(target.read_bytes()) == expected):
-        return
-
-    raw_url = entry.get("download_url") or f"{_RAW_URL}/{entry['path']}"
-    with _urlopen(raw_url) as resp:
-        data = resp.read()
-    if expected and _git_blob_sha(data) != expected:
-        raise RuntimeError(f"espeak-ng-data/{rel}: download does not match the repository")
-    target.parent.mkdir(parents=True, exist_ok=True)
-    _write_whole(target, data)
-
-
-def _git_blob_sha(data: bytes) -> str:
-    """The id git gives *data* as a blob — what the Contents API calls ``sha``."""
-    header = f"blob {len(data)}\0".encode()
-    return hashlib.sha1(header + data, usedforsecurity=False).hexdigest()
 
 
 @single_flight

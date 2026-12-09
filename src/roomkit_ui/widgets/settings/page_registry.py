@@ -373,7 +373,7 @@ PAGE_SPECS = (
         search=(
             SearchTarget(
                 "Download local models",
-                "AI Models modèles télécharger whisper piper VAD TTS STT smart turn",
+                "AI Models modèles télécharger whisper pocket vui VAD TTS STT smart turn",
                 "models.search",
                 (("tabs", 0),),
             ),
