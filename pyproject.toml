@@ -147,7 +147,7 @@ roomkit-ui = "roomkit_ui.app:main"
 # channel's session ending, GPT-Live's delegation policy).  Once it is, remove
 # this table and require >=0.120.0: release.yml refuses to publish with it.
 [tool.uv.sources]
-roomkit = { git = "https://github.com/roomkit-live/roomkit", rev = "71695170115b840e223f5371f12db258c176ed31" }
+roomkit = { git = "https://github.com/roomkit-live/roomkit", rev = "6dba3f3dd13d76e28952577282c88cd013241729" }
 
 [tool.uv]
 # qwen-tts pins transformers==4.57.3, neutts wants 5.1.0 (or <4.57) — the two
