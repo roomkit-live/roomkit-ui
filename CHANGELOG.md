@@ -18,7 +18,7 @@ Each released section is the source for that version's GitHub release notes.
   carry those notices.
 
 ### Changed
-- **RoomKit UI now requires roomkit 0.119.** Smart Turn waits for the end of an unfinished
+- **RoomKit UI now requires roomkit 0.120.** Smart Turn waits for the end of an unfinished
   sentence: its probability was misread, and at the default threshold every pause ended
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
 
