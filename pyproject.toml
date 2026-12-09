@@ -131,6 +131,9 @@ all = [
 
 dev = [
     "roomkit-ui[all]",
+    # Smart Turn's tests build the real detector, which checks for it; the
+    # smart-turn extra stays outside `all` (see above).
+    "onnxruntime>=1.17",
     "pyinstaller>=6.0",
     "ruff>=0.6",
     "mypy>=1.11",
