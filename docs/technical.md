@@ -48,7 +48,7 @@ src/roomkit_ui/
 ├── model_catalog.py, model_download.py, model_manager.py, download_flight.py
 ├── settings.py, settings_secrets.py, secret_store.py, constants.py, icons.py, theme.py
 ├── providers/                  # LLM factories: anthropic, openai, gemini, local, llamacpp (lazy registry)
-├── tts/                        # TTS factories: pocket, vui, qwen3, neutts, gradium, elevenlabs, azure
+├── tts/                        # TTS factories: pocket, vui, qwen3, gradium, elevenlabs, azure
 ├── wakeword/                   # Wake word: controller, listener, typed phrase
 └── widgets/                    # Main window, chat, tool activity, MCP App views, startup progress,
                                 #  settings/ (grouped settings workspace)
@@ -122,7 +122,7 @@ selects that provider. `features.py` maps each provider to an extra and the modu
 imports; a missing one reaches the chat and the Settings combo as "<feature> is not
 installed — add it in Settings → Models & components → Components" (with an Install button), and `--doctor`
 as the command that installs it. Extras that pin conflicting `transformers` versions (`qwen3-tts`,
-`neutts`, `smart-turn`) are listed in `EXCLUSIVE_EXTRAS`, mirroring `[tool.uv].conflicts`.
+`smart-turn`) are listed in `EXCLUSIVE_EXTRAS`, mirroring `[tool.uv].conflicts`.
 
 A missing backend is a state, not a fault: `require()` raises `FeatureUnavailableError`
 (with the feature key) before anything imports it, and a session start reports it as

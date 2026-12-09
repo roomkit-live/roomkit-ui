@@ -126,7 +126,7 @@ def test_an_exclusive_extra_names_the_one_it_would_break(environment):
         lambda key: () if key == "smart-turn" else ("absent",),
     )
 
-    plan = install_plan(component_of("neutts"))
+    plan = install_plan(component_of("qwen3-tts"))
 
     assert plan.conflicts == ("Smart Turn detector",)
     assert install_plan(component_of("gemini")).conflicts == ()
@@ -171,9 +171,9 @@ def test_a_uv_tool_install_goes_through_its_receipt_so_upgrades_keep_it(tool_env
 
 
 def test_an_exclusive_component_replaces_the_receipts_other_one(tool_env):
-    plan = install_plan(component_of("neutts"))
+    plan = install_plan(component_of("qwen3-tts"))
 
-    assert plan.argv[-1] == "roomkit-ui[all,neutts]"
+    assert plan.argv[-1] == "roomkit-ui[all,qwen3-tts]"
 
 
 def test_components_an_older_version_added_join_the_receipt(tool_env, environment):

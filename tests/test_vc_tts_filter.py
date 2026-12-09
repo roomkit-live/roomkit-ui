@@ -5,7 +5,7 @@ themselves or "[smiles]" into replies; a TTS reads them out. The voice
 channel now filters them — keeping ElevenLabs audio tags on the models that
 perform them — and the assistant bubble shows the filtered text, on both
 delivery paths: sentence by sentence (a TTS fed streamed text) and whole (a
-TTS that is not: Pocket, Qwen3, NeuTTS).
+TTS that is not: Pocket, Qwen3).
 """
 
 import pytest

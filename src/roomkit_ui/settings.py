@@ -383,14 +383,15 @@ _RETIRED_DEFAULTS: dict[str, tuple[str | tuple[str, ...], str, str]] = {
         "GPT-Live's tools model is now GPT-6.1 Terra, newer and half the price. "
         "GPT-5.6 Terra is still in Settings → Conversation → Voice setup.",
     ),
-    # Piper and Kokoro, removed: their French goes through espeak-ng (GPL-3.0),
-    # which sherpa-onnx 2 no longer carries.
+    # Piper, Kokoro and NeuTTS, removed: they phonemize with espeak-ng
+    # (GPL-3.0), which sherpa-onnx 2 no longer carries; NeuTTS drives it
+    # through phonemizer, GPL-3.0 as well.
     "vc_tts_provider": (
-        ("piper", "kokoro"),
+        ("piper", "kokoro", "neutts"),
         "pocket",
-        "Piper and Kokoro are no longer offered: their voices need espeak-ng, a GPL "
-        "library that sherpa-onnx 2 dropped. The voice channel now uses Pocket TTS. "
-        "Pick another voice in Settings → Conversation → Voice setup → Speak · TTS.",
+        "Piper, Kokoro and NeuTTS are no longer offered: they need espeak-ng, a GPL "
+        "library. The voice channel now uses Pocket TTS. Pick another voice in "
+        "Settings → Conversation → Voice setup → Speak · TTS.",
     ),
 }
 _NOTICES_GROUP = "notices"

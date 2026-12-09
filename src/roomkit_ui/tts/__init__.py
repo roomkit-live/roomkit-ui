@@ -9,7 +9,6 @@ from roomkit_ui.features import TTS_PROVIDER_FEATURES, require
 
 _REGISTRY: dict[str, str] = {
     "qwen3": "roomkit_ui.tts.qwen3",
-    "neutts": "roomkit_ui.tts.neutts",
     "gradium": "roomkit_ui.tts.gradium",
     "elevenlabs": "roomkit_ui.tts.elevenlabs",
     "pocket": "roomkit_ui.tts.pocket",
@@ -21,7 +20,7 @@ _REGISTRY: dict[str, str] = {
 # Local models, expensive to load: the engine keeps the last one built for
 # the next session while nothing it was built from changes.  Cloud TTS is a
 # connection, closed with its session.
-_CACHED: frozenset[str] = frozenset({"qwen3", "neutts", "pocket", "vui"})
+_CACHED: frozenset[str] = frozenset({"qwen3", "pocket", "vui"})
 
 
 def create_tts_provider(name: str, settings: dict) -> tuple[Any, int]:

@@ -1,8 +1,8 @@
 """The cached TTS is rebuilt when the voice it clones changes.
 
-Qwen3-TTS and NeuTTS are built from a reference recording and its
-transcript, but the cache key only held (provider, model, device): a new
-reference voice kept the old one until the app restarted.
+Qwen3-TTS is built from a reference recording and its transcript, but
+the cache key only held (provider, model, device): a new reference voice
+kept the old one until the app restarted.
 """
 
 import os

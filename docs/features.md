@@ -13,7 +13,7 @@ system context in [architecture.md](architecture.md).
 |---|---|---|
 | Providers | Gemini Live, OpenAI Realtime, OpenAI GPT-Live, Deepgram Voice Agent, ElevenLabs ConvAI, xAI Grok | LLM: Anthropic, OpenAI, Gemini, local (vLLM/Ollama), llama.cpp |
 | STT | provider-native | sherpa-onnx (local), Gradium, Deepgram, Azure MAI-Transcribe, Meta Muse, Google Gemini |
-| TTS | provider-native | Pocket TTS and Vui (local), Qwen3-TTS & NeuTTS (voice clone), Gradium, ElevenLabs, Azure MAI-Voice, Google Gemini |
+| TTS | provider-native | Pocket TTS and Vui (local), Qwen3-TTS (voice clone), Gradium, ElevenLabs, Azure MAI-Voice, Google Gemini |
 | Latency | lowest | depends on the three stages |
 | Offline capable | no | yes (local STT + local LLM + a local TTS) |
 | Usage shown | tokens | tokens + cost estimate (catalog pricing) |
@@ -660,8 +660,8 @@ sequenceDiagram
 - The Voice Channel agent's add-ons (speaking decision, thinking, background work) are
   Voice Channel only: a realtime model takes its own turns. A session ended while a
   background task runs cancels it.
-- The pre-built binaries carry neither Smart Turn, Pocket TTS, Vui, Qwen3-TTS nor NeuTTS
-  (outside the `all` extra); install their optional components from source. Their Voice
+- The pre-built binaries carry neither Smart Turn, Pocket TTS, Vui nor Qwen3-TTS (outside
+  the `all` extra); install their optional components from source. Their Voice
   Channel speaks through a cloud TTS. Vui needs Python 3.12 and an NVIDIA GPU, and speaks
   English only.
 - Azure MAI-Transcribe, Meta Muse and Gemini STT are not offered for dictation.

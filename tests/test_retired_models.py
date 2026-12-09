@@ -152,7 +152,7 @@ def test_the_old_openai_default_moves_to_gpt_6_luna_and_says_so_once():
     assert take_model_notices() == []
 
 
-@pytest.mark.parametrize("removed", ["piper", "kokoro"])
+@pytest.mark.parametrize("removed", ["piper", "kokoro", "neutts"])
 def test_a_removed_local_voice_moves_to_pocket_and_says_so_once(removed):
     from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS
 
@@ -164,7 +164,7 @@ def test_a_removed_local_voice_moves_to_pocket_and_says_so_once(removed):
     assert _stored("vc_tts_provider") == "pocket"
     notices = take_model_notices()
     assert len(notices) == 1
-    assert "Piper and Kokoro are no longer offered" in notices[0]
+    assert "Piper, Kokoro and NeuTTS are no longer offered" in notices[0]
     assert take_model_notices() == []
 
 
@@ -190,5 +190,5 @@ async def test_a_voice_channel_start_says_it_before_a_provider_can_fail(qapp, mo
 
     await engine._start_voice_channel({"vc_stt_provider": "deepgram"})
 
-    assert len(notices) == 1 and "Piper and Kokoro are no longer offered" in notices[0]
+    assert len(notices) == 1 and "Piper, Kokoro and NeuTTS are no longer offered" in notices[0]
     assert take_model_notices() == []

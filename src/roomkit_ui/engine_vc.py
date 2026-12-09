@@ -731,9 +731,9 @@ def _build_voice_channel(
 # TTS cache key (module-level — no engine state)
 # ---------------------------------------------------------------------------
 
-# Built from a reference recording of the voice to clone (tts/qwen3.py,
-# tts/neutts.py) rather than from a model id alone.
-_VOICE_CLONING_TTS = frozenset({"qwen3", "neutts"})
+# Built from a reference recording of the voice to clone (tts/qwen3.py)
+# rather than from a model id alone.
+_VOICE_CLONING_TTS = frozenset({"qwen3"})
 
 
 def _tts_cache_key(settings: dict, provider: str, device: str) -> tuple:

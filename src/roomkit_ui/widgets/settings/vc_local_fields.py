@@ -47,7 +47,7 @@ class VCLocalFields:
     def add_tts_fields(self, form: QFormLayout) -> None:
         s = self._settings
 
-        # Voice clone reference fields (Qwen3 / NeuTTS)
+        # Voice clone reference fields (Qwen3, and Vui's clone voice)
         self.vc_tts_ref_audio = QLineEdit(s.get("vc_tts_ref_audio", ""))
         self.vc_tts_ref_audio.setPlaceholderText("Path to reference WAV (3-15s of speech)")
         self._vc_ref_audio_browse = QPushButton("Browse\u2026")
@@ -141,7 +141,7 @@ class VCLocalFields:
 
         self._tts_provider = provider
         is_vui = provider == "vui"
-        is_voice_clone = provider in ("qwen3", "neutts") or (
+        is_voice_clone = provider == "qwen3" or (
             is_vui and self.vc_vui_voice.currentData() == CLONE
         )
         self._vc_ref_audio_label.setVisible(is_voice_clone)

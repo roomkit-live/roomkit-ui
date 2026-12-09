@@ -147,9 +147,8 @@ def voice_channel_models(
 def _tts_model(settings: dict, tts: Any) -> SessionModel:
     provider = settings.get("vc_tts_provider", "pocket")
     config = _config(tts)
-    model = _text(config, "model", "model_id", "model_name", "backbone_repo")
+    model = _text(config, "model", "model_id", "model_name")
     voice = _text(tts, "default_voice")
-    extra = ""
     if provider == "pocket":
         model = _text(config, "language")
         voices = getattr(config, "voices", {})
@@ -159,14 +158,12 @@ def _tts_model(settings: dict, tts: Any) -> SessionModel:
     elif provider == "vui":
         model = _text(config, "checkpoint")
         voice = "Cloned voice" if voice == "clone" else voice.capitalize()
-    elif provider in {"qwen3", "neutts"}:
+    elif provider == "qwen3":
         voice = "Cloned voice"
-        codec = _text(config, "codec_repo")
-        extra = f"Codec · {codec}" if codec else ""
     elif provider == "azure":
         # Azure chooses the model through the voice name, not a model field.
         model = voice.partition(":")[2] or "Azure neural voice"
-    return _part("Speak · TTS", provider, model, f"Voice · {voice}" if voice else "", extra)
+    return _part("Speak · TTS", provider, model, f"Voice · {voice}" if voice else "")
 
 
 def realtime_models(

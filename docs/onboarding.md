@@ -27,8 +27,8 @@ uv run roomkit-ui --doctor   # which optional backends this environment carries
 ```
 
 The core already includes WebRTC echo cancellation (`roomkit[webrtc-aec]`). `all` leaves
-out `qwen3-tts`, `neutts`, `smart-turn`, `pocket-tts` and `vui`; add at most one of the
-first three (they pin conflicting `transformers` versions), e.g.
+out `qwen3-tts`, `smart-turn`, `pocket-tts` and `vui`; add at most one of the first two
+(they pin conflicting `transformers` versions), e.g.
 `uv sync --extra dev --extra smart-turn`. `vui` needs a Python 3.12 environment:
 `uv sync --python 3.12 --extra dev --extra vui` (recreates `.venv`).
 

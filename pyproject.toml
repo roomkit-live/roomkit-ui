@@ -62,13 +62,11 @@ local-voice = [
     "sherpa-onnx-core>=2.0.4",
 ]
 
-# Voice-cloning TTS, deliberately outside `all`: qwen-tts pulls torch and
-# neutts pulls perth, several GB between them for two optional voices.
-# Same reasoning roomkit applies to its own `buzz` / `livekit` extras.
-# pocket-tts and smart-turn (below) stay out too; qwen3-tts, neutts and
-# smart-turn pin conflicting transformers versions ([tool.uv] conflicts).
+# Voice-cloning TTS, deliberately outside `all`: qwen-tts pulls torch, several
+# GB for an optional voice.  Same reasoning roomkit applies to its own `buzz` /
+# `livekit` extras.  pocket-tts and smart-turn (below) stay out too; qwen3-tts
+# and smart-turn pin conflicting transformers versions ([tool.uv] conflicts).
 qwen3-tts = ["roomkit[qwen-tts]>=0.120.0"]
-neutts = ["roomkit[neutts]>=0.120.0"]
 
 # A local GGUF model with nothing else to install: roomkit downloads a pinned
 # llama-server build (SHA-256 checked) and the model at first use, and speaks
@@ -76,7 +74,7 @@ neutts = ["roomkit[neutts]>=0.120.0"]
 llamacpp = ["roomkit[llamacpp]>=0.120.0"]
 
 # Kyutai's Pocket TTS: local, CPU-friendly, voice cloning from a clip.  Outside
-# `all` like the two above: pocket-tts pulls torch (the CUDA build on Linux).
+# `all` like qwen3-tts: pocket-tts pulls torch (the CUDA build on Linux).
 pocket-tts = ["roomkit[pocket-tts]>=0.120.0"]
 
 # Vui Nano (fluxions.ai): replies generated inside the conversation, the user's
@@ -87,7 +85,7 @@ vui = ["roomkit[vui]>=0.120.0"]
 
 # Smart Turn turn detector (Voice Channel): onnxruntime runs the model and
 # transformers' WhisperFeatureExtractor feeds it. Outside `all`: it needs
-# transformers>=5.5, which qwen-tts's 4.57.3 pin and neutts's 5.1.0 refuse.
+# transformers>=5.5, which qwen-tts's 4.57.3 pin refuses.
 smart-turn = ["roomkit[smart-turn]>=0.120.0"]
 
 # ── Desktop features ──────────────────────────────────────────────────────
@@ -152,14 +150,12 @@ roomkit-ui = "roomkit_ui.app:main"
 roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "3430558ed31fc2f65c46b0e6050e4ccded0201df" }
 
 [tool.uv]
-# qwen-tts pins transformers==4.57.3, neutts wants 5.1.0 (or <4.57) — the two
-# voice-cloning backends cannot share an environment.  Declaring the conflict
-# lets uv lock both extras separately instead of failing to resolve; pip would
-# hit the same wall at install time.
+# qwen-tts pins transformers==4.57.3, Smart Turn wants >=5.5 — the two extras
+# cannot share an environment.  Declaring the conflict lets uv lock both
+# extras separately instead of failing to resolve; pip would hit the same wall
+# at install time.
 conflicts = [
-    [{ extra = "qwen3-tts" }, { extra = "neutts" }],
     [{ extra = "smart-turn" }, { extra = "qwen3-tts" }],
-    [{ extra = "smart-turn" }, { extra = "neutts" }],
 ]
 
 # ── Ruff ──────────────────────────────────────────────────────────────────

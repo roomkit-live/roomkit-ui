@@ -20,7 +20,7 @@ APP = (
     "roomkit-ui[local-voice]; extra == 'dictation'",
     "pynput>=1.7; extra == 'dictation'",
     "pyobjc>=10; sys_platform == 'darwin' and extra == 'dictation'",
-    "roomkit[neutts]>=0.101; extra == 'neutts'",
+    "roomkit[qwen-tts]>=0.101; extra == 'qwen3-tts'",
     "roomkit[smart-turn]>=0.101; extra == 'smart-turn'",
     "roomkit[anthropic]>=0.101; extra == 'all'",
     "roomkit[sherpa-onnx]>=0.101; extra == 'all'",
@@ -33,7 +33,7 @@ ROOMKIT = (
     "httpx>=0.27; extra == 'meta-stt'",
     "websockets>=14; extra == 'meta-stt'",
     "sherpa-onnx>=1.12; extra == 'sherpa-onnx'",
-    "neutts>=0.1; extra == 'neutts'",
+    "qwen-tts>=0.1; extra == 'qwen-tts'",
     "numpy>=1.26; extra == 'smart-turn'",
     "onnxruntime>=1.20; extra == 'smart-turn'",
     "transformers>=5.5; extra == 'smart-turn'",
@@ -75,12 +75,10 @@ def test_an_extra_naming_another_one_of_the_app_follows_it():
 
 
 def test_smart_turn_is_not_read_into_what_a_voice_cloning_tts_installed():
-    # NeuTTS pulls transformers and onnxruntime, numpy is the core's: all Smart Turn names.
-    world = _world(
-        "transformers", "onnxruntime", neutts=("transformers==5.1", "onnxruntime>=1.17")
-    )
+    # qwen-tts pulls transformers and onnxruntime, numpy is the core's: all Smart Turn names.
+    world = _world("transformers", "onnxruntime", qwen_tts=("transformers==4.57.3", "onnxruntime"))
 
-    assert installed_extras(world) == ("neutts",)
+    assert installed_extras(world) == ("qwen3-tts",)
 
 
 def test_smart_turn_alone_counts():
@@ -104,6 +102,6 @@ def test_kept_extras_add_what_the_receipt_does_not_record(recorded, installed, k
 
 
 def test_the_receipts_exclusive_extra_wins_over_one_found():
-    world = _world("transformers", "onnxruntime", neutts=("transformers",))
+    world = _world("transformers", "onnxruntime", qwen_tts=("transformers",))
 
     assert kept_extras(("smart-turn",), world) == ("smart-turn",)

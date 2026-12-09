@@ -40,7 +40,6 @@ VC_STT_PROVIDERS: list[tuple[str, str]] = [
 
 VC_TTS_PROVIDERS: list[tuple[str, str]] = [
     ("Qwen3-TTS (voice clone)", "qwen3"),
-    ("NeuTTS (voice clone)", "neutts"),
     ("Gradium", "gradium"),
     ("ElevenLabs", "elevenlabs"),
     ("Pocket TTS (local, voice clone)", "pocket"),
@@ -274,7 +273,6 @@ class VoiceSetup(QWidget):
         llm = {"local": "Local", "llamacpp": "llama.cpp", "gemini": "Gemini"}
         tts = {
             "qwen3": "Qwen3-TTS",
-            "neutts": "NeuTTS",
             "pocket": "Pocket TTS",
             "vui": "Vui",
             "azure": "Azure MAI",

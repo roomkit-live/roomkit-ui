@@ -18,7 +18,7 @@ from roomkit_ui.tts._util import require_ref_audio
 # here so the settings page lists them without importing the provider.
 PRESETS = ("maeve", "abraham", "rhian", "harry")
 # The voice of the clip in Conversation → Speak's Ref Audio and Ref Text, the
-# fields Qwen3-TTS and NeuTTS clone from.
+# fields Qwen3-TTS clones from.
 CLONE = "clone"
 _DEFAULT_VOICE = "maeve"
 

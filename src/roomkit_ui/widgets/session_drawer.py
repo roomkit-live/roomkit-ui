@@ -34,7 +34,6 @@ _PROVIDER_NAMES = {
     "llamacpp": "llama.cpp",
     "local": "Local",
     "qwen3": "Qwen3-TTS",
-    "neutts": "NeuTTS",
     "pocket": "Pocket TTS",
     "azure": "Azure Speech",
     "azure_mai": "Azure MAI",

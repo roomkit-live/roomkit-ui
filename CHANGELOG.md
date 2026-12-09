@@ -52,6 +52,12 @@ Each released section is the source for that version's GitHub release notes.
   Downloaded voices stay on disk: delete the `models/tts` and `models/kokoro` folders in
   `~/Library/Application Support/RoomKit UI` (macOS) or `~/.local/share/roomkit-ui`
   (Linux, Windows) to free the space.
+- **NeuTTS, a voice-cloning voice** — it turns text into sounds through phonemizer and
+  espeak-ng, both GPL-3.0. Qwen3-TTS, Pocket TTS and Vui still clone a voice from a clip.
+  A Voice Channel set to NeuTTS now uses Pocket TTS, with a notice. The `neutts` extra is
+  gone: `qwen3-tts` and `smart-turn` are now the only extras that cannot be installed
+  together. Its downloaded weights stay in the Hugging Face cache: delete the
+  `models--neuphonic--*` folders in `~/.cache/huggingface/hub` to free the space.
 
 ### Fixed
 - **"C'est bon, on va redescendre" no longer hangs up** — GPT-Live and its backend read

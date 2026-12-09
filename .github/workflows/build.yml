@@ -111,9 +111,9 @@ jobs:
 
       # `--extra all` is load-bearing: the base install is now core-only, and a
       # bare `uv sync` would ship a bundle with no providers at all.  smart-turn
-      # is added on top (no torch); it excludes qwen3-tts and neutts (conflicting
-      # transformers pins, see [tool.uv].conflicts), which stay out with
-      # pocket-tts — the three would add several GB of torch.
+      # is added on top (no torch); it excludes qwen3-tts (conflicting
+      # transformers pins, see [tool.uv].conflicts), which stays out with
+      # pocket-tts — the two would add several GB of torch.
       - name: Install Python dependencies
         run: |
           uv sync --extra all --extra smart-turn

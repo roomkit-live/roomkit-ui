@@ -25,11 +25,10 @@ from typing import TextIO
 
 DISTRIBUTION = "roomkit-ui"
 
-# Extras that cannot share an environment: qwen-tts pins transformers==4.57.3,
-# neutts wants 5.1.0 and Smart Turn >=5.5.  Mirrors `[tool.uv].conflicts` in
-# pyproject.toml — suggesting two in one command would hand the user a
-# resolution failure.
-EXCLUSIVE_EXTRAS = frozenset({"qwen3-tts", "neutts", "smart-turn"})
+# Extras that cannot share an environment: qwen-tts pins transformers==4.57.3
+# and Smart Turn needs >=5.5.  Mirrors `[tool.uv].conflicts` in pyproject.toml
+# — suggesting both in one command would hand the user a resolution failure.
+EXCLUSIVE_EXTRAS = frozenset({"qwen3-tts", "smart-turn"})
 
 
 class FeatureUnavailableError(RuntimeError):
@@ -93,7 +92,6 @@ FEATURES: dict[str, Feature] = {
         ("sherpa_onnx",),
     ),
     "qwen3-tts": Feature("qwen3-tts", "Qwen3-TTS voice cloning", ("qwen_tts",)),
-    "neutts": Feature("neutts", "NeuTTS voice cloning", ("neutts",)),
     "dictation": Feature("dictation", "Global-hotkey dictation", ("pynput", "sherpa_onnx")),
     # The global shortcuts alone (dictation's, the conversation's): pynput, and
     # on macOS the AppKit it pulls in.  Local dictation also needs sherpa-onnx.
@@ -167,7 +165,6 @@ STT_PROVIDER_FEATURES: dict[str, str] = {
 
 TTS_PROVIDER_FEATURES: dict[str, str] = {
     "qwen3": "qwen3-tts",
-    "neutts": "neutts",
     "gradium": "gradium",
     "elevenlabs": "elevenlabs",
     "pocket": "pocket-tts",

@@ -49,9 +49,9 @@ def test_aggregate_all_covers_every_installable_feature(declared_extras):
     """``[all]`` must pull every feature except the deliberately excluded ones.
 
     The extras that pin conflicting transformers versions stay out: qwen3-tts
-    and neutts (torch and perth, several GB for two optional voices) and
-    smart-turn, which neither of them can share an environment with.
-    pocket-tts and vui stay out too: they pull torch.  Any *other* omission means a
+    (torch, several GB for an optional voice) and smart-turn, which cannot
+    share an environment with it.  pocket-tts and vui stay out too: they pull
+    torch.  Any *other* omission means a
     user who installed ``roomkit-ui[all]`` still hits a missing backend, which
     is the exact failure this registry exists to prevent.
     """

@@ -125,8 +125,8 @@ def _register_vc_assistant_hooks(kit: Any, engine: Any, tts_filter: Any) -> None
         # the growing text: join the sentences as roomkit does for AFTER_TTS.
         # Those sentences are filtered already (only their spacing is not
         # tidied); a reply delivered whole (a TTS without streamed input:
-        # Pocket, Qwen3, NeuTTS) is filtered only after this hook, so the
-        # bubble filters it the same way.
+        # Pocket, Qwen3) is filtered only after this hook, so the bubble
+        # filters it the same way.
         sentence = str(text).strip()
         if tts_filter is not None:
             sentence = tts_filter(sentence)

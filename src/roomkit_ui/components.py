@@ -41,7 +41,6 @@ _NOTES = {
     "mcp-apps": "A large download: Qt WebEngine.",
     "pocket-tts": "A very large download: PyTorch, several GB.",
     "qwen3-tts": "A very large download: PyTorch, several GB.",
-    "neutts": "A very large download: PyTorch, several GB.",
     "vui": "A very large download: PyTorch, several GB. Speaks English, on an NVIDIA GPU.",
 }
 

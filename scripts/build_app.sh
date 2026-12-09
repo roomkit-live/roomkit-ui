@@ -18,8 +18,8 @@ cd "$(dirname "$0")/.."
 # `--extra all` is load-bearing: the base install is core-only, and a bare
 # `uv sync` would bundle an app with no AI backend at all.  smart-turn is
 # added on top (onnxruntime + transformers, no torch); it excludes qwen3-tts
-# and neutts (conflicting transformers pins), which stay out with pocket-tts —
-# the three pull GBs of torch.  transformers loads WhisperFeatureExtractor
+# (conflicting transformers pins), which stays out with pocket-tts — the two
+# pull GBs of torch.  transformers loads WhisperFeatureExtractor
 # lazily, hence its modules among the hidden imports below.
 echo "==> Installing dependencies..."
 if command -v uv &>/dev/null; then

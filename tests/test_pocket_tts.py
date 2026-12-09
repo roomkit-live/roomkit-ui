@@ -138,7 +138,7 @@ def test_the_settings_page_offers_pocket_with_its_fields(qapp):
         local = page._local
         assert ("Pocket TTS (local, voice clone)", "pocket") in VC_TTS_PROVIDERS
         assert not local.vc_pocket_voice.isHidden()
-        assert local.vc_tts_ref_text.isHidden()  # Qwen3/NeuTTS's transcript
+        assert local.vc_tts_ref_text.isHidden()  # Qwen3's transcript
         out = page.get_settings()
         assert out["vc_tts_provider"] == "pocket"
         assert out["vc_pocket_language"] == "french"

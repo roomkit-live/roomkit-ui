@@ -126,10 +126,10 @@ def test_without_a_recorded_python_the_running_one_is_named(tmp_path):
 
 
 def test_an_exclusive_extra_replaces_the_other_and_others_join():
-    assert with_extra(("all", "smart-turn"), "neutts") == ("all", "neutts")
+    assert with_extra(("all", "smart-turn"), "qwen3-tts") == ("all", "qwen3-tts")
     assert with_extra(("all", "smart-turn"), "gemini") == ("all", "smart-turn", "gemini")
     assert with_extra(("all", "gemini"), "gemini") == ("all", "gemini")
-    assert with_extra((), "neutts") == ("neutts",)
+    assert with_extra((), "qwen3-tts") == ("qwen3-tts",)
 
 
 # -- what kind of install ------------------------------------------------------------------

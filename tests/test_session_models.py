@@ -77,7 +77,6 @@ def test_cloud_stt_reports_the_factory_config_with_its_defaults(name):
         ("azure", "MAI-Voice-2.1-Flash"),
         ("pocket", "english"),
         ("qwen3", "Qwen/Qwen3-TTS-12Hz-1.7B-Base"),
-        ("neutts", "neuphonic/neutts-nano-french-q8-gguf"),
     ],
 )
 def test_tts_models_and_voices_from_resolved_sdk_configs(name, expected, tmp_path, monkeypatch):
@@ -101,16 +100,13 @@ def test_tts_models_and_voices_from_resolved_sdk_configs(name, expected, tmp_pat
         "vc_tts_ref_audio": str(clip),
         "vc_tts_ref_text": "hello",
     }
-    # Qwen3-TTS and NeuTTS load their library as they are built; a test has neither.
+    # Qwen3-TTS loads its library as it is built; a test has none.
     monkeypatch.setattr(roomkit_tts, "Qwen3TTSProvider", _Backend)
-    monkeypatch.setattr(roomkit_tts, "NeuTTSProvider", _Backend)
     provider, _rate = importlib.import_module(f"roomkit_ui.tts.{name}").create(settings)
     part = _vc(settings, tts=provider)[2]
     assert part["model"] == expected
     assert "Voice · " in part["description"]
     assert "secret-test" not in json.dumps(part)
-    if name == "neutts":
-        assert "neuphonic/neucodec" in part["description"]
 
 
 def test_local_models_use_catalogue_ids_and_a_cloned_voice_hides_its_path():
