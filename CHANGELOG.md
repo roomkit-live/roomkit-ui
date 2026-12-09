@@ -18,11 +18,12 @@ Each released section is the source for that version's GitHub release notes.
   carry those notices.
 
 ### Changed
-- **The wake phrase is typed, no longer recorded** — write any French phrase in Settings →
-  Wake Word ("Salut Marcel"), download its model (~57 MB, free for noncommercial use only)
-  and say it. It replaces the recorded phrase, which is deleted with its model: type a
-  phrase to use the wake word again. Phrases in other languages are no longer recognized.
-  When the wake word is on and cannot listen, a notification says what is missing.
+- **The wake phrase is typed, no longer recorded** — write one or more French phrases
+  in Settings → Wake Word ("Hey Nova, OK Nova"), download their model (~57 MB, free for
+  noncommercial use only) and say one. It replaces the recorded phrase, which is deleted
+  with its model: type a phrase to use the wake word again. Phrases in other languages are
+  no longer recognized. When the wake word is on and cannot listen, a notification says
+  what is missing.
 - **RoomKit UI now requires roomkit 0.120.** Smart Turn waits for the end of an unfinished
   sentence: its probability was misread, and at the default threshold every pause ended
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.

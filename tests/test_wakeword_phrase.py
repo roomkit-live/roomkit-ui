@@ -22,7 +22,7 @@ def ready(monkeypatch, tmp_path):
         (folder / name).write_bytes(b"x")
 
 
-@pytest.mark.parametrize("phrase", ["salut marcel", "Dis-moi Nova", "hey l'assistant"])
+@pytest.mark.parametrize("phrase", ["salut marcel", "Dis-moi Nova", "Hey Nova, OK Nova"])
 def test_french_words_make_a_phrase(ready, phrase):
     assert wake_phrase.phrase_error(phrase) is None
     assert wake_phrase.not_ready_reason(phrase) is None
@@ -30,13 +30,13 @@ def test_french_words_make_a_phrase(ready, phrase):
 
 @pytest.mark.parametrize(
     ("phrase", "said"),
-    [("", "Type a wake phrase"), ("  ", "Type a wake phrase"), ("ok", "too short")]
+    [("", "Type a wake phrase"), (" , ", "Type a wake phrase"), ("hey nova, ok", "too short")]
     + [("salut R2D2", "in words only")],
 )
 def test_what_cannot_be_heard_is_refused_with_its_reason(ready, phrase, said):
     assert said in (wake_phrase.phrase_error(phrase) or "")
     with pytest.raises(WakeWordNotReadyError, match=said):
-        build_listener({"wakeword_phrase": phrase}, source=None)
+        build_listener({"wakeword_phrases": phrase}, source=None)
 
 
 def test_a_missing_model_or_component_is_named(ready, monkeypatch):
@@ -52,7 +52,7 @@ def test_each_sensitivity_offered_has_its_distance_in_order(ready):
     assert len(distances) == len(wake_phrase.MAX_DISTANCE)
 
 
-def test_the_phrase_and_sensitivity_reach_the_recognizer(ready, monkeypatch):
+def test_every_phrase_and_the_sensitivity_reach_the_recognizer(ready, monkeypatch):
     from roomkit.voice import SherpaOnnxWakeWordDetector
 
     asked = {}
@@ -61,9 +61,9 @@ def test_the_phrase_and_sensitivity_reach_the_recognizer(ready, monkeypatch):
         asked.update(phrases=phrases, distance=config.max_distance, directory=directory)
 
     monkeypatch.setattr(SherpaOnnxWakeWordDetector, "kroko_fr", kroko_fr)
-    wake_phrase.load_detector("salut marcel", "cautious")
+    wake_phrase.load_detector("Hey Nova, OK Nova", "cautious")
     assert asked == {
-        "phrases": ["salut marcel"],
+        "phrases": ["Hey Nova", "OK Nova"],
         "distance": wake_phrase.MAX_DISTANCE["cautious"],
         "directory": model_catalog.wakeword_model_path(),
     }

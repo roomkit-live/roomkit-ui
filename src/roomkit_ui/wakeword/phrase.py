@@ -1,4 +1,4 @@
-"""The typed wake phrase: whether it can be listened for, and what recognizes it."""
+"""The typed wake phrases: whether they can be listened for, and what recognizes them."""
 
 from __future__ import annotations
 
@@ -16,34 +16,43 @@ if TYPE_CHECKING:
 MAX_DISTANCE = {"cautious": 0.0625, "balanced": 0.125, "responsive": 0.16}
 
 
-def phrase_error(phrase: str) -> str | None:
-    """Why *phrase* cannot be a wake phrase, or None. Loads no model."""
+def split_phrases(typed: str) -> list[str]:
+    """The phrases in *typed*, separated by commas."""
+    return [phrase for part in typed.split(",") if (phrase := " ".join(part.split()))]
+
+
+def phrase_error(typed: str) -> str | None:
+    """Why a phrase in *typed* cannot be listened for, or None. Loads no model."""
     from roomkit.voice import SherpaOnnxWakeWordDetector
 
-    if not phrase.strip():
+    phrases = split_phrases(typed)
+    if not phrases:
         return "Type a wake phrase."
     try:
-        SherpaOnnxWakeWordDetector.validate_phrase(phrase)
+        for phrase in phrases:
+            SherpaOnnxWakeWordDetector.validate_phrase(phrase)
     except ValueError as exc:
         reason = str(exc)
         return f"{reason[:1].upper()}{reason[1:]}."
     return None
 
 
-def not_ready_reason(phrase: str) -> str | None:
-    """What is missing to listen for *phrase* on this computer, or None."""
-    if reason := phrase_error(phrase) or unavailable_reason("wakeword"):
+def not_ready_reason(typed: str) -> str | None:
+    """What is missing to listen for the phrases in *typed* on this computer, or None."""
+    if reason := phrase_error(typed) or unavailable_reason("wakeword"):
         return reason
     if not is_wakeword_model_downloaded():
         return "Download the wake word model."
     return None
 
 
-def load_detector(phrase: str, sensitivity: str) -> WakeWordDetector:
-    """The recognizer listening for *phrase*. Blocking: it loads the model."""
+def load_detector(typed: str, sensitivity: str) -> WakeWordDetector:
+    """The recognizer of the phrases in *typed*. Blocking: it loads the model."""
     from roomkit.voice import SherpaOnnxWakeWordConfig, SherpaOnnxWakeWordDetector
 
     config = SherpaOnnxWakeWordConfig(
         max_distance=MAX_DISTANCE.get(sensitivity, MAX_DISTANCE["balanced"])
     )
-    return SherpaOnnxWakeWordDetector.kroko_fr([phrase], config, directory=wakeword_model_path())
+    return SherpaOnnxWakeWordDetector.kroko_fr(
+        split_phrases(typed), config, directory=wakeword_model_path()
+    )

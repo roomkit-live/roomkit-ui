@@ -196,9 +196,9 @@ but never the classifier's or the thinker's.
 Settings → Wake Word. Type a phrase in French, say it, and a session opens. Detection runs
 locally and continuously; nothing leaves the machine until the phrase is heard.
 
-- **Phrase** — any French words, two or more preferably; there is nothing to record. It is
-  checked as you type: one too short, or with digits, is refused with the reason. Other
-  languages are not recognized.
+- **Phrases** — any French words, two or more each preferably, several phrases separated by
+  commas; there is nothing to record. They are checked as you type: one too short, or with
+  digits, is refused with the reason. Other languages are not recognized.
 - **Model** — Kroko's French streaming recognizer (~57 MB), free for noncommercial use
   only, which the page says before the download. It shares its progress and retry state
   with the library; closing Settings does not interrupt it.

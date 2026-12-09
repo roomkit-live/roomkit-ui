@@ -210,15 +210,15 @@ def build_capture_source(settings: dict) -> Any:
 
 
 def build_listener(settings: dict, source: Any) -> Any:
-    """The listener for the phrase in *settings*, its model not loaded yet.
+    """The listener for the phrases in *settings*, its model not loaded yet.
 
     Raises :class:`WakeWordNotReadyError` when it cannot run.
     """
     from roomkit_ui.wakeword.listener import WakeWordListener
     from roomkit_ui.wakeword.phrase import load_detector, not_ready_reason
 
-    phrase = str(settings.get("wakeword_phrase", ""))
-    if reason := not_ready_reason(phrase):
+    typed = str(settings.get("wakeword_phrases", ""))
+    if reason := not_ready_reason(typed):
         raise WakeWordNotReadyError(reason)
     sensitivity = str(settings.get("wakeword_sensitivity", "balanced"))
-    return WakeWordListener(source, lambda: load_detector(phrase, sensitivity))
+    return WakeWordListener(source, lambda: load_detector(typed, sensitivity))

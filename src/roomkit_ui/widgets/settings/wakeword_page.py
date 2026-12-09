@@ -1,11 +1,11 @@
-"""Wake phrase, the model that hears it, and quiet-conversation preferences."""
+"""Wake phrases, the model that hears it, and quiet-conversation preferences."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtWidgets import QComboBox, QLineEdit, QSpinBox, QWidget
 
-from roomkit_ui.wakeword.phrase import not_ready_reason, phrase_error
+from roomkit_ui.wakeword.phrase import not_ready_reason, phrase_error, split_phrases
 from roomkit_ui.widgets.install_offer import InstallOffer
 from roomkit_ui.widgets.settings.controls import (
     FeedbackLabel,
@@ -41,14 +41,14 @@ class _WakeWordPage(QWidget):
             "Wake Word",
             "Start a conversation with a phrase you type. Detection runs on this device.",
         )
-        phrase = SettingsSection("Your wake phrase")
-        self._phrase = QLineEdit(str(settings.get("wakeword_phrase", "")))
-        self._phrase.setPlaceholderText("Salut Marcel")
-        self._phrase.setMinimumWidth(180)
+        phrase = SettingsSection("Your wake phrases")
+        self._phrases = QLineEdit(str(settings.get("wakeword_phrases", "")))
+        self._phrases.setPlaceholderText("Hey Marcel, OK Marcel")
+        self._phrases.setMinimumWidth(220)
         phrase.add_row(
-            "Wake phrase",
-            "In French, in two words or more. There is nothing to record.",
-            self._phrase,
+            "Wake phrases",
+            "In French, two words or more each. Separate them with commas.",
+            self._phrases,
         )
         self._status = FeedbackLabel()
         self._status.setContentsMargins(20, 0, 20, 16)
@@ -117,23 +117,23 @@ class _WakeWordPage(QWidget):
         )
         layout.addWidget(hangup)
         layout.addStretch()
-        self._phrase.textChanged.connect(self.refresh)
+        self._phrases.textChanged.connect(self.refresh)
         self._enabled.toggled.connect(self.refresh)
         self._runner.changed.connect(self._download_changed)
         self.refresh()
 
     @Slot()
     def refresh(self) -> None:
-        phrase = self._phrase.text()
-        missing = not_ready_reason(phrase)
+        typed = self._phrases.text()
+        missing = not_ready_reason(typed)
         download = self._runner.states.get(self._model_row.model.id)
         # A missing file must not erase the stored choice, or prevent switching it off.
         self._enabled.setEnabled(missing is None or self._enabled.isChecked())
         if missing is None:
             ready = "Ready." if self._enabled.isChecked() else "Ready: switch listening on below."
             self._status.set_status(ready, "success")
-        elif phrase_error(phrase):
-            self._status.set_status(missing, "error" if phrase.strip() else "neutral")
+        elif phrase_error(typed):
+            self._status.set_status(missing, "error" if typed.strip() else "neutral")
         elif download is not None and download.phase != "error":
             self._status.set_status("The model is downloading. It goes on if you close Settings.")
         else:
@@ -152,7 +152,7 @@ class _WakeWordPage(QWidget):
     def get_settings(self) -> dict:
         return {
             "wakeword_enabled": self._enabled.isChecked(),
-            "wakeword_phrase": " ".join(self._phrase.text().split()),
+            "wakeword_phrases": ", ".join(split_phrases(self._phrases.text())),
             "wakeword_sensitivity": self._sensitivity.currentData(),
             "idle_hangup_enabled": self._hangup_enabled.isChecked(),
             "idle_hangup_seconds": self._hangup_seconds.value(),

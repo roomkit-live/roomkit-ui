@@ -323,7 +323,7 @@ PAGE_SPECS = (
         _WakeWordPage,
         "refresh",
         search=(
-            SearchTarget("Wake phrase", "mot réveil éveil phrase activation", "_phrase"),
+            SearchTarget("Wake phrases", "mot réveil éveil phrase activation", "_phrases"),
             SearchTarget(
                 "Wake word model", "mot réveil éveil kroko modèle fichiers prérequis", "_model_row"
             ),
@@ -331,7 +331,7 @@ PAGE_SPECS = (
                 "Listen for the wake word",
                 "mot réveil éveil activer écouter hands-free",
                 "_enabled",
-                fallback="_phrase",
+                fallback="_phrases",
                 unavailable="Type a phrase and download its model to listen for it.",
             ),
             SearchTarget("Wake word sensitivity", "mot réveil sensibilité phrase", "_sensitivity"),

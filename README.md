@@ -319,7 +319,7 @@ permissions for the app or terminal that launched it.
 ### Wake word
 
 1. Go to **Settings > Wake Word** and type your phrase, in French and in two words or
-   more ("Salut Marcel"). There is nothing to record
+   more. Separate several with commas ("Hey Nova, OK Nova"). There is nothing to record
 2. Download the model that recognizes it (~57 MB). It is free for noncommercial use only.
    The download goes on if you close Settings
 3. Switch on **Listen for the wake word**, then close Settings. Saying the phrase opens a

@@ -75,7 +75,7 @@ _DEFAULTS = {
     "idle_hangup_enabled": False,
     "idle_hangup_seconds": 15,
     "wakeword_enabled": False,
-    "wakeword_phrase": "",  # French, as typed
+    "wakeword_phrases": "",  # French, as typed, separated by commas
     "wakeword_sensitivity": "balanced",  # cautious | balanced | responsive
     "telemetry_provider": "none",  # "none" | "console" | "otlp"
     "otlp_endpoint": "",  # OTLP gRPC endpoint (e.g. http://localhost:4317)

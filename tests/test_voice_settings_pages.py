@@ -105,7 +105,7 @@ def test_wakeword_refresh_preserves_intent_when_a_prerequisite_is_missing(world,
         world.backend = "Install the wakeword component"
     settings = {
         "wakeword_enabled": True,
-        "wakeword_phrase": "" if blocked == "phrase" else "salut marcel",
+        "wakeword_phrases": "" if blocked == "phrase" else "salut marcel",
         "wakeword_sensitivity": "responsive",
         "idle_hangup_enabled": False,
         "idle_hangup_seconds": 35,
@@ -129,14 +129,26 @@ def test_a_phrase_is_checked_as_it_is_typed(world):
     assert page._status.text() == "Type a wake phrase."
     assert page._status.property("tone") == "neutral"  # nothing typed is no mistake
     assert not page._enabled.isEnabled()
-    page._phrase.setText("ok")
+    page._phrases.setText("ok")
     assert "too short" in page._status.text()
     assert page._status.property("tone") == "error"
     assert not page._enabled.isEnabled()
-    page._phrase.setText("  Salut   Marcel ")
+    page._phrases.setText("  Salut   Marcel ")
     assert page._status.property("tone") == "success"
     assert page._enabled.isEnabled()
-    assert page.get_settings()["wakeword_phrase"] == "Salut Marcel"
+    assert page.get_settings()["wakeword_phrases"] == "Salut Marcel"
+
+
+def test_several_phrases_are_typed_with_commas_and_the_wrong_one_is_named(world):
+    _model_exists()
+    page = world.open(wakeword_page._WakeWordPage, {})
+    page._phrases.setText("Hey Nova, ")  # about to type the next one
+    assert page._status.property("tone") == "success"
+    page._phrases.setText("Hey Nova, ok")
+    assert "'ok' is too short" in page._status.text()
+    page._phrases.setText(" Hey  Nova ,OK Nova,")
+    assert page._status.property("tone") == "success"
+    assert page.get_settings()["wakeword_phrases"] == "Hey Nova, OK Nova"
 
 
 def test_the_model_s_terms_are_shown_before_its_download(world):
@@ -166,7 +178,7 @@ async def test_wakeword_and_library_share_download_progress_across_closure(
     row = library.rows[model_catalog.WAKEWORD_MODEL_ID]
     assert row.progress_bar.value() == 42
     world.runner.start(row.model)
-    reopened = world.open(wakeword_page._WakeWordPage, {"wakeword_phrase": "salut marcel"})
+    reopened = world.open(wakeword_page._WakeWordPage, {"wakeword_phrases": "salut marcel"})
     assert reopened._model_row.progress_bar.value() == 42
     assert "downloading" in reopened._status.text()
     for theme in ("light", "dark"):
@@ -194,7 +206,7 @@ async def test_download_failure_survives_reopening_and_can_be_retried(world, mon
     page._model_row.action_btn.click()
     await _until(lambda: not world.runner._tasks)
     shiboken6.delete(page)
-    reopened = world.open(wakeword_page._WakeWordPage, {"wakeword_phrase": "salut marcel"})
+    reopened = world.open(wakeword_page._WakeWordPage, {"wakeword_phrases": "salut marcel"})
     assert "Checksum mismatch" in reopened._model_row.error.text()
     assert reopened._model_row.action_btn.text() == "Retry download"
     reopened._model_row.action_btn.click()
@@ -216,7 +228,7 @@ def test_the_wakeword_model_is_deleted_whole(world):
         ("Dictation shortcut", "dictation", "enabled"),
         ("Dictation local model", "dictation", "stt_provider"),
         ("Translate dictation to English", "dictation", "stt_provider"),
-        ("Listen for the wake word", "wakeword", "_phrase"),
+        ("Listen for the wake word", "wakeword", "_phrases"),
         ("Quiet period", "wakeword", "_hangup_enabled"),
     ],
 )
