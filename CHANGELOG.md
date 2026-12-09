@@ -23,6 +23,9 @@ Each released section is the source for that version's GitHub release notes.
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
 
 ### Fixed
+- **GPT-Live hangs up, and uses its tools, when you ask** — the model you talk to holds no
+  tools: another one does, and it was never told what that one can do. It could say it was
+  hanging up, and stay. It now knows every tool, those of your MCP servers included.
 - **The assistant finishes its goodbye** — when you ask it to hang up, the session closes
   once it has spoken, within 5 seconds. It closed after 3 seconds, whatever was left to say.
 - **Noise no longer keeps a quiet session open** — with Automatic hangup on, any loud sound

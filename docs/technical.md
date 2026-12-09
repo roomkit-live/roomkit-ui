@@ -34,6 +34,7 @@ src/roomkit_ui/
 ├── engine_vc.py, engine_vc_helpers.py, vc_stt.py  # Voice Channel mode (mixin + stateless builders)
 ├── vc_agent.py, agent_hooks.py                 # VC agent: speak policy, thinker, background work + chat lines
 ├── engine_realtime.py, realtime_providers.py   # Realtime mode (mixin + provider builders, audio wiring)
+├── live_backend.py             # What GPT-Live is told of the tools its backend holds
 ├── engine_audio.py             # Pipeline builders: AEC, denoise, VAD, diarization, recording, DSP pool
 ├── engine_callbacks.py, engine_tools.py, toolset.py, builtin_tools.py   # Callbacks, tool dispatch
 ├── hooks.py, watchdog.py, session_ending.py, cleanup.py, memory.py, aec_dump.py

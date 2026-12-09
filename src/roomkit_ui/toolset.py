@@ -54,13 +54,15 @@ class ToolSet:
 
     *instructions* are what the MCP servers published on using their tools,
     by the label the model reads them under (``MCPManager.instructions``):
-    they go wherever the MCP tools go.
+    they go wherever the MCP tools go.  *servers* names the server of each
+    MCP tool, by tool name.
     """
 
     builtin: list[dict]
     cli: list[dict]
     mcp: list[dict]
     instructions: dict[str, str] = field(default_factory=dict)
+    servers: dict[str, str] = field(default_factory=dict)
 
     @property
     def all(self) -> list[dict]:

@@ -347,6 +347,7 @@ src/roomkit_ui/
 ├── engine*.py                  # Voice session: lifecycle, Voice Channel and realtime modes,
 │                               #  audio pipeline, provider callbacks, tool dispatch
 ├── realtime_providers.py       # Realtime provider builders and per-provider audio wiring
+├── live_backend.py             # What GPT-Live is told of the tools its backend holds
 ├── hooks.py, watchdog.py, session_ending.py, cleanup.py   # UI events, stall nudge, auto-hangup, loop cleanup
 ├── builtin_tools.py, toolset.py, memory.py             # Built-in tools, tool grouping, conversation memory
 ├── mcp_*.py, url_policy.py     # MCP client, HTTP authentication, MCP Apps bridge and URL policy

@@ -9,9 +9,11 @@ holds the per-provider audio wiring CLAUDE.md documents.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 from roomkit_ui.features import REALTIME_PROVIDER_FEATURES, require
+from roomkit_ui.live_backend import BACKEND_INSTRUCTIONS, delegation_policy
 from roomkit_ui.missing_key import MissingKeyError
 from roomkit_ui.session_models import built_with
 
@@ -29,11 +31,15 @@ def realtime_sample_rate(provider_name: str) -> int:
     return 16000 if provider_name == "elevenlabs" else 24000
 
 
-def build_realtime_provider(provider_name: str, settings: dict) -> tuple[Any, str, str]:
+def build_realtime_provider(
+    provider_name: str, settings: dict, *, backend_tools: Sequence[str] = ()
+) -> tuple[Any, str, str]:
     """Instantiate the realtime provider. Returns (provider, voice, model).
 
     ``voice`` may be ``""`` (ElevenLabs — the agent defines it); callers must
-    map that to ``None`` before handing it to the channel.
+    map that to ``None`` before handing it to the channel.  *backend_tools*
+    serves GPT-Live alone, whose live model sees no tool; it is read when the
+    session opens, so a list may be filled in until then.
     """
     feature = REALTIME_PROVIDER_FEATURES.get(provider_name)
     if feature is not None:
@@ -59,7 +65,7 @@ def build_realtime_provider(provider_name: str, settings: dict) -> tuple[Any, st
         return _build_xai_realtime(settings)
 
     if provider_name == "openai_live":
-        return _build_openai_live(settings)
+        return _build_openai_live(settings, backend_tools)
 
     api_key = settings.get("api_key", "")
     if not api_key:
@@ -278,25 +284,13 @@ def _build_xai_realtime(settings: dict) -> tuple[Any, str, str]:
     return XAIRealtimeProvider(api_key=api_key, model=model), voice, model
 
 
-# The backend's own instructions — the live model's are the user's system
-# prompt.  Adapted from roomkit's examples/realtime_voice_local_openai_live.py,
-# minus its demo tools: the backend answers through the live model, which
-# speaks the result in its own words.
-_GPT_LIVE_BACKEND_INSTRUCTIONS = (
-    "You are helping an assistant during a live voice conversation. The request may "
-    "contain transcription errors; use the most likely intent. Use the available tools "
-    "when they help. Answer in the language the user speaks. Return the verified result "
-    "in concise, conversational plain text — no Markdown, no raw JSON — and never claim "
-    "an action completed without a tool result confirming it."
-)
-
-
-def _build_openai_live(settings: dict) -> tuple[Any, str, str]:
+def _build_openai_live(settings: dict, backend_tools: Sequence[str]) -> tuple[Any, str, str]:
     """GPT-Live: a full-duplex live model, and a backend OpenAI hosts for tools.
 
     The live model holds no tools: it delegates reasoning and tool use to the
     backend (``HostedReasoning``), whose function calls reach the channel's
-    tool handler like any provider's.
+    tool handler like any provider's.  *backend_tools* is what the live model
+    is told of them (``live_backend``).
     """
     api_key = settings.get("openai_api_key", "")
     if not api_key:
@@ -308,10 +302,15 @@ def _build_openai_live(settings: dict) -> tuple[Any, str, str]:
 
     backend = HostedReasoning(
         model=settings.get("openai_live_backend_model", "") or "gpt-5.6-terra",
-        instructions=_GPT_LIVE_BACKEND_INSTRUCTIONS,
+        instructions=BACKEND_INSTRUCTIONS,
         reasoning_effort=settings.get("openai_live_backend_effort", "") or "low",
     )
-    provider = OpenAILiveProvider(api_key=api_key, model=model, delegation=backend)
+    provider = OpenAILiveProvider(
+        api_key=api_key,
+        model=model,
+        delegation=backend,
+        delegation_policy=delegation_policy(backend_tools),
+    )
     return provider, voice, model
 
 

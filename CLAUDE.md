@@ -76,6 +76,7 @@ src/roomkit_ui/
 ├── voice_participants.py # Each told-apart voice as a room participant (roomkit counts speakers by source) — leaf
 ├── engine_realtime.py   # Realtime start: media per attempt, no-MCP retry, channel — mixin
 ├── realtime_providers.py # Realtime builders + config (Gemini, OpenAI, GPT-Live, Deepgram, ElevenLabs, xAI), transport_audio_profile
+├── live_backend.py      # GPT-Live: the backend's prompt, and what the live model (no tools) is told of them — a new built-in needs its line
 ├── engine_audio.py      # Pipeline builders: AEC, denoiser, VAD, diarization, recorder, DSP_THREADS, shared-mic rate
 ├── call_mode.py         # Join a call: the app recording from RoomKit Microphone, CallAudioBackend, CallRelay
 ├── engine_callbacks.py  # Realtime provider callbacks → Qt signals — mixin

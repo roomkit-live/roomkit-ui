@@ -721,8 +721,18 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             self.mcp_status.emit(
                 f"MCP tools not offered (name taken or invalid): {', '.join(dropped)}"
             )
-        instructions = self._mcp.instructions() if self._mcp is not None else {}
-        return ToolSet(builtin=builtin, cli=cli_tools, mcp=mcp_tools, instructions=instructions)
+        instructions: dict[str, str] = {}
+        servers: dict[str, str] = {}
+        if self._mcp is not None:
+            instructions = self._mcp.instructions()
+            servers = {t["name"]: self._mcp.get_tool_server(t["name"]) or "" for t in mcp_tools}
+        return ToolSet(
+            builtin=builtin,
+            cli=cli_tools,
+            mcp=mcp_tools,
+            instructions=instructions,
+            servers=servers,
+        )
 
     def _open_image_studio(self, settings: dict) -> bool:
         """The provider generate_image draws with, as the Images tab sets it.

@@ -39,7 +39,8 @@ chat; Settings → Models & components → Components lists them all (`features.
 - **OpenAI Realtime** — reasoning effort (gpt-realtime-2+), voice speed (0.25–1.5).
 - **OpenAI GPT-Live** — full-duplex: it listens while it speaks, can backchannel, and
   hands reasoning and tool calls to a backend model OpenAI hosts ("Tools Model" and its
-  effort, gpt-5.6-terra at low by default). GPT-Live 1.1 by default, GPT-Live 1 still
+  effort, gpt-5.6-terra at low by default). It sees none of the tools: it is told what
+  they do, by purpose and by MCP server (`live_backend.py`). GPT-Live 1.1 by default, GPT-Live 1 still
   offered; voices include French (Brise, Sillage), German, Hindi, Japanese and Korean
   ones. Shares the OpenAI key field.
 - **Deepgram Voice Agent** — listen/think/speak composition: STT model, language,

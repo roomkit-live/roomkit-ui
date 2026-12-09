@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from roomkit_ui.call_mode import build_call_backend, call_notice
@@ -30,6 +30,7 @@ from roomkit_ui.engine_audio import (
 from roomkit_ui.engine_state import EngineState
 from roomkit_ui.features import FeatureUnavailableError
 from roomkit_ui.hooks import register_realtime_hooks
+from roomkit_ui.live_backend import describe_tools
 from roomkit_ui.mcp_config import has_enabled_mcp_servers
 from roomkit_ui.missing_key import MissingKeyError
 from roomkit_ui.realtime_providers import (
@@ -69,6 +70,8 @@ class _RealtimeMedia:
     pipeline: Any
     aec: Any
     sample_rate: int
+    # What GPT-Live is told of its backend's tools: filled in with the attempt's.
+    backend_tools: list[str] = field(default_factory=list)
 
 
 class RealtimeMixin:
@@ -210,7 +213,10 @@ class RealtimeMixin:
         """
         from roomkit.voice.backends import LocalAudioBackend
 
-        provider, voice, model = build_realtime_provider(provider_name, settings)
+        backend_tools: list[str] = []
+        provider, voice, model = build_realtime_provider(
+            provider_name, settings, backend_tools=backend_tools
+        )
         sample_rate = realtime_sample_rate(provider_name)
         frame_size = sample_rate * _BLOCK_MS // 1000
 
@@ -288,7 +294,9 @@ class RealtimeMixin:
             _BLOCK_MS,
         )
         self._register_callbacks(provider, transport)  # type: ignore[attr-defined]
-        return _RealtimeMedia(provider, voice, model, transport, pipeline, aec, sample_rate)
+        return _RealtimeMedia(
+            provider, voice, model, transport, pipeline, aec, sample_rate, backend_tools
+        )
 
     async def _open_realtime_session(
         self,
@@ -318,6 +326,7 @@ class RealtimeMixin:
         from roomkit import RealtimeVoiceChannel, RoomKit
 
         async def attempt(media: _RealtimeMedia, tools: ToolSet) -> None:
+            media.backend_tools[:] = describe_tools(tools)
             self._session = await self._start_session(
                 RoomKit,
                 RealtimeVoiceChannel,
