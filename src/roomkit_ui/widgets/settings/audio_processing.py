@@ -308,7 +308,7 @@ class AudioSettings(QWidget):
         if val == "cuda":
             self._device_hint.setText(
                 "Affects local STT models only. Requires the sherpa-onnx CUDA wheel "
-                "and cuDNN 9: uv pip install sherpa-onnx==1.12.23+cuda12.cudnn9 "
+                "and cuDNN 9: uv pip install sherpa-onnx==2.0.4+cuda12.cudnn9 "
                 "-f https://k2-fsa.github.io/sherpa/onnx/cuda.html"
             )
             self._device_hint.show()

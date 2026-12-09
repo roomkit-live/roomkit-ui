@@ -18,7 +18,7 @@ System context lives in [architecture.md](architecture.md); feature-to-code mapp
 | Secrets | keyring | 25.7.0 |
 | Markdown rendering | markdown-it-py | 4.2.0 |
 | Global hotkeys | pynput (fallback; NSEvent native on macOS) | 1.8.2 |
-| Local inference | sherpa-onnx (via roomkit extra; not 1.13.4, whose macOS arm64 build breaks the wake word) | 1.13.8 |
+| Local inference | sherpa-onnx (via roomkit extra; 2.x, which carries no espeak-ng) | 2.0.4 |
 | Packaging | hatchling (build), PyInstaller 6 (bundles), uv (env) | — |
 | Quality | ruff 0.16, mypy 2.3, bandit 1.9, pytest 9.1 | — |
 

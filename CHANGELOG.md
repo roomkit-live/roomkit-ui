@@ -35,6 +35,8 @@ Each released section is the source for that version's GitHub release notes.
 - **GPT-Live's tools model is GPT-6.1 Terra by default** — newer than GPT-5.6 Terra and
   half its price. A setting left on GPT-5.6 Terra moves to it once, with a notice; another
   choice is kept.
+- **Local speech runs on sherpa-onnx 2.0.4 or later**, which no longer embeds espeak-ng,
+  a GPL library: its notice leaves Settings → About → Third-party licenses.
 
 ### Removed
 - **Piper and Kokoro, the local voices that ran through sherpa-onnx** — their French needs

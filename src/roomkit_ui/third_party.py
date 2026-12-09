@@ -74,12 +74,6 @@ def _embedded() -> list[Notice]:
         (p for p in (stdlib / "LICENSE.txt", stdlib.parent / "LICENSE") if p.is_file()), None
     )
     return [
-        Notice(
-            "eSpeak NG (in sherpa-onnx)",
-            "",
-            "GPL-3.0-or-later",
-            "Source: https://github.com/espeak-ng/espeak-ng\n\n" + _standard("GPL-3.0.txt"),
-        ),
         Notice("Heroicons", "", "MIT", _standard("heroicons.txt")),
         Notice("PortAudio (in sounddevice)", "", "MIT", _standard("portaudio.txt")),
         Notice(

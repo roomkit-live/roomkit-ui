@@ -203,11 +203,11 @@ Requires cuDNN 9 and the sherpa-onnx CUDA wheel:
 sudo apt-get install cudnn9-cuda-12
 
 # Install the CUDA wheel of the locked sherpa-onnx version (after uv sync)
-uv pip install "sherpa-onnx==1.13.8+cuda12.cudnn9" \
+uv pip install "sherpa-onnx==2.0.4+cuda12.cudnn9" \
     -f https://k2-fsa.github.io/sherpa/onnx/cuda.html
 ```
 
-Match the version to what `uv pip show sherpa-onnx` reports (1.13.8 in the current
+Match the version to what `uv pip show sherpa-onnx` reports (2.0.4 in the current
 lock). Since 1.13 the CPU build keeps its native libraries in a separate
 `sherpa-onnx-core` package, at the same paths the self-contained CUDA wheel
 writes, so a CUDA wheel of another version mixes two builds' libraries.

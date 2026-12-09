@@ -54,12 +54,12 @@ typesafe = ["roomkit[typesafe]>=0.120.0"]
 # sherpa-onnx >=1.13 splits its binaries (libonnxruntime, libsherpa-onnx) into
 # sherpa-onnx-core, but the sdist metadata omits that dependency, so uv locks
 # without it and every `uv sync` uninstalls the libraries.  Declare it
-# explicitly until the upstream metadata is fixed.  Not 1.13.4: its macOS arm64
-# build hears nothing with the wake word's model.
+# explicitly until the upstream metadata is fixed.  2.x carries no espeak-ng
+# (GPL), which 1.x builds embed.
 local-voice = [
     "roomkit[sherpa-onnx]>=0.120.0",
-    "sherpa-onnx>=1.13.5",
-    "sherpa-onnx-core>=1.13.5",
+    "sherpa-onnx>=2.0.4",
+    "sherpa-onnx-core>=2.0.4",
 ]
 
 # Voice-cloning TTS, deliberately outside `all`: qwen-tts pulls torch and
