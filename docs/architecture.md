@@ -94,6 +94,7 @@ graph TB
 | **Hooks** | `hooks.py` | RoomKit hook registration: transcriptions, audio levels, per-utterance speaker (VC), primary-speaker gating (VC), turn and voice errors |
 | **VC agent** | `vc_agent.py`, `agent_hooks.py`, `widgets/settings/vc_agent_fields.py` | The Voice Channel agent's speak policy, thinker and background work, built from the Agent tab; their chat lines and the running-task count |
 | **Watchdog** | `watchdog.py` | Detects unanswered speech (8 s, 90 s when tools are pending) and nudges the model |
+| **Session standby** | `session_standby.py` | While the wake word is on, connects the next session's MCP servers ahead and loads the libraries it needs |
 | **Session ending** | `session_ending.py` | Has roomkit's voice channel end a session gone quiet (never mid-tool-call, while a background task runs or while the assistant speaks) or hung up by the model, then closes the engine's and says why |
 | **Cleanup** | `cleanup.py` | Purge of orphaned qasync/anyio timers and of the FD notifiers a session registered (prevents 100 % CPU) |
 | **Conversations** | `conversations.py`, `memory.py`, `widgets/conversation_history.py` | One RoomKit room per thread, local catalogue and transcript snapshots, selected-thread recap, recall across threads, sliding history panel |
@@ -215,7 +216,7 @@ closes the retained provider as well as any capture still in progress.
 
 ### Wake word
 
-While enabled, `WakeWordController` keeps a shared roomkit `LocalMicSource` running at the rate the next session needs. roomkit's `WakeWordListener` feeds it to `SherpaOnnxWakeWordDetector` on a thread of its own: Kroko's French streaming model transcribes, and the sound of the words is compared with the typed phrase. A match starts a session with a replay mark, so the request said right after the phrase reaches the provider. `wakeword/listener.py` decides when that runs: never during sessions, dictation or while Settings is open. When the wake word is off, the source stops and sessions open the device themselves.
+While enabled, `WakeWordController` keeps a shared roomkit `LocalMicSource` running at the rate the next session needs. roomkit's `WakeWordListener` feeds it to `SherpaOnnxWakeWordDetector` on a thread of its own: Kroko's French streaming model transcribes, and the sound of the words is compared with the typed phrase. A match starts a session with a replay mark, so the request said right after the phrase reaches the provider. `wakeword/listener.py` decides when that runs: never during sessions, dictation or while Settings is open. When the wake word is off, the source stops and sessions open the device themselves. While it is on, `Engine.keep_ready` has the next session's MCP servers connected between sessions (`SessionStandby`): a session checks them, takes them over and closes them as its own.
 
 ### Conversation memory
 

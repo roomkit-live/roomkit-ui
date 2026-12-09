@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import sys
 from collections.abc import AsyncIterator, Collection
 
 logger = logging.getLogger(__name__)
@@ -80,6 +81,16 @@ def registered_fds() -> frozenset[int]:
     return frozenset(fds)
 
 
+def _is_open(fd: int) -> bool:
+    if sys.platform == "win32":
+        return True  # a socket there is no file descriptor: nothing to ask
+    try:
+        os.fstat(fd)
+    except OSError:
+        return False
+    return True
+
+
 def cleanup_stale_fds(*, timers_only: bool = False, keep: Collection[int] = ()) -> None:
     """Purge all qasync event-loop state that MCP/anyio may have leaked.
 
@@ -95,12 +106,14 @@ def cleanup_stale_fds(*, timers_only: bool = False, keep: Collection[int] = ()) 
     When *timers_only* is True, skip FD notifier cleanup (Layers 1-2).
     Use this during an active session where FDs may still be needed.
     FDs in *keep* — what ``registered_fds()`` saw when the session started —
-    are never removed: they belong to the app, not to the session.  Nor is any
+    are not removed while they are open: they belong to the app, not to the
+    session.  One closed since was an MCP server's, connected ahead and taken
+    over by the session (``session_standby``).  Nor is any
     while the app has a request of its own under way (``app_sockets``).
     """
     loop = asyncio.get_running_loop()
     self_pipe_fd = getattr(getattr(loop, "_ssock", None), "fileno", lambda: -1)()
-    spared = {self_pipe_fd, *keep}
+    spared = {self_pipe_fd, *filter(_is_open, keep)}
 
     removed = 0
 

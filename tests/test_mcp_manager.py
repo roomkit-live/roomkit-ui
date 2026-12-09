@@ -494,6 +494,24 @@ async def test_a_session_does_not_open_the_browser_to_sign_in(monkeypatch):
         assert server.opened == []
 
 
+async def test_servers_connected_ahead_never_open_the_browser(monkeypatch):
+    # Nobody asked for anything yet: a page would open out of nowhere.
+    import webbrowser
+
+    opened: list[str] = []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    mgr = MCPManager([], standby=True)
+    mgr._connected["notes"] = object()
+    open_consent = mgr._consent_opener("notes")
+    with pytest.raises(RuntimeError, match="authorize it in Settings"):
+        open_consent("https://example.test/consent")
+    assert opened == []
+
+    assert await mgr.leave_standby(check=False)
+    open_consent("https://example.test/consent")
+    assert opened == ["https://example.test/consent"]
+
+
 def test_servers_named_alike_are_told_apart():
     from roomkit_ui.mcp_manager import _unique_names
 

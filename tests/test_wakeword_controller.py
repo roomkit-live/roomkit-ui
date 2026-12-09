@@ -11,9 +11,13 @@ from roomkit_ui.wakeword.controller import WakeWordController, WakeWordNotReadyE
 class FakeEngine:
     def __init__(self) -> None:
         self.capture_source = None
+        self.ready_for: dict | None = None
 
     def set_capture_source(self, source) -> None:
         self.capture_source = source
+
+    def keep_ready(self, settings: dict | None) -> None:
+        self.ready_for = settings
 
 
 class FakeSource:
@@ -114,6 +118,20 @@ def test_enabled_at_launch_captures_and_shares_the_device(world):
     assert source.running
     assert world.engine.capture_source is source
     assert wake.listening
+
+
+def test_the_next_session_is_kept_ready_while_it_listens(world):
+    wake = world.controller()
+    wake.apply(ENABLED)
+    assert world.engine.ready_for == ENABLED
+
+    wake.apply(DISABLED)
+    assert world.engine.ready_for is None
+
+    wake.apply(ENABLED)
+    world.can_listen = False
+    wake.apply(ENABLED)
+    assert world.engine.ready_for is None
 
 
 def test_missing_prerequisites_never_open_the_device(world):

@@ -29,6 +29,13 @@ Each released section is the source for that version's GitHub release notes.
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
 
 ### Fixed
+- **What you ask right after the wake phrase is answered** — the assistant received only the
+  end of it, often silence, and you had to ask again.
+- **The wake phrase opens a session faster** — it waited for the MCP servers to connect and
+  for libraries to load, over two seconds the first time, before it called the voice
+  provider. With the wake word on, RoomKit UI does both while it listens: the MCP servers
+  you enabled then run between sessions too. The voice provider still opens only once the
+  phrase is heard.
 - **GPT-Live hangs up, and uses its tools, when you ask** — the model you talk to holds no
   tools: another one does, and it was never told what that one can do. It could say it was
   hanging up, and stay. It now knows every tool, those of your MCP servers included.

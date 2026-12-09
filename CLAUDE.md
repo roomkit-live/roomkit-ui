@@ -86,6 +86,7 @@ src/roomkit_ui/
 ├── builtin_tools.py     # Built-in tools (always available)
 ├── hooks.py             # RoomKit hook registration for UI events (VC + realtime)
 ├── watchdog.py          # Unanswered-speech detector (8 s) + model nudge
+├── session_standby.py   # The next session's MCP servers, connected ahead while the wake word is on (Engine.keep_ready)
 ├── session_ending.py    # A session that ends by itself: roomkit's session_ending option from the settings, then the engine's stop
 ├── cleanup.py           # qasync timer/FD cleanup after MCP disconnect, registered_fds()
 ├── memory.py            # Room-scoped SQLite store, fenced resume context, recall_conversations tool
@@ -319,4 +320,5 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 ### Wake word
 - The shared mic source runs only while the wake word is enabled; otherwise the engine's capture source is cleared and sessions open the device themselves. `wakeword/controller.py` owns that lifetime
 - roomkit recognizes the phrase (`SherpaOnnxWakeWordDetector.kroko_fr`, French only) on a thread of its own; the model loads through `asyncio.to_thread`, once per listener. The controller's `error` says what is missing when the wake word is on and cannot listen
+- What a session does before its provider is a silence after the phrase: keep it out of the start path. `SessionStandby` connects the MCP servers ahead, between sessions only (the end of one cleans FDs up); a session takes them (`take` reads their tools again, None when one no longer answers) and owns them from there. Never connect the voice provider ahead: it bills
 - sherpa-onnx 1.13.4 must not come back: on macOS arm64 the wake word's model transcribes nothing with it, without an error

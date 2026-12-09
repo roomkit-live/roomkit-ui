@@ -88,6 +88,7 @@ class WakeWordController(QObject):
         self._drop_listener()
         if not settings.get("wakeword_enabled", False):
             self._release_source()
+            self._engine.keep_ready(None)
             return
         source = self._source_for(settings)
         try:
@@ -95,14 +96,19 @@ class WakeWordController(QObject):
         except WakeWordNotReadyError as exc:
             logger.warning("Wake word enabled but not listening: %s", exc)
             self._release_source()
+            self._engine.keep_ready(None)
             self.error.emit(f"The wake word cannot listen yet. {exc} See Settings → Wake Word.")
             return
         if not self._acquire_source():
             # Armed on a source that captures nothing, it would look on and
             # hear nobody; saving Settings tries the device again.
             listener.close()
+            self._engine.keep_ready(None)
             return
         self._adopt(listener)
+        # The phrase is followed by a request: the session it opens must not
+        # make it wait for what can be done from now.
+        self._engine.keep_ready(settings)
 
     def _adopt(self, listener: Any) -> None:
         listener.detected.connect(self.detected)
@@ -181,6 +187,7 @@ class WakeWordController(QObject):
         self._pending = None
         self._drop_listener()
         self._close_source()
+        self._engine.keep_ready(None)
 
 
 # ---------------------------------------------------------------------------

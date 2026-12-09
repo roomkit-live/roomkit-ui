@@ -41,6 +41,7 @@ from roomkit_ui.mcp_skills import (
 )
 
 _CONNECT_TIMEOUT = 10  # seconds per connection step, per server
+_STANDBY_CHECK_TIMEOUT = 2  # seconds for servers connected ahead to answer
 _MAX_TOOL_PAGES = 1000  # a server paging on past this is not listing anything
 _TOOL_CALL_TIMEOUT = 60  # seconds per tool call
 
@@ -230,10 +231,15 @@ def _first_cause(exc: BaseException) -> BaseException:
 
 
 class MCPManager:
-    """Manages connections to one or more MCP servers."""
+    """Manages connections to one or more MCP servers.
 
-    def __init__(self, server_configs: list[dict[str, Any]]) -> None:
+    With *standby*, they are connected before any session needs them
+    (``session_standby``): ``leave_standby`` hands them to one.
+    """
+
+    def __init__(self, server_configs: list[dict[str, Any]], *, standby: bool = False) -> None:
         self._configs = server_configs
+        self._standby = standby
         self._tools: list[dict[str, Any]] = []
         self._tool_to_session: dict[str, Any] = {}  # tool name → ClientSession
         self._tool_to_server: dict[str, str] = {}  # tool name → server name
@@ -248,7 +254,7 @@ class MCPManager:
         self.failed_servers: list[str] = []  # names of servers that failed
         # Those that failed because the user must authorize the app first.
         self._sign_in_needed: set[str] = set()
-        self._connected: set[str] = set()
+        self._connected: dict[str, Any] = {}  # server name → ClientSession
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -273,6 +279,42 @@ class MCPManager:
             self._tasks.append(asyncio.create_task(self._run_server(cfg, name, ready)))
         # Wait for every server to finish connecting (success or failure)
         await asyncio.gather(*(e.wait() for e in ready_events))
+
+    async def leave_standby(self, *, check: bool) -> bool:
+        """Hand servers connected ahead to the session that starts now.
+
+        *check*: they have been waiting.  A server may have stopped, dropped the
+        connection or changed its tools since, so each one's are read again;
+        False when one fails, or had failed to connect: close them, and
+        connect anew.
+        """
+        if check and not await self._refresh_tools():
+            return False
+        self._standby = False
+        return True
+
+    async def _refresh_tools(self) -> bool:
+        if self.failed_servers or any(task.done() for task in self._tasks):
+            return False
+        servers = list(self._connected.items())
+        try:
+            async with asyncio.timeout(_STANDBY_CHECK_TIMEOUT):
+                listings = await asyncio.gather(
+                    *(_list_all_tools(session, name) for name, session in servers)
+                )
+        except Exception as exc:
+            logger.info("MCP servers connected ahead no longer answer (%s)", type(exc).__name__)
+            return False
+        self._forget_tools()
+        for (name, session), tools in zip(servers, listings, strict=True):
+            self._register_tools(session, tools, name)
+        return True
+
+    def _forget_tools(self) -> None:
+        self._tools.clear()
+        self._tool_to_session.clear()
+        self._tool_to_server.clear()
+        self._app_tools.clear()
 
     async def _run_server(self, cfg: dict[str, Any], name: str, ready: asyncio.Event) -> None:
         """Long-lived task owning ONE server's MCP context managers.
@@ -306,7 +348,7 @@ class MCPManager:
             if uses_skills(cfg) and declares_skills(session):
                 self._skill_sessions.append((name, session))
             self._keep_instructions(cfg, session, name)
-            self._connected.add(name)
+            self._connected[name] = session
             logger.info("MCP server %r: %d tools", name, len(tools))
             ready.set()
 
@@ -436,7 +478,8 @@ class MCPManager:
     def _consent_opener(self, name: str) -> Callable[[str], None]:
         """How *name*'s consent page is shown during a session.
 
-        Never while it connects: a connection step is given ten seconds, too
+        Never in standby, where nobody asked for anything, nor while it
+        connects: a connection step is given ten seconds, too
         few to sign in, and the browser would open on a page whose answer
         nobody waits for any more.  The chat sends the user to Settings, where
         the wait is long enough.  Once connected (a token that could not be
@@ -444,7 +487,7 @@ class MCPManager:
         """
 
         def open_consent(url: str) -> None:
-            if name not in self._connected:
+            if self._standby or name not in self._connected:
                 self._sign_in_needed.add(name)
                 raise RuntimeError("the server asks the user to sign in; authorize it in Settings")
             webbrowser.open(url)
@@ -572,10 +615,7 @@ class MCPManager:
             except Exception:
                 logger.exception("Error during MCP shutdown")
         self._tasks = []
-        self._tools.clear()
-        self._tool_to_session.clear()
-        self._tool_to_server.clear()
-        self._app_tools.clear()
+        self._forget_tools()
         self._skill_sessions.clear()
         self._instructions.clear()
         self._connected.clear()

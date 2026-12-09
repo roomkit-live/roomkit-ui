@@ -37,7 +37,7 @@ src/roomkit_ui/
 ├── live_backend.py             # What GPT-Live is told of the tools its backend holds
 ├── engine_audio.py             # Pipeline builders: AEC, denoise, VAD, diarization, recording, DSP pool
 ├── engine_callbacks.py, engine_tools.py, toolset.py, builtin_tools.py   # Callbacks, tool dispatch
-├── hooks.py, watchdog.py, session_ending.py, cleanup.py, memory.py, aec_dump.py
+├── hooks.py, watchdog.py, session_ending.py, session_standby.py, cleanup.py, memory.py, aec_dump.py
 ├── mcp_manager.py, mcp_config.py, mcp_http_auth.py, mcp_auth.py, mcp_app_bridge.py, mcp_skills.py, url_policy.py
 ├── cli_tools.py, cli_exec.py, cli_help.py, cli_tools_config.py, env_config.py, ca_bundle.py
 ├── skill_manager.py, skill_git.py, skill_well_known.py, skills_sh_client.py, skill_approval.py

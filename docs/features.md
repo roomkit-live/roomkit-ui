@@ -209,6 +209,9 @@ locally and continuously; nothing leaves the machine until the phrase is heard.
 - **Replay** — the request said right after the phrase reaches the provider: sessions
   subscribe to the shared microphone and replay from the wake mark (both modes, when the
   microphone's rate fits the session).
+- **Ready sessions** — while the wake word is on, the MCP servers of the next session are
+  connected ahead and stay so between sessions; one that stopped answering is connected
+  again when a session starts. The voice provider opens, and bills, with the session.
 - **Auto-hangup** — "Automatic hangup" after a set number of
   seconds (15 by default), never while a tool call is in flight or the assistant speaks;
   the wake word then listens again. Set on this page, it applies to every session, and
@@ -216,7 +219,7 @@ locally and continuously; nothing leaves the machine until the phrase is heard.
 - The listener stands down during a session, during dictation and while Settings is open.
   With the wake word off, the shared microphone is released.
 
-(`wakeword/`, `session_ending.py`, `wakeword` extra)
+(`wakeword/`, `session_standby.py`, `session_ending.py`, `wakeword` extra)
 
 ### Conversation memory
 

@@ -42,6 +42,7 @@ from roomkit_ui.images import ImageAttachment
 from roomkit_ui.mcp_config import enabled_mcp_servers
 from roomkit_ui.mcp_manager import MCPManager
 from roomkit_ui.session_models import SessionModel
+from roomkit_ui.session_standby import SessionStandby
 from roomkit_ui.skill_approval import SkillApprovals
 from roomkit_ui.toolset import ToolSet, reachable_mcp_tools, tool_summaries
 from roomkit_ui.watchdog import SessionWatchdog
@@ -164,6 +165,10 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._stt: Any = None
         self._tts: Any = None
         self._mcp: MCPManager | None = None
+        # The next session's MCP servers, connected ahead while the wake word
+        # is on, with these settings (keep_ready).
+        self._standby = SessionStandby()
+        self._standby_settings: dict | None = None
         self._cli: CliToolManager | None = None
         # Questions before a program runs for a skill an MCP server serves.
         self._skill_approvals = SkillApprovals(
@@ -310,6 +315,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         while self._state != EngineState.IDLE:
             await self.stop()  # returns at once while another one runs
             await asyncio.sleep(0.02)
+        self._standby_settings = None
+        await self._standby.close()
         for model_type in list(self._cached_models):
             await self._evict_cached(model_type)
 
@@ -466,6 +473,18 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         Its lifecycle stays with the caller — the engine only subscribes.
         """
         self._capture_source = source
+
+    def keep_ready(self, settings: dict | None) -> None:
+        """Prepare each session to come ahead, as *settings* say; None stops.
+
+        What can be done before a session is (``session_standby``) then no
+        longer delays it.  Not while one runs: its end prepares the next.
+        """
+        self._standby_settings = settings
+        if settings is None:
+            self._standby.discard()
+        elif self._state in (EngineState.IDLE, EngineState.ERROR):
+            self._standby.prepare(settings)
 
     def set_call_relay(self, relay: Any) -> None:
         """The ``call_mode.CallRelay`` carrying the user's voice into the call between
@@ -773,8 +792,10 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         if not mcp_servers:
             return []
 
-        self._mcp = MCPManager(mcp_servers)
-        await self._mcp.connect_all()
+        self._mcp = await self._standby.take(mcp_servers)
+        if self._mcp is None:
+            self._mcp = MCPManager(mcp_servers)
+            await self._mcp.connect_all()
         discovered = self._mcp.get_tools()
 
         if self._mcp.failed_servers:
@@ -1015,6 +1036,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             ):
                 # Timers only: a socket opened since the pass above is the app's.
                 cleanup_stale_fds(timers_only=True)
+                self.keep_ready(self._standby_settings)
 
         asyncio.get_running_loop().call_later(0.1, finish_cleanup)
         # Monitor CPU after cleanup to verify the fix worked

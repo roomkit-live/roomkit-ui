@@ -8,6 +8,8 @@ Settings, a skill install or a model download lost its socket mid-transfer.
 import asyncio
 from types import SimpleNamespace
 
+import pytest
+
 from roomkit_ui import cleanup
 from roomkit_ui import engine as engine_module
 from roomkit_ui.cleanup import app_sockets, cleanup_stale_fds, registered_fds
@@ -38,6 +40,23 @@ def _qasync_like_loop(app_fd, session_fd, self_pipe_fd=3):
         _write_notifiers={},
         _selector=selector,
     )
+
+
+@pytest.fixture(autouse=True)
+def open_fds(monkeypatch):
+    """The numbers below stand for open FDs, whatever this process holds."""
+    monkeypatch.setattr(cleanup, "_is_open", lambda fd: True)
+
+
+def test_an_fd_closed_since_is_cleaned_up_whoever_registered_it(monkeypatch):
+    # An MCP server connected ahead, taken over by the session that just ended.
+    loop = _qasync_like_loop(app_fd=10, session_fd=11)
+    monkeypatch.setattr(cleanup.asyncio, "get_running_loop", lambda: loop)
+    monkeypatch.setattr(cleanup, "_is_open", lambda fd: fd != 10)
+
+    cleanup_stale_fds(keep={10})
+
+    assert set(loop._read_notifiers) == {3}
 
 
 def test_fds_registered_before_the_session_survive_its_cleanup(monkeypatch):
