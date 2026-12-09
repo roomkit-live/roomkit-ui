@@ -284,3 +284,20 @@ def test_keys_kept_outside_the_keychain_are_said_to_be(qapp):
         assert page.storage_note.text() == ""
     finally:
         shiboken6.delete(page)
+
+
+def test_keys_the_keychain_refused_are_said_to_be_kept(qapp):
+    from roomkit_ui.secret_store import SecretStore, set_secret_store_for_tests
+
+    class Refusing:
+        def get_password(self, service, account):
+            raise RuntimeError("User canceled the operation (-128)")
+
+    store = SecretStore(keyring_backend=Refusing())
+    set_secret_store_for_tests(store)
+    store.get_secret("settings:openai_api_key")
+    page = ProvidersPage(dict(_DEFAULTS))
+    try:
+        assert "They are kept" in page.storage_note.text()
+    finally:
+        shiboken6.delete(page)

@@ -29,6 +29,9 @@ Each released section is the source for that version's GitHub release notes.
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
 
 ### Fixed
+- **Saving Settings no longer deletes a key macOS refused to give** — when you denied the
+  app access to the keychain, its keys showed as empty, and saving Settings deleted them
+  for good. They are now kept, and Providers & keys says why they show as empty.
 - **What you ask right after the wake phrase is answered** — the assistant received only the
   end of it, often silence, and you had to ask again.
 - **The wake phrase opens a session faster** — it waited for the MCP servers to connect and

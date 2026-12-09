@@ -39,6 +39,9 @@ class SecretStore:
         self._qs = qsettings or QSettings()
         self._keyring = _load_keyring() if keyring_backend is _DEFAULT_KEYRING else keyring_backend
         self._fallback_reason: str | None = None
+        # Secrets the keyring would not give: an empty value read for one of
+        # them says nothing about it (see delete_secret).
+        self._unread: set[str] = set()
         if self._keyring is None:
             self._fallback_reason = "keyring package is unavailable"
 
@@ -46,6 +49,11 @@ class SecretStore:
     def is_secure(self) -> bool:
         """Return True while the keyring backend is available and has not failed."""
         return self._keyring is not None and self._fallback_reason is None
+
+    @property
+    def refused_reads(self) -> bool:
+        """Whether a secret could not be read: it reads as empty, and is kept."""
+        return bool(self._unread)
 
     @property
     def backend_name(self) -> str:
@@ -91,6 +99,7 @@ class SecretStore:
         Empty strings are valid values.  Call :meth:`delete_secret` to remove a
         secret.
         """
+        self._unread.discard(name)
         if self._set_in_keyring(name, value):
             self._qs.remove(self._fallback_key(name))
             self._qs.sync()
@@ -101,7 +110,15 @@ class SecretStore:
         logger.warning("Secret %r stored in QSettings fallback: %s", name, self._fallback_reason)
 
     def delete_secret(self, name: str) -> None:
-        """Remove *name* from both keyring and fallback storage."""
+        """Remove *name* from both keyring and fallback storage.
+
+        Not one the keyring refused to read in this process (macOS, when the
+        user denies access): Settings showed it empty, and saving them would
+        delete a key the user never saw.  It is kept until it can be read.
+        """
+        if name in self._unread:
+            logger.warning("Secret %r kept: the keyring refused to read it", name)
+            return
         self._delete_from_keyring(name)
         self._qs.remove(self._fallback_key(name))
         self._qs.sync()
@@ -120,8 +137,10 @@ class SecretStore:
         try:
             value = self._keyring.get_password(self._service, self._account(name))
         except Exception as exc:
+            self._unread.add(name)
             self._mark_fallback(exc)
             return None
+        self._unread.discard(name)
         return str(value) if value is not None else None
 
     def _set_in_keyring(self, name: str, value: str) -> bool:

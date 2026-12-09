@@ -145,3 +145,71 @@ def test_fallback_keys_do_not_expose_secret_names():
 
     assert keys
     assert all("openai_api_key" not in key for key in keys)
+
+
+class _RefusingKeyring(_FakeKeyring):
+    """macOS when the user answers Deny: the item is there, reading it fails."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.refuse_reads = False
+
+    def get_password(self, service: str, account: str) -> str | None:
+        if self.refuse_reads:
+            raise RuntimeError("User canceled the operation (-128)")
+        return super().get_password(service, account)
+
+
+def test_a_key_the_keychain_refused_to_read_is_not_deleted_by_saving_settings(monkeypatch):
+    from roomkit_ui import secret_store
+    from roomkit_ui.settings import load_settings, save_settings
+
+    keyring = _RefusingKeyring()
+    secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))
+    save_settings({"openai_api_key": "sk-kept"})
+    keyring.refuse_reads = True
+    secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))
+
+    settings = load_settings()
+    assert settings["openai_api_key"] == ""  # what Settings shows
+    save_settings(settings)  # Settings saved without touching the key
+
+    keyring.refuse_reads = False
+    secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))
+    assert load_settings()["openai_api_key"] == "sk-kept"
+
+
+def test_an_mcp_servers_secret_the_keychain_refused_to_read_is_kept():
+    import json
+
+    from roomkit_ui import secret_store
+    from roomkit_ui.settings import load_settings, save_settings
+
+    keyring = _RefusingKeyring()
+    secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))
+    server = {"id": "s1", "name": "Spotify", "command": "uvx", "env": "SPOTIFY_CLIENT_SECRET=abc"}
+    server["headers"] = ""
+    save_settings({"mcp_servers": json.dumps([server])})
+    keyring.refuse_reads = True
+    secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))
+
+    save_settings(load_settings())
+
+    keyring.refuse_reads = False
+    secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))
+    (loaded,) = json.loads(load_settings()["mcp_servers"])
+    assert loaded["env"] == "SPOTIFY_CLIENT_SECRET=abc"
+
+
+def test_a_key_refused_then_typed_again_is_saved():
+    keyring = _RefusingKeyring()
+    SecretStore(keyring_backend=keyring).set_secret("openai_api_key", "sk-old")
+    keyring.refuse_reads = True
+    store = SecretStore(keyring_backend=keyring)
+    assert store.get_secret("openai_api_key") == ""
+
+    store.set_secret("openai_api_key", "sk-new")
+    store.delete_secret("openai_api_key")  # cleared on purpose, after it was written
+
+    keyring.refuse_reads = False
+    assert SecretStore(keyring_backend=keyring).get_secret("openai_api_key") == ""

@@ -96,6 +96,10 @@ _UNPROTECTED = (
     "This computer's keychain cannot be used. Keys are saved unencrypted in the app's "
     "settings file, until the keychain works again."
 )
+_REFUSED = (
+    "The keychain did not let RoomKit UI read some keys, so they show as empty here. "
+    "They are kept: restart RoomKit UI and allow access when macOS asks."
+)
 
 
 class ProvidersPage(QWidget):
@@ -234,7 +238,8 @@ class ProvidersPage(QWidget):
 
     def refresh(self) -> None:
         store = get_secret_store()
-        self.storage_note.set_status("" if store.is_secure else _UNPROTECTED, "error")
+        note = _REFUSED if store.refused_reads else "" if store.is_secure else _UNPROTECTED
+        self.storage_note.set_status(note, "error")
         self.storage_note.setToolTip(store.fallback_reason or "")
         for key in self.fields:
             self._update_status(key)
