@@ -19,6 +19,7 @@ from roomkit_assistant.settings_secrets import (
     sanitize_cli_tools,
     sanitize_mcp_servers,
     save_secret_setting,
+    secret_names,
 )
 
 _DEFAULT_HOTKEY = "<cmd_r>" if sys.platform == "darwin" else "<ctrl>+<shift>+h"
@@ -526,3 +527,8 @@ def save_settings(settings: dict) -> None:
             forget_removed_secrets(before, cli_secret_names(val), store)
         qs.setValue(f"room/{key}", val)
     qs.sync()
+
+
+def stored_secret_names(qs: QSettings) -> set[str]:
+    """Every name a secret of the settings in *qs* may be kept under."""
+    return secret_names(qs, _SECRET_KEYS)

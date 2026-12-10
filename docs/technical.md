@@ -66,7 +66,10 @@ There is no server database. State lives in these places:
    tuning, hotkeys, theme, sanitized MCP server and CLI tool configs (JSON strings), skill
    sources, attitudes, wake word options. Renamed keys, retired defaults and removed
    choices migrate on load. Secrets go through `settings_secrets.py` → `SecretStore` (OS
-   keyring first, QSettings fallback).
+   keyring first, under the service `roomkit assistant` and the account
+   `roomkit-assistant:<name>`; QSettings fallback). The store is organization `roomkit`,
+   application `roomkit assistant` (`com.roomkit.roomkit assistant.plist` on macOS,
+   `~/.config/roomkit/roomkit assistant.conf` on Linux, the registry on Windows).
 2. **Conversation history** — `conversations.db`, roomkit's `SQLiteStore` plus the
    UI-owned `ui_conversations` table (ID, title, title source, created/updated timestamps, JSON display
    snapshot). Each conversation uses a separate room; multiple Live calls can continue
@@ -75,12 +78,22 @@ There is no server database. State lives in these places:
    roomkit's `delete_room` (task rooms carry `parent_room_id`), then its row, then runs
    `VACUUM`: roomkit's store does not set `secure_delete`. With history saving disabled, new events and snapshots stay
    in memory. The database lives in the
-   platform data dir (`paths.data_dir()`: `~/Library/Application Support/RoomKit UI/` on
-   macOS, `~/.local/share/roomkit-ui/` elsewhere), mode 0600. Every stored file lives
-   under that one root; older macOS versions kept models, the wake word, recordings and
-   debug audio under `~/.local/share` and move once at startup
+   platform data dir (`paths.data_dir()`: `~/Library/Application Support/roomkit assistant/`
+   on macOS, `~/.local/share/roomkit-assistant/` elsewhere), mode 0600. Every stored file
+   lives under that one root; older macOS versions kept models, the wake word, recordings
+   and debug audio under `~/.local/share` and move once at startup
    (`paths.migrate_legacy_mac_data`, never overwriting). The wake phrase recorded by
    older versions is deleted at startup (`paths.remove_retired_data`).
+5. **The names of RoomKit UI** — until 0.5.0 the app was RoomKit UI: data folder
+   `~/Library/Application Support/RoomKit UI` (macOS) or `~/.local/share/roomkit-ui`,
+   QSettings organization `RoomKit` and application `RoomKit UI`, keyring service
+   `RoomKit UI` with accounts `roomkit-ui:<name>`. `former_name.py` moves them once at
+   startup, before anything reads them: the folder is renamed when the new one is absent
+   (both there: the new one is kept), the settings are copied into an empty new store
+   (the old one stays; paths into the old folder are rewritten), and each keyring entry
+   is read, written under the new service, read back, then deleted. The keyring pass runs
+   at startup, all at once; a refusal ends it and the next start asks again, three starts
+   at most. The names come from `settings.stored_secret_names` (the keyring lists nothing).
 3. **Speaker profiles** — one JSON file per speaker in the platform data dir
    (`speakers/<name>.json`): name, embeddings (list of float vectors), `is_primary`.
    Skills sources are cloned under the same data dir (`skills/`).

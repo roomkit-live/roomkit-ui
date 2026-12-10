@@ -106,7 +106,8 @@ src/roomkit_assistant/
 ├── mcp_skills.py        # Skills MCP servers publish (SEP-2640): a session as roomkit reads a server, labels, notices
 ├── mcp_app_bridge.py    # MCP Apps JSON-RPC bridge (QWebChannel ↔ iframe)
 ├── url_policy.py        # Public-host policy for MCP App requests and links
-├── paths.py             # The one data dir per platform + the one-time macOS move off ~/.local/share
+├── paths.py             # The one data dir per platform, the app's names on disk and in QSettings + the one-time macOS move off ~/.local/share
+├── former_name.py       # One-time move off RoomKit UI's names (data folder, QSettings store, keyring service) before anything reads them
 ├── stt_engine.py        # Dictation lifecycle (DictationState) + paste (desktop_tools.paste)
 ├── stt_sessions.py      # Dictation session bring-up per provider — mixin
 ├── dictation_stream.py  # Finite STT stream over public roomkit capture/provider APIs
@@ -243,7 +244,8 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 - `load_settings()` asks the OS keyring for every secret, on the calling thread: never on an engine state change nor from a worker thread. `load_setting(key)` reads one non-secret value without it; `ComposerDictation` keeps the saved setup and reads it again when Settings closes
 - `save_settings` deletes the secrets saved MCP servers and CLI tools no longer name (`forget_removed_secrets`): a new kind of secret of theirs goes in `mcp_secret_names` / `cli_secret_names` too
 - On macOS a pynput Listener is created once per `HotkeyListener`: another crashes the process (SIGTRAP). Off, it stays open without a matcher (`_pause`); the pynput thread reads `_matcher`, replaced whole, never edited
-- Secrets go through `settings_secrets.py` (keyring via `SecretStore`): API keys, MCP OAuth client secrets, every header value of an MCP HTTP server, and secret-looking env values of MCP servers AND CLI tools. Never write one to QSettings directly, and never log a header line (`invalid_header_lines` counts them)
+- Secrets go through `settings_secrets.py` (keyring via `SecretStore`): API keys, MCP OAuth client secrets, every header value of an MCP HTTP server, and secret-looking env values of MCP servers AND CLI tools. Never write one to QSettings directly, and never log a header line (`invalid_header_lines` counts them). A new kind of secret also goes in `settings_secrets.secret_names`: the keyring lists nothing, and `former_name` moves only the names it is given
+- Until 0.5.0 the app was RoomKit UI (`roomkit-ui`, `roomkit_ui`): `former_name` moves its data folder, QSettings store (organization `RoomKit`, application `RoomKit UI`) and keyring entries (service `RoomKit UI`, accounts `roomkit-ui:<name>`) once. `main()` calls `move_data_folder()` before `_configure_logging()` (on Linux and Windows the log folder is inside the data folder: created first, the move would find the new folder there) and `migrate()` before anything reads settings, secrets or a data folder. Each step can run twice: the folder moves only when the new one is absent, settings are copied only into an empty store (the old one stays), a keyring entry is deleted only once the new one reads back. The keyring pass is one pass at startup: on macOS the renamed built app asks for each entry; a refusal ends the pass, three starts at most. The old names live in `former_name` and `paths` only. Tests: conftest replaces `secret_store._load_keyring`, so no test reaches the OS keyring
 - MCP HTTP auth fields compile to the existing secret `Authorization` header via `mcp_http_auth.HTTPAuthentication`; do not add duplicate plaintext credential fields. Legacy headers populate explicit auth methods. None removes manual Authorization and its secret; OAuth owns Authorization and keeps only additional headers.
 
 ### Session lifecycle

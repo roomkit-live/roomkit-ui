@@ -14,8 +14,8 @@ Each released section is the source for that version's GitHub release notes.
 ### Added
 - **Licenses of the local models and of third-party software** — each model shows its
   author and license before you download it, and what restricts its use. Settings → About
-  lists them all, with the licenses of the libraries roomkit assistant runs on. The built apps now
-  carry those notices.
+  lists them all, with the licenses of the libraries roomkit assistant runs on. The built
+  apps now carry those notices.
 - **The assistant can use your desktop when you ask** — look at your screen, name the
   window in front, read your selection and the clipboard, paste where you type, set the
   volume, play or pause, start, list and cancel timers, and open an application or a web
@@ -23,6 +23,21 @@ Each released section is the source for that version's GitHub release notes.
   Dictation pastes through the same tools.
 
 ### Changed
+- **RoomKit UI is now roomkit assistant** — the app shows the name "roomkit assistant" and
+  writes the brand in lowercase. The package is `roomkit-assistant` on PyPI, its command
+  `roomkit-assistant` (`roomkit-ui` still starts it for now), the module
+  `roomkit_assistant`, the Homebrew cask `roomkit-assistant`, the built app
+  `roomkit assistant.app` (`com.roomkit.assistant`), and the repository
+  [roomkit-live/roomkit-assistant](https://github.com/roomkit-live/roomkit-assistant).
+  The first start moves what RoomKit UI kept, once: its folder (models, skills, speakers,
+  conversations, recordings) becomes `~/Library/Application Support/roomkit assistant`
+  (macOS) or `~/.local/share/roomkit-assistant` (Linux, Windows), its settings are copied,
+  and each API key and other secret moves to the keychain service "roomkit assistant". The
+  built macOS app is a new app to macOS: the keychain may ask once for each saved key
+  (“roomkit assistant wants to use your confidential information stored in ‘RoomKit UI’”),
+  and Allow keeps it; a refused key is asked again at the next start, three starts at
+  most, then stays where it was. macOS also asks again for the microphone, the camera,
+  Accessibility and screen recording.
 - **The wake phrase is typed, no longer recorded** — write one or more French phrases
   in Settings → Wake Word ("Hey Nova, OK Nova"), download their model (~57 MB, free for
   noncommercial use only) and say one. It replaces the recorded phrase, which is deleted
@@ -50,8 +65,8 @@ Each released section is the source for that version's GitHub release notes.
   uses Pocket TTS, with a notice; pick another voice in Settings → Conversation → Voice
   setup → Speak · TTS. The built apps carry no local voice: choose a cloud one there.
   Downloaded voices stay on disk: delete the `models/tts` and `models/kokoro` folders in
-  `~/Library/Application Support/RoomKit UI` (macOS) or `~/.local/share/roomkit-ui`
-  (Linux, Windows) to free the space.
+  `~/Library/Application Support/roomkit assistant` (macOS) or
+  `~/.local/share/roomkit-assistant` (Linux, Windows) to free the space.
 - **NeuTTS, a voice-cloning voice** — it turns text into sounds through phonemizer and
   espeak-ng, both GPL-3.0. Qwen3-TTS, Pocket TTS and Vui still clone a voice from a clip.
   A Voice Channel set to NeuTTS now uses Pocket TTS, with a notice. The `neutts` extra is

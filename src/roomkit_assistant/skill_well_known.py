@@ -301,7 +301,7 @@ async def install_well_known_skill(
     source: str,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> Path:
-    """Install a well-known skill into roomkit's local skills directory.
+    """Install a well-known skill into the app's local skills directory.
 
     The implementation mirrors the public skills CLI discovery contract without
     executing external commands. It downloads only declared files and writes them

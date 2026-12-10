@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
@@ -488,6 +488,44 @@ def cli_secret_names(raw: Any) -> set[str]:
         for tool_id, tool in _saved_entries(raw)
         for key in _secret_env(tool)
     }
+
+
+def secret_names(qs: QSettings, setting_keys: Iterable[str]) -> set[str]:
+    """Every name a secret of *qs* may be stored under, for a move of them all.
+
+    The keyring lists nothing: what ``former_name`` moves to the new service
+    is named here.  The API keys (*setting_keys*), then per MCP server and CLI
+    tool each secret it may hold, under its id and under the name older
+    versions keyed them with, whether its value is in QSettings or not.  A
+    name with nothing stored costs one lookup, and the keyring asks nothing
+    for it.
+    """
+    names = {_settings_secret_name(key) for key in setting_keys}
+    for server in _parse_json_list(qs.value("room/mcp_servers", "")) or []:
+        if not isinstance(server, dict):
+            continue
+        server_id = str(server.get("id") or "").strip()
+        identities = {server_id, str(server.get("name") or "").strip()} - {""}
+        env_keys = _env_keys(server)
+        headers = [
+            pair[0]
+            for line in str(server.get("headers") or "").splitlines()
+            if (pair := split_header_line(line))
+        ]
+        for identity in identities:
+            names.update(_mcp_server_secret_name(identity, f) for f in _MCP_SERVER_SECRET_FIELDS)
+            names.update(_mcp_oauth_secret_name(identity, s) for s in _MCP_OAUTH_NAMES)
+            names.update(_mcp_server_env_secret_name(identity, key) for key in env_keys)
+            names.update(_mcp_server_header_secret_name(identity, name) for name in headers)
+    for tool_id, tool in _saved_entries(qs.value("room/cli_tools", "")):
+        names.update(_cli_tool_env_secret_name(tool_id, key) for key in _env_keys(tool))
+    return names
+
+
+def _env_keys(entry: dict[str, Any]) -> list[str]:
+    """Every variable an env block sets, its value saved or not."""
+    lines = [line.partition("=") for line in str(entry.get("env") or "").splitlines()]
+    return [key.strip() for key, eq, _value in lines if eq and key.strip()]
 
 
 def _saved_entries(raw: Any) -> list[tuple[str, dict[str, Any]]]:

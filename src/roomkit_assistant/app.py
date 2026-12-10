@@ -77,10 +77,17 @@ from PySide6.QtGui import QIcon  # noqa: E402
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon  # noqa: E402
 from qasync import QEventLoop  # noqa: E402
 
-from roomkit_assistant import ca_bundle  # noqa: E402
+from roomkit_assistant import ca_bundle, former_name  # noqa: E402
 from roomkit_assistant.component_installer import relaunch_if_asked  # noqa: E402
 from roomkit_assistant.hotkey import HotkeyListener  # noqa: E402
-from roomkit_assistant.paths import migrate_legacy_mac_data, remove_retired_data  # noqa: E402
+from roomkit_assistant.paths import (  # noqa: E402
+    DIR_NAME,
+    MAC_DIR_NAME,
+    SETTINGS_APPLICATION,
+    SETTINGS_ORGANIZATION,
+    migrate_legacy_mac_data,
+    remove_retired_data,
+)
 from roomkit_assistant.settings import load_settings  # noqa: E402
 from roomkit_assistant.stt_engine import STTEngine  # noqa: E402
 from roomkit_assistant.theme import get_stylesheet  # noqa: E402
@@ -98,12 +105,12 @@ def _configure_logging() -> None:
     would wipe the log of the app it runs beside.
     """
     if sys.platform == "darwin":
-        log_dir = os.path.join(os.path.expanduser("~"), "Library", "Logs", "RoomKit UI")
+        log_dir = os.path.join(os.path.expanduser("~"), "Library", "Logs", MAC_DIR_NAME)
     else:
         xdg = os.environ.get(
             "XDG_DATA_HOME", os.path.join(os.path.expanduser("~"), ".local", "share")
         )
-        log_dir = os.path.join(xdg, "roomkit-ui", "logs")
+        log_dir = os.path.join(xdg, DIR_NAME, "logs")
     os.makedirs(log_dir, exist_ok=True)
 
     logging.basicConfig(
@@ -113,7 +120,7 @@ def _configure_logging() -> None:
             logging.StreamHandler(),
             # UTF-8, not the locale's: cp1252 on Windows cannot write "→".
             logging.FileHandler(
-                os.path.join(log_dir, "roomkit-ui.log"), mode="w", encoding="utf-8"
+                os.path.join(log_dir, f"{DIR_NAME}.log"), mode="w", encoding="utf-8"
             ),
         ],
         force=True,
@@ -179,8 +186,8 @@ def _create_app() -> _Application:
     through the organization and application names set here.
     """
     app = _Application(sys.argv)
-    app.setApplicationName("RoomKit UI")
-    app.setOrganizationName("RoomKit")
+    app.setApplicationName(SETTINGS_APPLICATION)
+    app.setOrganizationName(SETTINGS_ORGANIZATION)
     app.setQuitOnLastWindowClosed(False)
     icon_name = "icon-macos.png" if sys.platform == "darwin" else "icon.png"
     icon_path = Path(__file__).resolve().parent / "assets" / icon_name
@@ -433,14 +440,20 @@ def main() -> None:
     # Before the first connection: the macOS build's OpenSSL finds no root
     # certificates of its own (ca_bundle explains).
     ca_file = ca_bundle.apply()
+    # Before logging: on Linux and Windows its folder is inside the data folder.
+    moved = former_name.move_data_folder()
     _configure_logging()
+    if moved:
+        logging.getLogger(__name__).log(*moved)
     if ca_file:
         logging.getLogger(__name__).info(
             "OpenSSL finds no root certificates; HTTPS verifies against certifi's (%s)",
             ca_file,
         )
-    # Before anything reads a data folder: older macOS versions kept half of
-    # them under ~/.local/share.
+    # Before anything reads the settings, a secret or a data folder: the
+    # names of RoomKit UI, then what older macOS versions kept under
+    # ~/.local/share.
+    former_name.migrate()
     migrate_legacy_mac_data()
     remove_retired_data()
     if not _has_opengl:

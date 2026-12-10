@@ -17,9 +17,11 @@ from PySide6.QtCore import QSettings
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_SERVICE = "RoomKit UI"
-_DEFAULT_NAMESPACE = "roomkit-ui"
-_FALLBACK_PREFIX = "room/secrets"
+# The keyring entry of a secret: service SERVICE, account "<NAMESPACE>:<name>".
+# RoomKit UI (until 0.5.0) used others: former_name moves its entries.
+SERVICE = "roomkit assistant"
+NAMESPACE = "roomkit-assistant"
+FALLBACK_PREFIX = "room/secrets"
 _DEFAULT_KEYRING = object()
 
 
@@ -29,8 +31,8 @@ class SecretStore:
     def __init__(
         self,
         *,
-        service: str = _DEFAULT_SERVICE,
-        namespace: str = _DEFAULT_NAMESPACE,
+        service: str = SERVICE,
+        namespace: str = NAMESPACE,
         qsettings: QSettings | None = None,
         keyring_backend: Any = _DEFAULT_KEYRING,
     ) -> None:
@@ -127,9 +129,7 @@ class SecretStore:
         return f"{self._namespace}:{name}"
 
     def _fallback_key(self, name: str) -> str:
-        raw = self._account(name).encode("utf-8")
-        token = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-        return f"{_FALLBACK_PREFIX}/{token}"
+        return fallback_key(self._account(name))
 
     def _get_from_keyring(self, name: str) -> str | None:
         if self._keyring is None:
@@ -165,6 +165,25 @@ class SecretStore:
     def _mark_fallback(self, exc: Exception) -> None:
         self._fallback_reason = f"{type(exc).__name__}: {exc}"
         logger.debug("SecretStore keyring backend unavailable", exc_info=True)
+
+
+def fallback_key(account: str) -> str:
+    """The QSettings key a secret's fallback copy is kept under."""
+    token = base64.urlsafe_b64encode(account.encode("utf-8")).decode("ascii").rstrip("=")
+    return f"{FALLBACK_PREFIX}/{token}"
+
+
+def fallback_account(key: str) -> str | None:
+    """The account a fallback key was made from (:func:`fallback_key`), or None."""
+    prefix = f"{FALLBACK_PREFIX}/"
+    if not key.startswith(prefix):
+        return None
+    token = key[len(prefix) :]
+    try:
+        raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+        return raw.decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return None
 
 
 _default_store: SecretStore | None = None

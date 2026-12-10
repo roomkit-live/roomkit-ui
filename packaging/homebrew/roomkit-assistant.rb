@@ -33,14 +33,19 @@ cask "roomkit-assistant" do
   # leaves a stale process holding the shortcut.
   uninstall quit: "com.roomkit.assistant"
 
-  # Two roots on purpose: models, skills and conversation history follow the
-  # macOS convention, while the audio-debug captures land in the XDG path the
-  # pipeline uses on every platform.
+  # Models, skills and conversation history follow the macOS convention. The
+  # app was RoomKit UI until 0.5.0: its first start moves that name's folder
+  # and copies its settings, leaving the old settings file and logs behind
+  # (and any folder it could not move), so they go too.
   zap trash: [
+    "~/Library/Application Support/roomkit assistant",
+    "~/Library/Logs/roomkit assistant",
+    "~/Library/Preferences/com.roomkit.roomkit assistant.plist",
+    "~/Library/Saved Application State/com.roomkit.assistant.savedState",
     "~/.local/share/roomkit-ui",
     "~/Library/Application Support/RoomKit UI",
     "~/Library/Logs/RoomKit UI",
     "~/Library/Preferences/com.roomkit.RoomKit UI.plist",
-    "~/Library/Saved Application State/com.roomkit.assistant.savedState",
+    "~/Library/Saved Application State/com.roomkit.ui.savedState",
   ]
 end

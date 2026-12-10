@@ -17,8 +17,9 @@ from roomkit_assistant.secret_store import (
 
 @pytest.fixture(autouse=True)
 def isolated_qsettings(tmp_path, monkeypatch):
-    """Point QSettings at a per-test temp ini file under a test-only org name,
-    the Hugging Face cache at an empty folder and home at an empty one: no
+    """Point QSettings at a per-test temp ini file under a test-only org name
+    (the app's own and RoomKit UI's stores land there too), the keyring
+    nowhere, the Hugging Face cache at an empty folder and home at an empty one: no
     test reads the user's models, voices, skills, conversations or files, so
     none passes or fails by what this computer holds."""
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hf-hub"))
@@ -37,6 +38,8 @@ def isolated_qsettings(tmp_path, monkeypatch):
     QSettings.setDefaultFormat(QSettings.Format.IniFormat)
     QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path))
     set_secret_store_for_tests(SecretStore(keyring_backend=None))
+    # Nothing reaches the OS keyring: former_name loads it on its own.
+    monkeypatch.setattr("roomkit_assistant.secret_store._load_keyring", lambda: None)
     yield
     reset_secret_store_for_tests()
 

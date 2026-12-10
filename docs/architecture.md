@@ -107,6 +107,7 @@ graph TB
 | **MCP skills** | `mcp_skills.py`, `skill_approval.py`, `widgets/skill_approval_dialog.py` | Skills MCP servers publish (SEP-2640) handed to roomkit's registry beside the user's own; the user's yes before a CLI tool runs while one is active |
 | **Models** | `model_catalog.py`, `model_download.py`, `model_manager.py`, `download_flight.py` | Download/manage local STT/TTS/VAD/speaker/denoiser/turn models (GitHub LFS resolution, one download per model) |
 | **Settings & secrets** | `settings.py`, `settings_secrets.py`, `secret_store.py` | QSettings persistence; API keys and secret env values in the OS keyring |
+| **Former name** | `former_name.py` | The one-time move off RoomKit UI's data folder, QSettings store and keyring service, before anything reads them |
 | **Providers** | `providers/`, `tts/` | Lazy factory registries for LLM providers and TTS backends; each LLM role's settings (conversation, background tasks, text chat) |
 | **Widgets** | `widgets/` | Main window, chat, VU meter, compact welcome and composer, loading overlay, grouped settings workspace |
 

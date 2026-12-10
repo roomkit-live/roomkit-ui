@@ -8,8 +8,8 @@ from pathlib import Path
 
 def _log_file(home: Path) -> Path:
     if sys.platform == "darwin":
-        return home / "Library" / "Logs" / "RoomKit UI" / "roomkit-ui.log"
-    return home / ".local" / "share" / "roomkit-ui" / "logs" / "roomkit-ui.log"
+        return home / "Library" / "Logs" / "roomkit assistant" / "roomkit-assistant.log"
+    return home / ".local" / "share" / "roomkit-assistant" / "logs" / "roomkit-assistant.log"
 
 
 def test_doctor_leaves_the_running_apps_log_alone(tmp_path):

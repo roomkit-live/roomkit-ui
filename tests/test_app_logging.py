@@ -43,5 +43,5 @@ def test_the_log_file_takes_characters_outside_the_locale(
     for handler in logging.getLogger().handlers:
         handler.flush()
 
-    log = tmp_path / "roomkit-ui" / "logs" / "roomkit-ui.log"
+    log = tmp_path / "roomkit-assistant" / "logs" / "roomkit-assistant.log"
     assert "Settings → Components" in log.read_text(encoding="utf-8")

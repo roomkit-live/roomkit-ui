@@ -19,16 +19,24 @@ def home(tmp_path, monkeypatch):
 def test_macos_keeps_everything_in_application_support(home, monkeypatch):
     monkeypatch.setattr(sys, "platform", "darwin")
 
-    assert paths.data_dir() == home / "Library" / "Application Support" / "RoomKit UI"
+    assert paths.data_dir() == home / "Library" / "Application Support" / "roomkit assistant"
 
 
 def test_linux_keeps_everything_in_local_share(home, monkeypatch):
     monkeypatch.setattr(sys, "platform", "linux")
 
-    assert paths.data_dir() == home / ".local" / "share" / "roomkit-ui"
+    assert paths.data_dir() == home / ".local" / "share" / "roomkit-assistant"
+
+
+def test_the_former_folders_carry_the_former_name(home, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert paths.former_data_dir() == home / "Library" / "Application Support" / "RoomKit UI"
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert paths.former_data_dir() == home / ".local" / "share" / "roomkit-ui"
 
 
 def _legacy(home: Path) -> Path:
+    """Where versions before 0.3 kept models and recordings on macOS."""
     return home / ".local" / "share" / "roomkit-ui"
 
 

@@ -55,9 +55,9 @@ None are required. Useful ones:
 | `ROOMKIT_AEC_DUMP=<dir>` | Record what the realtime AEC sees, for roomkit's offline AEC bench |
 
 All real configuration (keys, models, devices, hotkeys) lives in the Settings dialog
-and persists via QSettings. Logs go to `roomkit-ui.log`, rewritten at each launch, in
-`~/.local/share/roomkit-ui/logs/` on Linux (`$XDG_DATA_HOME` if set) and
-`~/Library/Logs/RoomKit UI/` on macOS.
+and persists via QSettings. Logs go to `roomkit-assistant.log`, rewritten at each launch, in
+`~/.local/share/roomkit-assistant/logs/` on Linux and Windows (`$XDG_DATA_HOME` if set)
+and `~/Library/Logs/roomkit assistant/` on macOS.
 
 ## Interface captures
 
