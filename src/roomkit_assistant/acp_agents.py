@@ -8,7 +8,7 @@ from contextlib import suppress
 from dataclasses import dataclass, replace
 from typing import Any
 
-from roomkit import ACPChannel, StdioACPTransport
+from roomkit import ACPChannel, StdioACPTransport, WaitForIdle
 from roomkit.models import HookExecution, HookTrigger
 from roomkit.tasks import (
     DelegateHandler,
@@ -72,7 +72,7 @@ class _Permissions(PolicyExternalToolHandler):
 
 class _ProjectDelegation(DelegateHandler):
     def __init__(self, kit: Any, room: str) -> None:
-        super().__init__(kit)
+        super().__init__(kit, delivery_strategy=WaitForIdle())
         self.room = room
 
     async def handle(self, room_id: str, calling_agent_id: str, arguments: dict) -> dict:

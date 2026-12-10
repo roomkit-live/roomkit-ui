@@ -185,6 +185,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     attitude_changed = Signal(str)  # attitude name (empty string = cleared)
     speaker_named = Signal(str, str)  # voice ("Speaker A"), what it is called now
     acp_permission = Signal(object)
+    text_followup = Signal(str, str)  # room, assistant commentary on a proactive delivery
     acp_activity = Signal(object)  # ACPTask from the application's workers
     acp_result = Signal(str, str, str, str)  # room, project, status, output
     skill_approval_requested = Signal(object)  # SkillApproval: may a program run?

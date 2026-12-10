@@ -10,10 +10,10 @@ from PySide6.QtCore import QObject, QSettings, Qt, QTimer
 from PySide6.QtWidgets import QDialog, QInputDialog, QLineEdit, QMessageBox
 from shiboken6 import isValid
 
+from roomkit_assistant.acp_result import AgentResult
 from roomkit_assistant.conversation_titles import generate_title, title_transcript
 from roomkit_assistant.conversations import Conversation, ConversationStore, conversation_context
 from roomkit_assistant.engine_state import EngineState
-from roomkit_assistant.widgets.agent_result import AgentResult
 from roomkit_assistant.widgets.conversation_drawer import ConversationDrawer
 
 if TYPE_CHECKING:
@@ -59,10 +59,20 @@ class ConversationHistory(QObject):
             self.window._chat.add_agent_result(result)
             self.save()
             return
+        self._append_to_room(room, result.message())
+
+    def assistant_followup(self, room: str, text: str) -> None:
+        if self.current is not None and self.current.id == room:
+            self.window._chat.add_assistant_followup(text)
+            self.save()
+            return
+        self._append_to_room(room, {"kind": "message", "role": "assistant", "text": text})
+
+    def _append_to_room(self, room: str, entry: dict) -> None:
         conversation = self.store.get(room)
         if conversation is None:
             return  # The user deleted the originating conversation.
-        conversation.update([*conversation.entries, result.message()])
+        conversation.update([*conversation.entries, entry])
         try:
             self.store.save(conversation)
         except Exception:

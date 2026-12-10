@@ -47,10 +47,11 @@ class TextMixin:
 
     async def _start_text(self, settings: dict, text: str) -> None:
         from roomkit import RoomKit
-        from roomkit.channels import AIChannel, WebSocketChannel
+        from roomkit.channels import AIChannel
         from roomkit.models import ChannelCategory, HookExecution, HookTrigger, RetryPolicy
 
         from roomkit_assistant.memory import ensure_room
+        from roomkit_assistant.text_channel import DesktopTextChannel
 
         try:
             if reason := text_chat_unavailable(settings):
@@ -106,7 +107,7 @@ class TextMixin:
             register_tool_intents(session, self._tool_intents)  # type: ignore[attr-defined]
             self._ai_pricing = _model_pricing(provider)
             await start_local_llm(provider, self.loading_status.emit)  # type: ignore[attr-defined]
-            channel = WebSocketChannel("text")
+            channel = DesktopTextChannel(session, self._room_id, self.text_followup.emit)  # type: ignore[attr-defined]
             session.register_channel(channel)
             self._channel = channel
             await ensure_room(kit, self._room_id, channels=("text", "ai"))

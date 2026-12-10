@@ -157,6 +157,7 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
         assert not workers.running
         assert workers.models_in("original")[0]["model_at_start"] == "other-model"
         assert activity[-1].id == request.task.id and activity[-1].status == "completed"
+        assert activity[-1].output == output
         await workers.configure([], pytest.fail)
         assert kit.get_channel(project.channel_id) is None
         await next_session.detach()
@@ -164,7 +165,8 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
         await kit.close()
 
 
-async def test_realtime_can_delegate_check_and_cancel_a_project(qapp, tmp_path, monkeypatch):
+@pytest.mark.parametrize("cancel", [True, False])
+async def test_realtime_returns_to_the_requesting_session(qapp, tmp_path, monkeypatch, cancel):
     from roomkit import RealtimeVoiceChannel
     from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
     from vc_harness import until
@@ -211,10 +213,23 @@ async def test_realtime_can_delegate_check_and_cancel_a_project(qapp, tmp_path, 
         assert models[0]["task_id"] == task_id
         status = await call("task_status", {"task_id": task_id})
         assert task_id in json.dumps(status)
-        await call("cancel_task", {"task_id": task_id})
+        if cancel:
+            await call("cancel_task", {"task_id": task_id})
+        else:
+            approval.answer(True)
         room, _, state, _ = await asyncio.wait_for(results.get(), 5)
-        assert room == engine._room_id and state == "cancelled"
-        assert approval.future.cancelled()
+        assert room == engine._room_id and state == ("cancelled" if cancel else "completed")
+        if cancel:
+            assert approval.future.cancelled()
+        else:
+            assert not any("worker_output" in row[1] for row in provider.injected_texts)
+            await provider.simulate_response_start(voice)
+            await provider.simulate_response_end(voice)
+            await until(lambda: any("worker_output" in row[1] for row in provider.injected_texts))
+            (injection,) = [row for row in provider.injected_texts if "worker_output" in row[1]]
+            assert (
+                injection[0] == voice.id and "allow" in injection[1] and injection[2] == "system"
+            )
     finally:
         await engine._cleanup()
         await engine.shutdown()
@@ -222,7 +237,7 @@ async def test_realtime_can_delegate_check_and_cancel_a_project(qapp, tmp_path, 
 
 @pytest.mark.parametrize("persistent", [True, False])
 def test_result_is_saved_in_the_originating_conversation(qtbot, persistent):
-    from roomkit_assistant.conversations import ConversationStore
+    from roomkit_assistant.conversations import ConversationStore, conversation_context
     from roomkit_assistant.widgets.agent_result import AgentResultBubble
     from roomkit_assistant.widgets.main_window import MainWindow
 
@@ -236,12 +251,14 @@ def test_result_is_saved_in_the_originating_conversation(qtbot, persistent):
     window._engine.acp_result.emit(origin, "Docs", "completed", "One typo.")
     assert active != origin
     assert window._chat.snapshot() == []
-    assert history.store.get(origin).entries[-1]["text"] == "Docs — completed\n\nOne typo."
+    entries = history.store.get(origin).entries
+    assert entries[-1]["text"] == "Docs — completed"
+    assert "Coding agent (Docs, completed): One typo." in conversation_context(entries)
     assert (ConversationStore().get(origin) is not None) == persistent
     history.select(origin)
     card = window._chat.findChild(AgentResultBubble)
     assert card.result.project == "Docs"
-    assert card.text() == "One typo."
+    assert card._label.isHidden()
     assert window._chat.snapshot()[-1]["task_status"] == "completed"
 
 
@@ -250,24 +267,34 @@ def test_result_is_saved_in_the_originating_conversation(qtbot, persistent):
     [("completed", "Task completed"), ("failed", "Task failed"), ("cancelled", "Task cancelled")],
 )
 def test_agent_result_card_in_a_live_reply_and_in_history(qtbot, status, title):
-    from roomkit_assistant.widgets.agent_result import AgentResult, AgentResultBubble
+    from roomkit_assistant.acp_result import AgentResult
+    from roomkit_assistant.widgets.agent_result import AgentResultBubble
     from roomkit_assistant.widgets.chat_view import ChatView
 
     chat = ChatView()
     qtbot.addWidget(chat)
     chat.add_text_reply("Working", False)
-    result = AgentResult("roomkit-code · dev", status, "The folder is `/Users/test/dev`.")
+    result = AgentResult("roomkit-code · dev", status, "The folder is `/" + "abc" * 600 + "`.")
     chat.add_agent_result(result)
     chat.add_text_reply("Working on the next request.", True)
     card = chat.findChild(AgentResultBubble)
-    assert card.accessibleName() == f"{title} · roomkit-code · dev"
-    assert card._label.text().count("The folder") == 1 and "<code" in card._label.text()
+    assert card.accessibleName() == f"{title} · dev"
+    assert card._label.isHidden() and "The folder" not in card._label.text()
+    chat.resize(320, 480)
+    chat.show()
+    qtbot.waitUntil(lambda: chat.widget().width() == chat.viewport().width())
+    assert chat.horizontalScrollBar().maximum() == 0
     entries = chat.snapshot()
     assert entries[0]["text"] == "Working on the next request."
-    assert entries[1]["text"] == f"roomkit-code · dev — {status}\n\n{result.output}"
+    assert entries[1]["text"] == f"roomkit-code · dev — {status}"
 
     # The older assistant saved only a plain transcript. Match its precise heading.
-    legacy = {k: v for k, v in entries[1].items() if k not in {"agent_project", "task_status"}}
+    legacy = {
+        k: v
+        for k, v in entries[1].items()
+        if k not in {"agent_project", "task_status", "agent_output"}
+    }
+    legacy["text"] += "\n\n" + result.output
     restored = ChatView()
     qtbot.addWidget(restored)
     restored.restore(
@@ -280,7 +307,8 @@ def test_agent_result_card_in_a_live_reply_and_in_history(qtbot, status, title):
 
 
 def test_empty_agent_result_is_just_a_status_header(qtbot):
-    from roomkit_assistant.widgets.agent_result import AgentResult, AgentResultBubble
+    from roomkit_assistant.acp_result import AgentResult
+    from roomkit_assistant.widgets.agent_result import AgentResultBubble
     from roomkit_assistant.widgets.chat_view import ChatView
 
     chat = ChatView()
@@ -288,6 +316,143 @@ def test_empty_agent_result_is_just_a_status_header(qtbot):
     chat.restore([AgentResult("dev", "completed", "").message()])
     card = chat.findChild(AgentResultBubble)
     assert card._label.isHidden() and card.accessibleName() == "Task completed · dev"
+
+
+@pytest.mark.parametrize("streaming", [True, False])
+async def test_text_assistant_comments_on_the_worker_result_between_turns(
+    qtbot, tmp_path, monkeypatch, streaming
+):
+    from unittest.mock import AsyncMock
+
+    from vc_harness import until
+
+    from roomkit_assistant.engine_state import EngineState
+    from roomkit_assistant.settings import _DEFAULTS
+    from roomkit_assistant.toolset import ToolSet
+    from roomkit_assistant.widgets.main_window import MainWindow
+
+    script = tmp_path / "peer.py"
+    script.write_text(PEER)
+    project = ACPProject("roomkit-code", "Docs", str(tmp_path))
+    monkeypatch.setattr(ACPProject, "command", lambda self: [sys.executable, str(script)])
+    call = AIToolCall(
+        id="delegate",
+        name="delegate_task",
+        arguments={"agent": project.channel_id, "task": "Check the docs"},
+    )
+    ack, summary = "Je demande à Dev.", "La vérification de la documentation est terminée."
+    model = MockAIProvider(
+        streaming=streaming,
+        ai_responses=[
+            AIResponse(content="", tool_calls=[call]),
+            AIResponse(content=ack),
+            AIResponse(content=summary),
+        ],
+    )
+    settings = {
+        **_DEFAULTS,
+        "conversation_memory": False,
+        "vc_llm_provider": "anthropic",
+        "anthropic_api_key": "test",
+        "acp_projects": json.dumps([asdict(project)]),
+    }
+    window = MainWindow()
+    qtbot.addWidget(window)
+    room, _ = window._history.prepare(settings, typed=True)
+    engine = window._engine
+    monkeypatch.setattr(
+        engine, "_load_vc_tools", AsyncMock(return_value=(ToolSet([], [], []), None))
+    )
+    monkeypatch.setattr(engine, "_finalize_event_loop", AsyncMock())
+    monkeypatch.setattr("roomkit_assistant.engine_text.create_ai_provider", lambda *a, **kw: model)
+    questions = asyncio.Queue()
+    engine.acp_permission.connect(questions.put_nowait)
+    try:
+        await engine.start(settings, text="Vérifie la documentation", conversation_id=room)
+        approval = await asyncio.wait_for(questions.get(), 5)
+        assert engine.state == EngineState.READY
+        approval.answer(True)
+        await until(lambda: summary in [e["text"] for e in window._chat.snapshot()])
+        assert [e["text"] for e in window._chat.snapshot()] == [
+            ack,
+            f"{project.label} — completed",
+            summary,
+        ]
+        assert "worker_output" in str(model.calls[-1].messages)
+        assert "allow" in str(model.calls[-1].messages)
+        assert "in your own words" in model.calls[-1].system_prompt
+    finally:
+        await engine.stop()
+        await engine.shutdown()
+
+
+async def test_voice_channel_speaks_the_assistants_comment_on_the_report(
+    qapp, tmp_path, monkeypatch
+):
+    from unittest.mock import AsyncMock
+
+    from roomkit import VoiceChannel
+    from roomkit.voice.backends import MockVoiceBackend
+    from vc_harness import StreamingInputTTS, until
+
+    from roomkit_assistant.engine import Engine
+    from roomkit_assistant.settings import _DEFAULTS
+    from roomkit_assistant.toolset import ToolSet
+
+    project = ACPProject("roomkit-code", "Docs", str(tmp_path))
+    script = tmp_path / "peer.py"
+    script.write_text(PEER)
+    monkeypatch.setattr(ACPProject, "command", lambda self: [sys.executable, str(script)])
+    engine = Engine()
+    monkeypatch.setattr(engine, "_finalize_event_loop", AsyncMock())
+    monkeypatch.setattr(
+        engine, "_load_vc_tools", AsyncMock(return_value=(ToolSet([], [], []), None))
+    )
+    settings = {
+        **_DEFAULTS,
+        "conversation_memory": False,
+        "acp_projects": json.dumps([asdict(project)]),
+    }
+    call = AIToolCall(
+        id="delegate",
+        name="delegate_task",
+        arguments={"agent": project.channel_id, "task": "Check the docs"},
+    )
+    summary = "La documentation est à jour."
+    model = MockAIProvider(
+        streaming=True,
+        ai_responses=[
+            AIResponse(content="", tool_calls=[call]),
+            AIResponse(content="Je vérifie."),
+            AIResponse(content=summary),
+        ],
+    )
+    tts = StreamingInputTTS()
+    questions = asyncio.Queue()
+    engine.acp_permission.connect(questions.put_nowait)
+    try:
+        ai, _, _ = await engine._build_vc_ai_channel(
+            settings, model, "anthropic", engine._compose_session_prompt(settings)
+        )
+        backend = MockVoiceBackend()
+        voice = VoiceChannel("voice", backend=backend, tts=tts)
+        await engine._open_vc_room(settings, voice, ai, None, "anthropic")
+        await engine._kit.join(engine._room_id, "voice", participant_id="user")
+        await engine._kit.process_inbound(
+            InboundMessage(
+                channel_id="voice",
+                sender_id="user",
+                content=TextContent(body="Vérifie la documentation"),
+            ),
+            room_id=engine._room_id,
+        )
+        (await asyncio.wait_for(questions.get(), 5)).answer(True)
+        await until(lambda: summary in " ".join(tts.spoken))
+        assert "worker_output" in str(model.calls[-1].messages)
+        assert "allow" not in " ".join(tts.spoken)
+    finally:
+        await engine._cleanup()
+        await engine.shutdown()
 
 
 @pytest.mark.parametrize("mode", ["voice_channel", "text"])

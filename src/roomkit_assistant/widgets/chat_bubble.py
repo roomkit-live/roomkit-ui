@@ -16,6 +16,7 @@ from roomkit_assistant.images import ImageAttachment, restore_images
 from roomkit_assistant.theme import CHAT_FONT_SIZE_PX, colors, fixed_font_family
 from roomkit_assistant.theme_live import bind_theme, themed_style
 from roomkit_assistant.widgets.image_attachments import ImagePreview
+from roomkit_assistant.widgets.reply_text import ReplyText
 
 # The links a click opens, in the system's browser or mail application: a
 # reply's text is the model's, so no other scheme (file:, an app's own) runs.
@@ -31,10 +32,10 @@ def open_link(url: str) -> bool:
 
 
 def _markdown_to_html(text: str, c: dict[str, str]) -> str:
-    """Convert markdown *text* to inline-styled HTML suitable for QLabel.
+    """Convert Markdown to the inline-styled HTML used by the chat.
 
-    QLabel only supports a subset of HTML (no <style> blocks), so we inject
-    inline ``style=`` attributes via simple string replacements.
+    Qt renders a subset of HTML. Inline styles keep code, links and tables
+    legible in both themes.
     """
     from markdown_it import MarkdownIt
 
@@ -50,7 +51,7 @@ def _markdown_to_html(text: str, c: dict[str, str]) -> str:
     accent = c["ACCENT_BLUE"]
     mono = f"font-family:'{fixed_font_family()}'"
 
-    # Inject inline styles — QLabel ignores <style> blocks.
+    # Style the tags emitted by the Markdown renderer.
     replacements = {
         "<pre>": f'<pre style="background:{code_bg}; padding:8px 10px;'
         f' {mono}; font-size:12px; white-space:pre-wrap;">',
@@ -242,10 +243,14 @@ class ChatBubble(QFrame):
             self._bubble.setStyleSheet("QFrame#bubbleFrame { background: transparent; }")
 
         # ── Message text ──
-        self._label = QLabel(text)
-        self._label.setWordWrap(True)
-        self._label.setTextFormat(Qt.PlainText)
-        self._label.linkActivated.connect(open_link)
+        self._label: QLabel | ReplyText
+        if is_user:
+            self._label = QLabel(text)
+            self._label.setWordWrap(True)
+            self._label.setTextFormat(Qt.PlainText)
+        else:
+            self._label = ReplyText(text)
+            self._label.anchorClicked.connect(lambda url: open_link(url.toString()))
         # One conversation typeface for both speakers — the window's own
         # (theme.py), at a shared size; the roles differ only in *framing*
         # (the user's bubble vs the assistant's open column).
@@ -264,17 +269,14 @@ class ChatBubble(QFrame):
                 ),
             )
         else:
-            # No width cap on the label itself: it fills the (capped)
-            # container, so the wrap measure is fixed by layout, not by
-            # content — that is what keeps the word reveal steady.
+            # Keep the wrap measure fixed as a reply streams in.
             themed_style(
                 self._label,
                 lambda c: (
-                    f"QLabel {{"
-                    f"  color: {(c['BUBBLE_USER_TEXT'] if is_user else c['BUBBLE_AI_TEXT'])};"
+                    f"QTextBrowser#assistantReply {{"
+                    f"  border: 0; padding: 0;"
+                    f"  color: {c['BUBBLE_AI_TEXT']};"
                     f"  font-size: {CHAT_FONT_SIZE_PX}px;"
-                    f"  line-height: 1.55;"
-                    f"  padding: 6px 14px 6px 14px;"
                     f"  background: transparent;"
                     f"}}"
                 ),

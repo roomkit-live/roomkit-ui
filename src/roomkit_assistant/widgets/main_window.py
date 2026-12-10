@@ -168,6 +168,7 @@ class MainWindow(QMainWindow):
         self._engine.acp_permission.connect(self._acp_permissions.ask)
         self._engine.acp_activity.connect(self._agent_activity.update_task)
         self._engine.acp_result.connect(self._history.agent_result)
+        self._engine.text_followup.connect(self._history.assistant_followup)
         self._chat.speaker_clicked.connect(self._ask_voice_name)
 
         self._engine.session_timed_out.connect(self._on_session_timed_out)

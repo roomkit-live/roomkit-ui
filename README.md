@@ -334,8 +334,9 @@ Click the activity strip above the message box or open **Conversations → Agent
 to follow tasks across conversations during this app session. Select a task to see its
 model at startup and latest reported action, review a pending request or read its result. You can also ask
 the assistant to cancel a task.
-While the app stays open, work continues after hangup. A notification announces completion
-and the result appears in the conversation where you asked.
+In an open conversation, the assistant summarizes the findings in chat or by voice.
+The full report is available in **Agent activity**. Work continues after hangup while the
+app stays open. When you return to the original conversation, you can ask about the result.
 
 For an SSE or streamable HTTP server, select **Authentication** explicitly:
 

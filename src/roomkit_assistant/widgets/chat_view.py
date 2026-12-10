@@ -22,11 +22,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from roomkit_assistant.acp_result import AgentResult
 from roomkit_assistant.images import ImageAttachment
 from roomkit_assistant.mcp_app_state import AppToolResults
 from roomkit_assistant.theme_live import themed_style
 from roomkit_assistant.tool_events import ToolCall, ToolResult
-from roomkit_assistant.widgets.agent_result import AgentResult, AgentResultBubble
+from roomkit_assistant.widgets.agent_result import AgentResultBubble
 from roomkit_assistant.widgets.chat_bubble import ChatBubble
 from roomkit_assistant.widgets.conversation_home import ConversationWelcome, LiveWelcome
 from roomkit_assistant.widgets.tool_activity import ToolActivity
@@ -195,6 +196,13 @@ class ChatView(QScrollArea):
     def add_agent_result(self, result: AgentResult) -> None:
         # A worker may finish in the middle of someone's streamed sentence.
         bubble = AgentResultBubble(result)
+        bubble.finalize()
+        self._insert_bubble(bubble)
+        self._scroll_to_bottom()
+
+    def add_assistant_followup(self, text: str) -> None:
+        # Leave the foreground reply's streaming bubble and typing indicator alone.
+        bubble = ChatBubble(text, role="assistant")
         bubble.finalize()
         self._insert_bubble(bubble)
         self._scroll_to_bottom()

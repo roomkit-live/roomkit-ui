@@ -14,6 +14,7 @@ import sqlite3
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
+from roomkit_assistant.acp_projects import acp_projects
 from roomkit_assistant.builtin_tools import handle_builtin_tool
 from roomkit_assistant.cleanup import cleanup_stale_fds
 from roomkit_assistant.tool_events import ToolCall, ToolResult
@@ -97,6 +98,15 @@ class ToolMixin:
         from roomkit_assistant.engine_audio import resolve_attitude
 
         self._base_system_prompt = settings.get("system_prompt", _DEFAULT_SYSTEM_PROMPT)
+        if acp_projects(settings):
+            self._base_system_prompt += (
+                "\n\nWhen delegating coding work, ask the agent to put its findings and blockers "
+                "first. When its result arrives, answer the user's original request "
+                "in your own words and in their language. Lead with the outcome and what it "
+                "means for them. If a completed report is truncated, use task_status for that "
+                "task when you need the rest. Mention incomplete work explicitly. Give "
+                "technical details when requested. In voice, keep the initial summary short."
+            )
         if voice_note:
             self._base_system_prompt = f"{self._base_system_prompt}\n\n{voice_note}"
         self._memory_recap = self._resume_context
