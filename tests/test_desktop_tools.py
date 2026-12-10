@@ -71,6 +71,54 @@ async def test_a_capture_reaches_the_model_with_its_image(engine, monkeypatch):
     assert engine._pending_tool_calls == 0
 
 
+class _Photo:
+    definition = {"name": "camera_capture", "description": "Take a photo.", "parameters": {}}
+
+    def __init__(self, url: str) -> None:
+        self.url = url
+
+    async def handler(self, name, arguments):
+        return [
+            AITextPart(text='{"camera": "MacBook Pro"}'),
+            AIImagePart(url=self.url, mime_type="image/jpeg"),
+        ]
+
+
+async def test_a_photo_is_shown_in_the_chat_and_reaches_the_model(engine, monkeypatch):
+    url = "data:image/jpeg;base64,/9j/4AAQ"
+    monkeypatch.setattr(desktop_tools, "_adapters", lambda: {"camera_capture": _Photo(url)})
+    shown: list[tuple] = []
+    engine.images_shown.connect(shown.append)
+
+    text, image = await engine._handle_tool_call("camera_capture", {})
+
+    assert image.url == url
+    ((photo,),) = shown
+    assert photo.data_url == url
+
+
+async def test_a_photo_the_chat_cannot_hold_still_reaches_the_model(engine, monkeypatch):
+    url = "data:image/gif;base64,R0lGOD"
+    monkeypatch.setattr(desktop_tools, "_adapters", lambda: {"camera_capture": _Photo(url)})
+    shown: list[tuple] = []
+    engine.images_shown.connect(shown.append)
+
+    text, image = await engine._handle_tool_call("camera_capture", {})
+
+    assert image.url == url
+    assert shown == []
+
+
+async def test_a_screen_capture_is_not_shown_in_the_chat(engine, monkeypatch):
+    monkeypatch.setattr(desktop_tools, "_adapters", lambda: {"screen_capture": _Capture()})
+    shown: list[tuple] = []
+    engine.images_shown.connect(shown.append)
+
+    await engine._handle_tool_call("screen_capture", {})
+
+    assert shown == []
+
+
 async def test_a_background_task_gets_no_desktop_tool():
     tools = ToolSet(builtin=[{"name": name} for name in DESKTOP_TOOL_NAMES], cli=[], mcp=[])
     task_room = type("Room", (), {"metadata": {"task_id": "t1"}})()

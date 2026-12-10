@@ -221,7 +221,7 @@ async def test_a_drawing_is_shown_in_the_chat_and_the_model_told(qapp):
     engine = Engine()
     engine._images = ImageStudio(MockImageProvider(), "openai")
     shown: list[tuple] = []
-    engine.image_generated.connect(shown.append)
+    engine.images_shown.connect(shown.append)
 
     finished: list = []
     engine.tool_finished.connect(finished.append)

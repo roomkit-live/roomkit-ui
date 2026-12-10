@@ -149,7 +149,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     key_missing = Signal(str)  # what the chat says: the provider's key is not set
     tool_started = Signal(object)  # ToolCall
     tool_finished = Signal(object)  # ToolResult, matched by invocation ID
-    image_generated = Signal(object)  # tuple[ImageAttachment, ...] the assistant drew
+    images_shown = Signal(object)  # tuple[ImageAttachment, ...] the assistant drew or took
     mcp_status = Signal(str)  # MCP status message
     session_notice = Signal(str)  # non-fatal session info shown in the chat
     session_timed_out = Signal(str)  # why a session nobody used is closing

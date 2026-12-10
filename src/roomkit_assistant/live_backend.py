@@ -55,7 +55,8 @@ _BUILTIN_LINES: tuple[tuple[frozenset[str], str], ...] = (
     ),
     (
         frozenset({"camera_list", "camera_capture"}),
-        "The camera: list the cameras, take a photo when the user asks for one.",
+        "The camera: list the cameras; take a photo when the user asks for one, then"
+        " say what you see in it.",
     ),
     (
         frozenset({"clipboard_read", "clipboard_write", "clipboard_paste"}),

@@ -335,8 +335,9 @@ enrolled with this model) it answers no one, and the chat says why.
   end-conversation (only on an explicit goodbye), and `recall_conversations` when memory
   is on. (`builtin_tools.py`, `engine_tools.py`)
 - **Desktop tools** (roomkit-tools, those this desktop serves): look at the screen
-  (`screen_capture`), list the cameras and take a photo when asked (`camera_capture`,
-  the model sees it as an image; macOS asks for the camera the first time), name the
+  (`screen_capture`), list the cameras and take a photo when asked (`camera_capture`:
+  the photo shows in the chat and the model looks at it; macOS asks for the camera the
+  first time), name the
   window in front, read the selected text, read or write
   the clipboard and paste where the user types, set the volume and press the media keys,
   start, list and cancel timers (a notification when one ends), list and open

@@ -285,7 +285,7 @@ class ToolMixin:
             self._watchdog.tool_call_ended()
         self._add_image_cost(drawing.usage, studio.pricing())  # type: ignore[attr-defined]
         try:
-            self.image_generated.emit(drawing.images)  # type: ignore[attr-defined]
+            self.images_shown.emit(drawing.images)  # type: ignore[attr-defined]
         except RuntimeError:
             pass  # Qt may already have destroyed the engine during teardown.
         return drawing_result(drawing)
@@ -412,7 +412,9 @@ class ToolMixin:
 
     async def _call_desktop_tool(self, name: str, arguments: dict[str, Any]) -> ToolOutput:
         """Run a desktop tool (``desktop_tools``): its text, or its text and the
-        screen's image for a capture.
+        image a screen capture or a photo took. A photo is also shown in the
+        chat, where the user sees what the model looks at; a screen capture is
+        not, the user has the screen before them.
 
         A capture or a paste can take seconds (GNOME asks the user first), so
         it brackets the watchdog as a CLI tool does. A refusal or failure
@@ -421,7 +423,35 @@ class ToolMixin:
         """
         from roomkit_assistant.desktop_tools import call_desktop_tool
 
-        return await self._call_roomkit_tool(call_desktop_tool, name, arguments)
+        output = await self._call_roomkit_tool(call_desktop_tool, name, arguments)
+        if name == "camera_capture" and isinstance(output, list):
+            self._show_photos(output)
+        return output
+
+    def _show_photos(self, parts: list[Any]) -> None:
+        """Show in the chat the photos among a tool's *parts*; one the chat
+        could not hold (not a PNG or JPEG data URL, too large) is left out."""
+        from roomkit.providers.ai import AIImagePart
+
+        from roomkit_assistant.images import ImageAttachment
+
+        photos = []
+        for part in parts:
+            if not isinstance(part, AIImagePart):
+                continue
+            photo = ImageAttachment(name="Photo", data_url=part.url)
+            try:
+                photo.bytes()
+            except ValueError:
+                logger.warning("A photo the chat cannot show was left out of it")
+                continue
+            photos.append(photo)
+        if not photos:
+            return
+        try:
+            self.images_shown.emit(tuple(photos))  # type: ignore[attr-defined]
+        except RuntimeError:
+            pass  # Qt may already have destroyed the engine during teardown.
 
     async def _call_roomkit_tool(
         self, call: Any, name: str, arguments: dict[str, Any]

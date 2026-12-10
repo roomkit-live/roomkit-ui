@@ -192,7 +192,7 @@ class ChatView(QScrollArea):
         self._scroll_to_bottom()
 
     def add_assistant_images(self, images: tuple[ImageAttachment, ...]) -> None:
-        """Images the assistant drew: an entry of their own, where they came,
+        """Images the assistant drew or took: an entry of their own, where they came,
         between the words of its reply."""
         self._finalize_current_bubble()
         bubble = ChatBubble("", role="assistant", images=images)
