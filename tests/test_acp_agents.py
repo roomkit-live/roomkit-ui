@@ -29,7 +29,9 @@ for line in sys.stdin:
     if method == "initialize":
         send({"id": msg["id"], "result": {"protocolVersion": 1, "agentCapabilities": {}}})
     elif method == "session/new":
-        send({"id": msg["id"], "result": {"sessionId": "project-session"}})
+        send({"id": msg["id"], "result": {"sessionId": "project-session", "configOptions": [
+            {"id": "model", "name": "Model", "type": "select", "currentValue": "test-model",
+             "options": [{"value": "test-model", "name": "Test model"}]}]}})
     elif method == "session/prompt":
         prompt = msg["id"]
         for update in (
@@ -101,6 +103,9 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
             room_id="original",
         )
         request = await asyncio.wait_for(questions.get(), 5)
+        assert request.task.model.name == "test-model"
+        assert workers.models_in("original")[0]["model_at_start"] == "test-model"
+        assert workers.models_in("other") == []
         assert request.project == project and request.arguments == {"path": "README.md"}
         assert request.task.id == activity[0].id
         await asyncio.wait_for(step_reported.wait(), 5)
@@ -126,6 +131,7 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
         )
         assert not next_model.calls
         assert not workers.running
+        assert workers.models_in("original")[0]["model_at_start"] == "test-model"
         assert activity[-1].id == request.task.id and activity[-1].status == "completed"
         await workers.configure([], pytest.fail)
         assert kit.get_channel(project.channel_id) is None
@@ -139,6 +145,7 @@ async def test_realtime_can_delegate_check_and_cancel_a_project(qapp, tmp_path, 
     from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
     from vc_harness import until
 
+    from roomkit_assistant.acp_model import MODEL_TOOL
     from roomkit_assistant.engine import Engine
 
     script = tmp_path / "peer.py"
@@ -166,7 +173,7 @@ async def test_realtime_can_delegate_check_and_cancel_a_project(qapp, tmp_path, 
             "",
             "mock",
             24000,
-            [],
+            [MODEL_TOOL],
             engine._handle_tool_call,
             settings={"conversation_memory": False, "acp_projects": json.dumps([asdict(project)])},
         )
@@ -175,6 +182,9 @@ async def test_realtime_can_delegate_check_and_cancel_a_project(qapp, tmp_path, 
         )
         task_id = created["task_id"]
         approval = await asyncio.wait_for(questions.get(), 5)
+        models = await call("coding_task_models", {})
+        assert models[0]["model_at_start"] == "test-model"
+        assert models[0]["task_id"] == task_id
         status = await call("task_status", {"task_id": task_id})
         assert task_id in json.dumps(status)
         await call("cancel_task", {"task_id": task_id})
@@ -324,9 +334,14 @@ async def test_activity_board_tracks_concurrent_tasks_and_routes_approvals(qtbot
     other = ACPTask("2", "room2", "child2", project, "Fix the docs")
     engine = window._engine
     engine.acp_activity.emit(first)
-    assert not window._activity_link.isHidden() and "Review Ovea" in window._activity_link.text()
+    link = window._activity_link
+    qtbot.waitUntil(lambda: link.summary.text() == "Review Ovea" and link.isVisible())
+    field = window._controls._surface.geometry()
+    assert (link.x(), link.width()) == (field.x(), field.width())
+    angle = link.indicator._angle
+    qtbot.waitUntil(lambda: link.indicator._angle != angle)
     engine.acp_activity.emit(other)
-    assert "2 active tasks" in window._activity_link.text()
+    assert link.title.text() == "2 active tasks"
     engine.acp_activity.emit(replace(first, steps=1, last_action="read README.md"))
     assert board.table.topLevelItemCount() == 2
     assert "read README.md" in board.detail.toPlainText()
@@ -340,9 +355,11 @@ async def test_activity_board_tracks_concurrent_tasks_and_routes_approvals(qtbot
         )
         for task in (first, other)
     ]
-    for request in requests:
-        engine.acp_permission.emit(request)
-    window._activity_link.click()
+    engine.acp_permission.emit(requests[0])
+    assert link.indicator._timer.isActive()  # The other task is still working.
+    engine.acp_permission.emit(requests[1])
+    assert not link.indicator._timer.isActive()
+    link.click()
     qtbot.waitUntil(lambda: board.isVisible())
     row = board.table.topLevelItem(0)
     assert [row.text(i) for i in range(3)] == ["Fix the docs", "dev", "Needs approval"]
@@ -352,7 +369,7 @@ async def test_activity_board_tracks_concurrent_tasks_and_routes_approvals(qtbot
     assert board.isHidden()
     card = window._acp_permissions.currentWidget()
     assert card.request is requests[1]
-    assert card.findChild(QLabel, "approvalTitle").text() == "Allow dev to run a terminal command?"
+    assert card.findChild(QLabel, "approvalTitle").text() == "Run a terminal command?"
     source = card.findChild(QPlainTextEdit)
     assert source.isHidden()
     card.findChild(QPushButton, "approvalDetails").click()
@@ -360,15 +377,22 @@ async def test_activity_board_tracks_concurrent_tasks_and_routes_approvals(qtbot
     assert project.folder in source.toPlainText()
     card.findChild(QPushButton, "approvalDetails").click()
     assert source.isHidden() and not requests[1].future.done()
+    card.findChild(QPushButton, "viewTask").click()
+    assert board.isVisible() and board.table.currentItem() is row
+    board.review.click()
     qtbot.mouseClick(card.findChild(QPushButton, "allowOnce"), Qt.LeftButton)
     await asyncio.sleep(0)
     assert requests[1].future.result() and not requests[0].future.done()
     assert row.text(2) == "Working"
+    assert link.indicator._timer.isActive()
+    engine.acp_activity.emit(replace(other, status="completed", output="One typo"))
+    assert link.isHidden() and window._acp_permissions.isVisible()
     requests[0].future.cancel()
     await asyncio.sleep(0)
-    engine.acp_activity.emit(replace(other, status="completed", output="One typo"))
+    assert link.isVisible() and link.indicator._timer.isActive()
     engine.acp_activity.emit(replace(first, status="failed", output="Folder unavailable"))
     assert window._activity_link.isHidden() and window._acp_permissions.isHidden()
+    assert not link.indicator._timer.isActive()
     window._header._history.click()
     window._history.drawer._activity.click()
     assert "One typo" in board.detail.toPlainText() and row.text(2) == "Completed"
@@ -378,3 +402,75 @@ async def test_activity_board_tracks_concurrent_tasks_and_routes_approvals(qtbot
     assert board.table.topLevelItemCount() == 1
     board.forget(other.room)
     assert board.empty.isVisible()
+
+
+async def test_code_model_is_from_the_opened_session_and_agent(tmp_path, monkeypatch):
+    import hashlib
+    import os
+    import sqlite3
+    from types import SimpleNamespace
+
+    from roomkit_assistant.acp_model import AgentModel, session_model
+
+    root = tmp_path / "state"
+    monkeypatch.setenv("ROOMKIT_CODE_STATE_DIR", str(root))
+    project = ACPProject("roomkit-code", "dev", str(tmp_path))
+    opened = SimpleNamespace(config_options=[], session_id="observed")
+    assert await session_model(project, opened) is None
+    assert not root.exists()
+    local = root / "projects" / hashlib.sha256(os.fsencode(tmp_path.resolve())).hexdigest()
+    local.mkdir(parents=True)
+    (root / "agents.json").write_text(
+        json.dumps({"agents": {"a": {"label": "Uzu", "model": "new-default"}}})
+    )
+    with sqlite3.connect(local / "history.sqlite3") as db:
+        db.executescript(
+            "create table rooms(id, data); create table private_state(room_id, key, value);"
+        )
+        for sid, model in (("observed", "model-1"), ("other", "model-2")):
+            db.execute(
+                "insert into rooms values (?,?)",
+                (sid, json.dumps({"metadata": {"_conversation_state": {"active_agent_id": "a"}}})),
+            )
+            db.execute(
+                "insert into private_state values (?,?,?)",
+                (
+                    sid,
+                    "roomkit_code:settings",
+                    json.dumps({"agents": {"a": {"model": model}, "b": {"model": "other-agent"}}}),
+                ),
+            )
+    assert await session_model(project, opened) == AgentModel("model-1", "Uzu")
+    opened.session_id = "unknown"
+    assert await session_model(project, opened) is None
+
+
+async def test_project_model_controls_open_the_workspace_and_report_the_probe(
+    qtbot, tmp_path, monkeypatch
+):
+    from unittest.mock import AsyncMock, Mock
+
+    from PySide6.QtCore import QProcess
+
+    from roomkit_assistant.acp_model import AgentModel
+    from roomkit_assistant.widgets.settings.acp_page import ACPPage, _ProjectDialog
+
+    project = ACPProject("roomkit-code", "dev", str(tmp_path))
+    page = ACPPage({})
+    qtbot.addWidget(page)
+    editor = _ProjectDialog(project, page)
+    qtbot.addWidget(editor)
+    editor.show()
+    start = Mock(return_value=(True, 1))
+    monkeypatch.setattr(ACPProject, "command", lambda self: ["/bin/roomkit-code", "--acp"])
+    monkeypatch.setattr(QProcess, "startDetached", start)
+    editor.choose_model.click()
+    start.assert_called_once_with("/bin/roomkit-code", ["--gui", str(tmp_path)], str(tmp_path))
+    monkeypatch.setattr(
+        "roomkit_assistant.widgets.settings.acp_page.test_connection",
+        AsyncMock(return_value=AgentModel("model-1", "Uzu")),
+    )
+    await editor._probe(project)
+    assert "Uzu · model-1" in editor.feedback.text()
+    editor.agent.setCurrentIndex(editor.agent.findData("codex"))
+    assert editor.choose_model.isHidden()

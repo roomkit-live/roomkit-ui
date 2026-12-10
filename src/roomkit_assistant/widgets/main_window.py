@@ -24,8 +24,7 @@ from roomkit_assistant.text_chat import image_chat_unavailable, text_chat_unavai
 from roomkit_assistant.tool_events import ToolCall, ToolResult
 from roomkit_assistant.update_check import update_service
 from roomkit_assistant.widgets.acp_permission import ACPPermissions
-from roomkit_assistant.widgets.agent_activity import AgentActivity
-from roomkit_assistant.widgets.buttons import KeyboardButton
+from roomkit_assistant.widgets.agent_activity import AgentActivity, AgentActivityButton
 from roomkit_assistant.widgets.chat_view import ChatView
 from roomkit_assistant.widgets.composer_dictation import ComposerDictation
 from roomkit_assistant.widgets.conversation_composer import ConversationComposer
@@ -110,11 +109,11 @@ class MainWindow(QMainWindow):
         root.addWidget(self._vu)
 
         # ── Composer ──
-        self._activity_link = KeyboardButton()
-        root.addWidget(self._activity_link)
+        self._activity_link = AgentActivityButton()
         self._acp_permissions = ACPPermissions()
-        root.addWidget(self._acp_permissions)
-        self._controls = ConversationComposer()
+        self._controls = ConversationComposer(
+            above_input=(self._activity_link, self._acp_permissions)
+        )
         root.addWidget(self._controls)
         self._start_pending = False
         self._closed = False

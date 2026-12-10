@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QPlainTextEdit,
+    QSizePolicy,
     QTreeWidget,
     QTreeWidgetItem,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -18,6 +21,7 @@ from roomkit_assistant.theme_live import bind_theme, themed_style
 from roomkit_assistant.widgets.acp_permission import ACPPermissions
 from roomkit_assistant.widgets.buttons import KeyboardButton
 from roomkit_assistant.widgets.sliding_panel import SlidingPanel
+from roomkit_assistant.widgets.tool_activity import ActivityIcon, ElidedLabel
 
 if TYPE_CHECKING:
     from roomkit_assistant.acp_agents import ACPTask
@@ -25,24 +29,58 @@ if TYPE_CHECKING:
 _STATUS = {"completed": "Completed", "failed": "Failed", "cancelled": "Cancelled"}
 
 
+class AgentActivityButton(KeyboardButton):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAttribute(Qt.WA_LayoutUsesWidgetRect)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(12, 7, 12, 7)
+        self._layout.setSpacing(2)
+        header = QHBoxLayout()
+        header.setSpacing(6)
+        self.indicator = ActivityIcon(self)
+        self.title = ElidedLabel("", self)
+        self.summary = ElidedLabel("", self)
+        self.summary.setObjectName("activitySummary")
+        action = QLabel("View activity ›", self)
+        action.setObjectName("activityAction")
+        for child in (self.indicator, self.title, action, self.summary):
+            child.setAttribute(Qt.WA_TransparentForMouseEvents)
+        header.addWidget(self.indicator)
+        header.addWidget(self.title, 1)
+        header.addWidget(action)
+        self._layout.addLayout(header)
+        self._layout.addWidget(self.summary)
+        themed_style(
+            self,
+            lambda c: (
+                f"QPushButton {{ background: {c['BG_SECONDARY']}; border: 1px solid transparent;"
+                " border-radius: 12px; padding: 0; }"
+                f"QPushButton:hover {{ background: {c['BG_TERTIARY']}; }}"
+                'QPushButton[keyboardFocus="true"] {'
+                f" border-color: {c['ACCENT_BRAND']}; }}"
+                f"QLabel {{ background: transparent; color: {c['TEXT_PRIMARY']}; }}"
+                f"QLabel#activitySummary {{ color: {c['TEXT_SECONDARY']}; }}"
+                f"QLabel#activityAction {{ color: {c['ACCENT_BRAND']}; }}"
+            ),
+        )
+        self.hide()
+
+    def sizeHint(self) -> QSize:  # noqa: N802
+        return self._layout.totalSizeHint()
+
+
 class AgentActivity(SlidingPanel):
-    def __init__(self, parent: QWidget, approvals: ACPPermissions, link: KeyboardButton) -> None:
+    def __init__(
+        self, parent: QWidget, approvals: ACPPermissions, link: AgentActivityButton
+    ) -> None:
         super().__init__("Agent activity", parent, from_right=True)
         self._approvals = approvals
         self._link = link
         self._items: dict[str, QTreeWidgetItem] = {}
-        self._link.setCursor(Qt.PointingHandCursor)
-        self._link.hide()
         self._link.clicked.connect(self._show_active)
-        themed_style(
-            link,
-            lambda c: (
-                f"QPushButton {{ color: {c['TEXT_PRIMARY']}; background: {c['BG_SECONDARY']};"
-                " border-radius: 10px; margin: 2px 12px; padding: 6px 12px; text-align: left; }"
-                f"QPushButton:hover {{ background: {c['BG_TERTIARY']}; }}"
-                f"QPushButton:focus {{ border: 1px solid {c['ACCENT_BRAND']}; }}"
-            ),
-        )
 
         self.empty = QLabel("Tasks you give a coding agent will appear here.")
         self.empty.setWordWrap(True)
@@ -72,6 +110,7 @@ class AgentActivity(SlidingPanel):
         self.body.addWidget(self.review)
         self.table.currentItemChanged.connect(self._selection)
         self._approvals.changed.connect(self._refresh)
+        self._approvals.task_requested.connect(self._show_task)
         self._refresh()
         bind_theme(self, self._render_theme)
 
@@ -115,16 +154,23 @@ class AgentActivity(SlidingPanel):
             self.table.setCurrentItem(waiting)
         self.present(self._link)
 
+    def _show_task(self, task_id: str) -> None:
+        if item := self._items.get(task_id):
+            self.table.setCurrentItem(item)
+            self.present()
+
     def _refresh(self) -> None:
         active = []
+        working = False
         for item in self._items.values():
             task = item.data(0, Qt.UserRole)
             status = _STATUS.get(task.status, task.status)
             if task.status == "running":
                 active.append(task)
                 status = "Needs approval" if self._approvals.for_task(task.id) else "Working"
+                working |= status == "Working"
             item.setText(2, status)
-        self._link.setVisible(bool(active))
+        self._link.setVisible(bool(active) and (working or len(active) > 1))
         if active:
             if len(active) == 1:
                 task = active[0]
@@ -133,12 +179,10 @@ class AgentActivity(SlidingPanel):
             else:
                 title = f"{len(active)} active tasks"
                 summary = " · ".join(task.project.name for task in active)
-            # The conversation window is 420 px wide, including the link's margins.
-            elide = self._link.fontMetrics().elidedText
-            line = elide(title, Qt.ElideRight, 228) + "   ·   View activity ›"
-            if not self._approvals.count() or len(active) > 1:
-                line += "\n" + elide(summary, Qt.ElideRight, 355)
-            self._link.setText(line.replace("&", "&&"))
+            self._link.indicator.set_status("running" if working else "waiting")
+            self._link.title.set_full_text(title)
+            self._link.summary.set_full_text(summary)
+            self._link.summary.setVisible(not self._approvals.count() or len(active) > 1)
             self._link.setAccessibleName(f"Agent activity. {title}. {summary}")
             self._link.setToolTip(summary)
         self.empty.setVisible(not self._items)
@@ -156,7 +200,8 @@ class AgentActivity(SlidingPanel):
         status = item.text(2)
         if task.steps:
             status += f" · {task.steps} action{'s' if task.steps != 1 else ''} reported"
-        text = f"{task.project.label} · {status}\n\n{task.instruction}"
+        model = task.model.label if task.model else "Not reported"
+        text = f"{task.project.label} · {status}\nModel at start · {model}\n\n{task.instruction}"
         if task.last_action:
             text += f"\n\nLast reported action · {task.last_action}"
         if task.output:

@@ -50,6 +50,7 @@ SESSION_TOOLS = frozenset(
         "set_attitude",
         "list_attitudes",
         "name_speaker",
+        "coding_task_models",
         *DESKTOP_TOOL_NAMES,
         *FILE_CHANGE_TOOL_NAMES,
     }

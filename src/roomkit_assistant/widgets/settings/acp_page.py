@@ -7,13 +7,14 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QProcess, Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPushButton,
     QVBoxLayout,
@@ -102,16 +103,24 @@ class _ProjectDialog(QDialog):
         form.addRow("Agent", self.agent)
         form.addRow("Project name", self.name)
         form.addRow("Working folder", path_widget)
+        self.choose_model = QPushButton("Choose model in RoomKit Code…")
+        self.model_label = QLabel("Model")
+        form.addRow(self.model_label, self.choose_model)
+        self.choose_model.clicked.connect(self._choose_model)
+        self.agent.currentIndexChanged.connect(self._show_model_choice)
         if project is not None:
             self.agent.setCurrentIndex(self.agent.findData(project.agent))
             self.name.setText(project.name)
             self.folder.setText(project.folder)
+        self._show_model_choice()
         self.feedback = FeedbackLabel()
         layout.addWidget(self.feedback)
         buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         self.test = buttons.addButton("Test connection", QDialogButtonBox.ActionRole)
         self.test.clicked.connect(self._test)
         self.task: asyncio.Task | None = None
+        self.agent.currentIndexChanged.connect(self._clear_probe)
+        self.folder.textChanged.connect(self._clear_probe)
         self.finished.connect(self._cancel_test)
 
         def save() -> None:
@@ -155,9 +164,39 @@ class _ProjectDialog(QDialog):
             if not self.name.text().strip():
                 self.name.setText(Path(folder).name)
 
+    def _show_model_choice(self) -> None:
+        visible = self.agent.currentData() == "roomkit-code"
+        self.model_label.setVisible(visible)
+        self.choose_model.setVisible(visible)
+
+    def _choose_model(self) -> None:
+        project = self.project()
+        try:
+            binary = project.command()[0]
+        except ValueError as exc:
+            self.feedback.set_status(str(exc), "error")
+            return
+        started, _pid = QProcess.startDetached(binary, ["--gui", project.folder], project.folder)
+        if started:
+            self.feedback.set_status(
+                "In RoomKit Code, open Settings → Agents and save the model on the profile "
+                "for this project. Test connection here to see what the next task will use.",
+                "neutral",
+            )
+        else:
+            self.feedback.set_status(
+                "Open roomkit-code in the working folder and use /agents.", "error"
+            )
+
     def _cancel_test(self) -> None:
         if self.task is not None:
             self.task.cancel()
+
+    def _clear_probe(self) -> None:
+        self._cancel_test()
+        self.test.setEnabled(True)
+        self.feedback.clear()
+        self.feedback.hide()
 
     def _test(self) -> None:
         self.test.setEnabled(False)
@@ -166,11 +205,12 @@ class _ProjectDialog(QDialog):
 
     async def _probe(self, project: ACPProject) -> None:
         try:
-            await test_connection(project)
+            model = await test_connection(project)
         except asyncio.CancelledError:
             return
         except Exception as exc:
             self.feedback.set_status(str(exc) or "Connection timed out.", "error")
         else:
-            self.feedback.set_status(f"Session opened in {project.folder}.", "success")
+            detail = f"Model · {model.label}" if model else "The agent did not report a model."
+            self.feedback.set_status(f"Connected. {detail}", "success")
         self.test.setEnabled(True)

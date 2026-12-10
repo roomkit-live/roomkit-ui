@@ -317,12 +317,17 @@ using its tools reach the assistant (both on by default).
 
 In **ACP agents**, add a project name, its local folder and its coding agent. Install and
 configure `roomkit-code` for the project (use `/setup` in RoomKit Code), or choose an
-installed `claude-agent-acp` or `codex-acp` adapter. **Test connection** opens a project session without sending a prompt. In a text
+installed `claude-agent-acp` or `codex-acp` adapter. **Test connection** opens a session
+and shows the model when available. For roomkit-code, **Choose model in RoomKit Code…**
+opens the project's workspace. In **Settings → Agents**, select the profile and save its
+model for new conversations. From the terminal, run `roomkit-code` in that folder and
+use **/agents → Change model**. In a text
 or voice conversation, ask the assistant to delegate a task for that project. Permission
-requests show the action and offer **Show details**, **Deny** and **Allow once**.
+requests show the action, with the full command or details available before you choose
+**Deny** or **Allow once**.
 Click the activity strip above the message box or open **Conversations → Agent activity**
 to follow tasks across conversations during this app session. Select a task to see its
-latest reported action, review a pending request or read its result. You can also ask
+model at startup and latest reported action, review a pending request or read its result. You can also ask
 the assistant to cancel a task.
 While the app stays open, work continues after hangup. A notification announces completion
 and the result appears in the conversation where you asked.

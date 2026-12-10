@@ -19,12 +19,15 @@ from shiboken6 import isValid
 
 from roomkit_assistant.acp_projects import action_summary
 from roomkit_assistant.theme_live import themed_style
+from roomkit_assistant.widgets.tool_activity import ElidedLabel
 
 if TYPE_CHECKING:
     from roomkit_assistant.acp_agents import ACPPermission
 
 
 class _PermissionCard(QFrame):
+    task_requested = Signal(str)
+
     def __init__(self, request: ACPPermission) -> None:
         super().__init__()
         self.request = request
@@ -32,38 +35,56 @@ class _PermissionCard(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 10, 14, 10)
         layout.setSpacing(5)
+        header = QHBoxLayout()
+        header.addWidget(ElidedLabel(request.project.label, self), 1)
+        if task := request.task:
+            view = QPushButton("View task ›")
+            view.setObjectName("viewTask")
+            view.clicked.connect(lambda: self.task_requested.emit(task.id))
+            header.addWidget(view)
+        layout.addLayout(header)
         action = action_summary(request.tool, request.arguments)
-        title = QLabel(f"Allow {request.project.name} to {action}?")
+        title = QLabel(f"{action[:1].upper()}{action[1:]}?")
         title.setObjectName("approvalTitle")
         title.setTextFormat(Qt.PlainText)
         title.setWordWrap(True)
         layout.addWidget(title)
-        if request.task:
-            instruction = " ".join(request.task.instruction.split())
-            context = QLabel(instruction if len(instruction) <= 100 else instruction[:99] + "…")
-            context.setTextFormat(Qt.PlainText)
-            context.setWordWrap(True)
-            context.setToolTip(request.task.instruction)
-            layout.addWidget(context)
+        args = request.arguments
+        command = args.get("command")
+        command = command if isinstance(command, str) else ""
+        has_command = bool(command)
+        target = command if has_command else args.get("path") or args.get("file_path")
+        if isinstance(target, str) and target:
+            lines = target.splitlines()
+            preview = ElidedLabel(lines[0] + (" …" if len(lines) > 1 else ""), self)
+            preview.setObjectName("actionPreview")
+            preview.setToolTip("")
+            layout.addWidget(preview)
 
         details = QPlainTextEdit()
         details.setAccessibleName("Exact action and working folder")
         details.setReadOnly(True)
         details.setMaximumHeight(108)
-        details.setPlainText(
-            f"{request.project.label}\n{request.project.folder}\n{request.tool}\n"
-            + json.dumps(request.arguments, ensure_ascii=False, indent=2)
-        )
+        sections = [request.project.folder, request.tool]
+        if has_command:
+            sections.append(command)
+            args = {k: v for k, v in args.items() if k != "command"}
+        if args:
+            sections.append(json.dumps(args, ensure_ascii=False, indent=2))
+        if request.task:
+            sections.append(request.task.instruction)
+        details.setPlainText("\n\n".join(sections))
         layout.addWidget(details)
         details.hide()
         actions = QHBoxLayout()
-        toggle = QPushButton("Show details")
+        noun = "command" if has_command else "details"
+        toggle = QPushButton(f"Show {noun}")
         toggle.setObjectName("approvalDetails")
         self.setFocusProxy(toggle)
         toggle.setCheckable(True)
         toggle.toggled.connect(details.setVisible)
         toggle.toggled.connect(
-            lambda open_: toggle.setText("Hide details" if open_ else "Show details")
+            lambda open_: toggle.setText(f"Hide {noun}" if open_ else f"Show {noun}")
         )
         actions.addWidget(toggle)
         actions.addStretch()
@@ -80,6 +101,9 @@ class _PermissionCard(QFrame):
                 f"QFrame#agentApproval {{ background: {c['BG_SECONDARY']}; border-radius: 12px; }}"
                 f"QLabel {{ background: transparent; color: {c['TEXT_PRIMARY']}; }}"
                 "QLabel#approvalTitle { font-size: 14px; font-weight: 600; }"
+                f"QLabel#actionPreview {{ color: {c['TEXT_SECONDARY']}; }}"
+                f"QPushButton#viewTask {{ color: {c['ACCENT_BRAND']};"
+                " background: transparent; padding: 2px 4px; }"
                 "QPushButton#approvalDetails { background: transparent;"
                 f" color: {c['ACCENT_BRAND']}; }}"
                 f"QPushButton#allowOnce {{ background: {c['ACCENT_BRAND']};"
@@ -91,10 +115,11 @@ class _PermissionCard(QFrame):
 
 class ACPPermissions(QStackedWidget):
     changed = Signal()
+    task_requested = Signal(str)
 
     def __init__(self) -> None:
         super().__init__()
-        self.setContentsMargins(12, 3, 12, 4)
+        self.setStyleSheet("ACPPermissions { background: transparent; }")
         self.hide()
 
     def for_task(self, task_id: str) -> _PermissionCard | None:
@@ -113,6 +138,7 @@ class ACPPermissions(QStackedWidget):
         if request.future.done():
             return
         card = _PermissionCard(request)
+        card.task_requested.connect(self.task_requested)
         self.addWidget(card)
         self.show()
         self.changed.emit()

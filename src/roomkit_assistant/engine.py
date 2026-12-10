@@ -27,6 +27,7 @@ from uuid import uuid4
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
+from roomkit_assistant.acp_model import MODEL_TOOL
 from roomkit_assistant.acp_projects import acp_projects
 from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
 from roomkit_assistant.cleanup import cleanup_stale_fds, post_cleanup_monitor, registered_fds
@@ -809,6 +810,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         if self._acp is not None:
             for task in self._acp.tasks_in(room):
                 await self._kit.cancel_task(task)
+            self._acp.finished_models.pop(room, None)
 
     async def _close_kit(self) -> None:
         """Close the app's kit: when the app quits, or before one built from
@@ -884,6 +886,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         off = disabled_tools(settings)
         self._disabled_tools = off
         builtin = list(BUILTIN_TOOLS) + desktop_tools() + list(session_builtins or [])
+        if acp_projects(settings) or (self._acp and self._acp.models_in(self._room_id)):
+            builtin.append(MODEL_TOOL)
         # Declared only when a persistent store will actually answer it — a
         # dead tool in the declaration teaches the model to call into a void.
         from roomkit_assistant.memory import RECALL_TOOL, memory_active

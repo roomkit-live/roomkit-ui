@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
+from roomkit_assistant.acp_model import AgentModel, code_state_env, session_model
 from roomkit_assistant.cli_exec import resolve_command, search_path
 
 AGENTS = {
@@ -93,7 +94,7 @@ def acp_projects(settings: dict | None) -> list[ACPProject]:
     return list(dict.fromkeys(projects))
 
 
-async def test_connection(project: ACPProject) -> None:
+async def test_connection(project: ACPProject) -> AgentModel | None:
     """Negotiate ACP and open a session in the project. Send no prompt."""
     from acp import PROTOCOL_VERSION, spawn_agent_process
     from acp.schema import DeniedOutcome, RequestPermissionResponse
@@ -119,10 +120,14 @@ async def test_connection(project: ACPProject) -> None:
             command,
             *args,
             cwd=project.folder,
-            env={"PATH": search_path()},
+            env={
+                "PATH": search_path(),
+                **(code_state_env() if project.agent == "roomkit-code" else {}),
+            },
         ) as (connection, _process),
     ):
         hello = await connection.initialize(protocol_version=PROTOCOL_VERSION)
         if hello.protocol_version != PROTOCOL_VERSION:
             raise ValueError(f"Unsupported ACP version {hello.protocol_version}")
-        await connection.new_session(cwd=project.folder, mcp_servers=[])
+        opened = await connection.new_session(cwd=project.folder, mcp_servers=[])
+        return await session_model(project, opened)

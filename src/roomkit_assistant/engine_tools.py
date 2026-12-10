@@ -232,6 +232,12 @@ class ToolMixin:
             return await self._generate_image(arguments)
         if name == "recall_conversations":
             return await self._recall_conversations(arguments)
+        if name == "coding_task_models":
+            from roomkit.tools.context import current_tool_room_id
+
+            room = current_tool_room_id()
+            acp = self._acp  # type: ignore[attr-defined]
+            return json.dumps(acp.models_in(room) if acp and room == self._room_id else [])
         return None
 
     async def _recall_conversations(self, arguments: dict[str, Any]) -> str:

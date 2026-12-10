@@ -17,6 +17,7 @@ from roomkit.tasks import (
 )
 from roomkit.tools import PolicyExternalToolHandler, ToolDecision
 
+from roomkit_assistant.acp_model import AgentModel, code_state_env, session_model
 from roomkit_assistant.acp_projects import ACPProject, action_summary
 from roomkit_assistant.cleanup import app_sockets, registered_fds
 from roomkit_assistant.cli_exec import search_path
@@ -46,6 +47,7 @@ class ACPTask:
     steps: int = 0
     last_action: str = ""
     output: str = ""
+    model: AgentModel | None = None
 
 
 class _Permissions(PolicyExternalToolHandler):
@@ -80,12 +82,37 @@ class _ProjectDelegation(DelegateHandler):
         return await super().handle(room_id, calling_agent_id, arguments)
 
 
+class _ProjectConnection:
+    """Keep session/new's model attached to the child room that opened it."""
+
+    def __init__(
+        self, connection: Any, project: ACPProject, report: Callable[[str, AgentModel], None]
+    ) -> None:
+        self.connection = connection
+        self.project = project
+        self.report = report
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.connection, name)
+
+    async def new_session(self, **kwargs: Any) -> Any:
+        opened = await self.connection.new_session(**kwargs)
+        room = kwargs.get("roomkit.live/roomId")
+        if room and (model := await session_model(self.project, opened)):
+            self.report(room, model)
+        return opened
+
+
 class _ProjectTransport(StdioACPTransport):
     """Keep the worker's pipes out of the session's qasync FD cleanup."""
 
-    def __init__(self, project: ACPProject, command: list[str]) -> None:
-        super().__init__(command, cwd=project.folder, env={"PATH": search_path()})
+    def __init__(
+        self, project: ACPProject, command: list[str], report: Callable[[str, AgentModel], None]
+    ) -> None:
+        env = code_state_env() if project.agent == "roomkit-code" else {}
+        super().__init__(command, cwd=project.folder, env={"PATH": search_path(), **env})
         self.project = project
+        self.report = report
         self.fds: frozenset[int] = frozenset()
 
     async def open(self, client: Any, *, queue: Any) -> Any:
@@ -93,7 +120,7 @@ class _ProjectTransport(StdioACPTransport):
             before = registered_fds()
             connection = await super().open(client, queue=queue)
             self.fds = registered_fds() - before
-            return connection
+            return _ProjectConnection(connection, self.project, self.report)
 
     async def close(self) -> None:
         try:
@@ -112,8 +139,10 @@ class ACPAgents:
     ) -> None:
         self.kit = kit
         self.ask = ask
+        self.activity = activity
         self.workers: dict[str, _ProjectTransport] = {}
         self.running: dict[str, ACPTask] = {}
+        self.finished_models: dict[str, list[dict]] = {}
         self.idle = asyncio.Event()
         self.idle.set()
 
@@ -160,10 +189,36 @@ class ACPAgents:
             status = str(event.metadata["task_status"])
             if task is not None:
                 activity(replace(task, status=status, output=event.content.body))
+                self.finished_models.setdefault(task.room, []).append(self._model_info(task))
             completed(event.room_id, worker.project.label, status, event.content.body)
 
     def tasks_in(self, room: str) -> list[str]:
         return [task.id for task in self.running.values() if task.room == room]
+
+    @staticmethod
+    def _model_info(task: ACPTask) -> dict:
+        return {
+            "task_id": task.id,
+            "task": task.instruction,
+            "project": task.project.name,
+            "agent": task.project.agent,
+            "profile": task.model.profile if task.model else None,
+            "model_at_start": task.model.name if task.model else None,
+        }
+
+    def models_in(self, room: str) -> list[dict]:
+        return [
+            *self.finished_models.get(room, ()),
+            *(self._model_info(t) for t in self.running.values() if t.room == room),
+        ]
+
+    def _model_opened(self, child_room: str, model: AgentModel) -> None:
+        for task in self.running.values():
+            if task.child_room == child_room:
+                updated = replace(task, model=model)
+                self.running[task.id] = updated
+                self.activity(updated)
+                return
 
     def _ask(self, permission: ACPPermission, child_room: str) -> None:
         permission.task = next(
@@ -187,7 +242,7 @@ class ACPAgents:
                 continue
             key = project.channel_id
             if key not in self.workers:
-                transport = _ProjectTransport(project, command)
+                transport = _ProjectTransport(project, command, self._model_opened)
                 channel = ACPChannel(
                     key,
                     transport=transport,
