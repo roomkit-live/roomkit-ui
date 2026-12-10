@@ -8,6 +8,13 @@ on:
 permissions:
   contents: write
 
+# Until their releases, roomkit-auth and roomkit-tools are built from git, both
+# with maturin: built side by side, each has rustup fetch the toolchain it pins
+# at once, and the two downloads collide. One build at a time lets the first
+# install it and the next find it there.
+env:
+  UV_CONCURRENT_BUILDS: "1"
+
 jobs:
   ci:
     name: CI
