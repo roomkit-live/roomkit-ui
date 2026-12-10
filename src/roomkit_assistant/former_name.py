@@ -31,6 +31,7 @@ import json
 import logging
 import shutil
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QSettings
@@ -65,6 +66,10 @@ def move_data_folder() -> tuple[int, str] | None:
     old, new = paths.former_data_dir(), paths.data_dir()
     if not old.is_dir():
         return None
+    if _holds_only_rebuilt(new):
+        # An earlier start of the renamed app rendered its icons there before
+        # anything of the user's: nothing to keep, rebuilt on demand.
+        shutil.rmtree(new, ignore_errors=True)
     if new.exists():
         return (
             logging.WARNING,
@@ -76,6 +81,17 @@ def move_data_folder() -> tuple[int, str] | None:
     except OSError as exc:
         return logging.ERROR, f"Could not move {old} to {new}: {exc}"
     return logging.INFO, f"Moved {old} to {new}"
+
+
+def _holds_only_rebuilt(folder: Path) -> bool:
+    """Whether *folder* is a directory holding only what the app rebuilds
+    (``paths.REBUILT``, and Finder's .DS_Store)."""
+    try:
+        return folder.is_dir() and all(
+            child.name in paths.REBUILT or child.name == ".DS_Store" for child in folder.iterdir()
+        )
+    except OSError:
+        return False
 
 
 def migrate(*, keyring_backend: Any = _DEFAULT_KEYRING) -> None:

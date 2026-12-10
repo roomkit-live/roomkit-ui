@@ -206,6 +206,21 @@ def test_with_both_installs_present_the_new_one_is_kept(linux):
     assert (OLD_SERVICE, "roomkit-ui:settings:openai_api_key") not in keyring.values
 
 
+def test_a_new_folder_holding_only_rebuilt_icons_does_not_stop_the_move(linux):
+    _old_install()
+    # An earlier start of the renamed app, which the move did not cover.
+    (paths.data_dir() / "cache").mkdir(parents=True)
+    (paths.data_dir() / "cache" / "chevron.svg").write_text("<svg/>")
+    (paths.data_dir() / ".DS_Store").write_bytes(b"")
+
+    level, message = former_name.move_data_folder()
+
+    assert level == logging.INFO and "Moved" in message
+    assert not paths.former_data_dir().exists()
+    assert (paths.data_dir() / "conversations.db").read_bytes() == b"sqlite"
+    assert not (paths.data_dir() / "cache" / "chevron.svg").exists()
+
+
 def test_secrets_kept_in_the_settings_take_the_new_prefix(linux):
     old = _old()
     old.setValue("room/theme", "light")

@@ -42,7 +42,7 @@ _RETIRED = ("wakeword", "models/wakeword-encoder")
 
 # Folders whose content the app rebuilds: an old copy next to a new one is
 # dropped, where user data (models, recordings…) stays put and is reported.
-_REBUILT = frozenset({"cache"})
+REBUILT = frozenset({"cache"})
 
 
 def data_dir() -> Path:
@@ -97,7 +97,7 @@ def _move_legacy(source: Path, dest: Path) -> None:
     if not source.exists():
         return
     if dest.exists():
-        if source.name in _REBUILT:
+        if source.name in REBUILT:
             # Said once: left there, it was reported again at every start.
             shutil.rmtree(source, ignore_errors=True)
             logger.info("Dropped the old %s: %s is the one in use", source, dest)
