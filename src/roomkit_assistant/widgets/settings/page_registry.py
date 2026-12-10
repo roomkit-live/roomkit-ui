@@ -449,7 +449,7 @@ PAGE_SPECS = (
             ),
             SearchTarget(
                 "ACP agents",
-                "agents projets code roomkit-code Claude Code Codex",
+                "agents projets code roomkit-code Claude Code Codex install adapter adaptateur",
                 "acp.catalog.search",
                 (("tabs", 4),),
                 fallback="acp.catalog.empty.button",

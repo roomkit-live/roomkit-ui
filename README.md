@@ -316,8 +316,10 @@ An MCP server's page also says whether its skills and the instructions it publis
 using its tools reach the assistant (both on by default).
 
 In **ACP agents**, add a project name, its local folder and its coding agent. Install and
-configure `roomkit-code` for the project (use `/setup` in RoomKit Code), or choose an
-installed `claude-agent-acp` or `codex-acp` adapter. **Test connection** opens a session
+configure `roomkit-code` for the project (use `/setup` in RoomKit Code), or select **Codex** or **Claude Code** and click **Install adapter**.
+The dialog detects existing adapters. If Node.js and npm are missing, **Get Node.js…**
+opens the download page. After installing Node.js, return to the project to install the
+adapter. RoomKit shares it across your projects for that agent. **Test connection** opens a session
 and shows the model when available. For roomkit-code, **Choose model in RoomKit Code…**
 opens the project's workspace. In **Settings → Agents**, select the profile and save its
 model for new conversations. From the terminal, run `roomkit-code` in that folder and

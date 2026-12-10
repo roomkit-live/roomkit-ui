@@ -9,14 +9,9 @@ from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
+from roomkit_assistant.acp_adapters import ADAPTER_PACKAGES, AGENTS, agent_command
 from roomkit_assistant.acp_model import AgentModel, code_state_env, session_model
-from roomkit_assistant.cli_exec import resolve_command, search_path
-
-AGENTS = {
-    "roomkit-code": ("roomkit-code", "roomkit-code --acp"),
-    "claude-code": ("Claude Code", "claude-agent-acp"),
-    "codex": ("Codex", "codex-acp"),
-}
+from roomkit_assistant.cli_exec import search_path
 
 
 def action_summary(tool: str, arguments: dict) -> str:
@@ -59,10 +54,14 @@ class ACPProject:
     def command(self) -> list[str]:
         if not Path(self.folder).is_absolute() or not Path(self.folder).is_dir():
             raise ValueError(f"Project folder unavailable: {self.folder}")
-        command = AGENTS[self.agent][1]
-        argv = resolve_command(command)
+        argv = agent_command(self.agent)
         if not argv:
-            raise ValueError(f"Install {command.split()[0]} to use {self.label}.")
+            if self.agent in ADAPTER_PACKAGES:
+                raise ValueError(
+                    f"Install the {AGENTS[self.agent][0]} adapter in "
+                    "Settings → Integrations → ACP agents."
+                )
+            raise ValueError(f"Install roomkit-code to use {self.label}.")
         return argv
 
 

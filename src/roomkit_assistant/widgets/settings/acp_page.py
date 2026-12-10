@@ -7,7 +7,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, Qt
+from PySide6.QtCore import QEvent, QProcess, Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -21,7 +22,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from roomkit_assistant.acp_projects import AGENTS, ACPProject, acp_projects, test_connection
+from roomkit_assistant.acp_adapters import (
+    ADAPTER_PACKAGES,
+    AGENTS,
+    adapter_install_plan,
+    agent_command,
+)
+from roomkit_assistant.acp_projects import ACPProject, acp_projects, test_connection
+from roomkit_assistant.component_installer import installer
+from roomkit_assistant.components import Installer
 from roomkit_assistant.widgets.dialogs import open_dialog
 from roomkit_assistant.widgets.settings.controls import FeedbackLabel, SettingsForm
 from roomkit_assistant.widgets.settings.integration_controls import IntegrationCatalog
@@ -45,6 +54,7 @@ class ACPPage(QWidget):
         self.catalog.add_requested.connect(lambda: self._edit(None))
         self.catalog.edit_requested.connect(self._edit)
         self.catalog.remove_requested.connect(self._remove)
+        installer().finished.connect(self._adapter_finished)
         for project in self.projects:
             self.catalog.append(*self._entry(project))
 
@@ -55,6 +65,11 @@ class ACPPage(QWidget):
         except ValueError as exc:
             return project.label, str(exc), "Unavailable", "error"
         return project.label, project.folder, "Configured", "active"
+
+    def _adapter_finished(self, agent: str, _ok: bool, _message: str) -> None:
+        for i, project in enumerate(self.projects):
+            if project.agent == agent:
+                self.catalog.update_entry(i, *self._entry(project))
 
     def _edit(self, index: int | None) -> None:
         previous = self.projects[index] if index is not None else None
@@ -101,6 +116,12 @@ class _ProjectDialog(QDialog):
         path.addWidget(self.folder, 1)
         path.addWidget(browse)
         form.addRow("Agent", self.agent)
+        self.adapter_status = FeedbackLabel()
+        form.addWidget(self.adapter_status)
+        self.adapter_action = QPushButton()
+        self.adapter_action.setAutoDefault(False)
+        self.adapter_action.clicked.connect(self._setup_adapter)
+        form.addWidget(self.adapter_action)
         form.addRow("Project name", self.name)
         form.addRow("Working folder", path_widget)
         self.choose_model = QPushButton("Choose model in RoomKit Code…")
@@ -147,6 +168,10 @@ class _ProjectDialog(QDialog):
         buttons.accepted.connect(save)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+        runner = installer()
+        runner.started.connect(self._refresh_adapter)
+        runner.finished.connect(self._install_finished)
+        self._refresh_adapter()
 
     def project(self) -> ACPProject:
         return ACPProject(
@@ -168,6 +193,56 @@ class _ProjectDialog(QDialog):
         visible = self.agent.currentData() == "roomkit-code"
         self.model_label.setVisible(visible)
         self.choose_model.setVisible(visible)
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802
+        super().changeEvent(event)
+        if (
+            event.type() == QEvent.ActivationChange
+            and self.isActiveWindow()
+            and hasattr(self, "test")
+        ):
+            self._refresh_adapter()
+
+    def _refresh_adapter(self) -> None:
+        agent = self.agent.currentData()
+        if agent not in ADAPTER_PACKAGES:
+            self.adapter_status.hide()
+            self.adapter_action.hide()
+            return
+        title = AGENTS[agent][0]
+        runner = installer()
+        installing = runner.busy and runner.current == agent
+        available = not installing and bool(agent_command(agent))
+        self.test.setEnabled(available and (self.task is None or self.task.done()))
+        self.adapter_action.setVisible(not available and not installing)
+        if available:
+            self.adapter_status.set_status(f"{title} adapter installed.", "success")
+        elif installing:
+            self.adapter_status.set_status(f"Installing the {title} adapter…")
+        else:
+            plan = adapter_install_plan(agent)
+            text = f"RoomKit needs an adapter to send tasks to {title}."
+            needs_node = plan.how is Installer.NONE
+            self.adapter_status.set_status(f"{text} {plan.note}" if needs_node else text)
+            self.adapter_action.setText("Get Node.js…" if needs_node else "Install adapter")
+            self.adapter_action.setToolTip(plan.command)
+            self.adapter_action.setEnabled(needs_node or not runner.busy)
+
+    def _setup_adapter(self) -> None:
+        agent = self.agent.currentData()
+        if agent_command(agent):
+            self._refresh_adapter()
+        elif adapter_install_plan(agent).how is Installer.NONE:
+            if not QDesktopServices.openUrl(QUrl("https://nodejs.org/en/download")):
+                self.feedback.set_status("Download Node.js with npm from nodejs.org.", "error")
+        else:
+            self.feedback.setText("")
+            installer().install_adapter(agent)
+
+    def _install_finished(self, agent: str, ok: bool, message: str) -> None:
+        self._refresh_adapter()
+        if agent == self.agent.currentData() and not ok:
+            self.feedback.set_status(message, "error")
 
     def _choose_model(self) -> None:
         project = self.project()
@@ -194,7 +269,9 @@ class _ProjectDialog(QDialog):
 
     def _clear_probe(self) -> None:
         self._cancel_test()
+        self.task = None
         self.test.setEnabled(True)
+        self._refresh_adapter()
         self.feedback.clear()
         self.feedback.hide()
 
