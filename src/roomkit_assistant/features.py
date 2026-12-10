@@ -81,6 +81,9 @@ FEATURES: dict[str, Feature] = {
     # The openai SDK also backs the "Local (vLLM / Ollama)" provider.
     "openai": Feature("openai", "OpenAI (LLM, vLLM / Ollama)", ("openai",)),
     "openai-realtime": Feature("openai", "OpenAI Realtime and xAI Grok", ("websockets",)),
+    # Sign in with ChatGPT: roomkit's OpenAI provider on the Responses API, with
+    # roomkit-auth's account and tokens.
+    "chatgpt": Feature("openai", "ChatGPT sign-in", ("openai", "roomkit_auth")),
     "gemini": Feature("gemini", "Google Gemini", ("google.genai",)),
     "deepgram": Feature("deepgram", "Deepgram transcription", ("deepgram",)),
     "deepgram-agent": Feature("deepgram", "Deepgram Voice Agent", ("websockets",)),
@@ -140,6 +143,7 @@ FEATURES: dict[str, Feature] = {
 AI_PROVIDER_FEATURES: dict[str, str] = {
     "anthropic": "anthropic",
     "openai": "openai",
+    "chatgpt": "chatgpt",
     "gemini": "gemini",
     "local": "openai",
     "llamacpp": "llamacpp",

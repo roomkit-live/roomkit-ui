@@ -11,6 +11,8 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QWidg
 from roomkit_assistant.features import FEATURES, unavailable_reason
 from roomkit_assistant.secret_store import get_secret_store
 from roomkit_assistant.widgets.settings.catalog_controls import CatalogRow, mark_dividers
+from roomkit_assistant.widgets.settings.chatgpt_card import SEARCH_WORDS as CHATGPT_SEARCH_WORDS
+from roomkit_assistant.widgets.settings.chatgpt_card import ChatGptCard
 from roomkit_assistant.widgets.settings.controls import (
     FeedbackLabel,
     SettingsForm,
@@ -186,6 +188,9 @@ class ProvidersPage(QWidget):
             self.cards[key] = card
             self.editors[key] = editor
             self._reveals.append(reveal)
+        # Beside OpenAI's key: the same models, on the user's ChatGPT plan.
+        self.chatgpt = ChatGptCard(settings)
+        self.cloud.content.insertWidget(1, self.chatgpt)
         self.llamacpp = CatalogRow(icon="cube")
         self.llamacpp.set_summary(
             "llama.cpp",
@@ -243,6 +248,7 @@ class ProvidersPage(QWidget):
         self.storage_note.setToolTip(store.fallback_reason or "")
         for key in self.fields:
             self._update_status(key)
+        self.chatgpt.refresh()
 
     def _toggle_editor(self, key: str, checked: bool) -> None:
         for candidate, editor in self.editors.items():
@@ -279,7 +285,9 @@ class ProvidersPage(QWidget):
         self.llamacpp.setVisible(
             all(word in "llama.cpp local gguf models components" for word in words)
         )
+        self.chatgpt.setVisible(all(word in CHATGPT_SEARCH_WORDS for word in words))
         cloud_rows = [row for key, row in self.cards.items() if key not in _LOCAL]
+        cloud_rows.insert(1, self.chatgpt)
         local_rows = [*(self.cards[key] for key in _LOCAL), self.llamacpp]
         has_cloud = any(not row.isHidden() for row in cloud_rows)
         has_local = any(not row.isHidden() for row in local_rows)
@@ -296,4 +304,7 @@ class ProvidersPage(QWidget):
         super().hideEvent(event)
 
     def get_settings(self) -> dict:
-        return {key: field.text().strip() for key, field in self.fields.items()}
+        return {
+            **{key: field.text().strip() for key, field in self.fields.items()},
+            **self.chatgpt.get_settings(),
+        }

@@ -10,6 +10,7 @@ from roomkit_assistant.features import AI_PROVIDER_FEATURES, require
 _REGISTRY: dict[str, str] = {
     "anthropic": "roomkit_assistant.providers.anthropic",
     "openai": "roomkit_assistant.providers.openai",
+    "chatgpt": "roomkit_assistant.providers.chatgpt",
     "gemini": "roomkit_assistant.providers.gemini",
     "local": "roomkit_assistant.providers.local",
     "llamacpp": "roomkit_assistant.providers.llamacpp",
@@ -19,6 +20,7 @@ _REGISTRY: dict[str, str] = {
 LLM_PROVIDERS: list[tuple[str, str]] = [
     ("Anthropic", "anthropic"),
     ("OpenAI", "openai"),
+    ("ChatGPT (your plan)", "chatgpt"),
     ("Google Gemini", "gemini"),
     ("Local (vLLM / Ollama)", "local"),
     ("llama.cpp (local GGUF)", "llamacpp"),
@@ -29,6 +31,7 @@ LLM_PROVIDERS: list[tuple[str, str]] = [
 MODEL_FIELDS: dict[str, tuple[str, ...]] = {
     "anthropic": ("anthropic_model", "anthropic_thinking", "anthropic_effort"),
     "openai": ("openai_model",),
+    "chatgpt": ("chatgpt_model",),
     "gemini": ("gemini_model", "gemini_thinking"),
     "local": ("local_base_url", "local_model", "local_tools", "local_thinking"),
     "llamacpp": ("llamacpp_model", "llamacpp_context", "llamacpp_thinking"),

@@ -52,7 +52,7 @@ def test_each_feature_comes_with_exactly_one_component():
 
     assert sorted(found) == sorted(FEATURES)
     assert len({c.extra for c in components()}) == len(components())
-    assert component_of("openai-realtime").features == ("openai", "openai-realtime")
+    assert component_of("openai-realtime").features == ("openai", "openai-realtime", "chatgpt")
     assert component_of("hotkey").extra == "dictation"
 
 

@@ -869,7 +869,7 @@ def test_pipeline_summary_follows_all_three_provider_choices(panel):
         "Pocket TTS",
     ]
     voice.vc_stt_provider.setCurrentIndex(2)
-    voice.llm.provider.setCurrentIndex(4)
+    voice.llm.provider.setCurrentIndex([v for _l, v in voice.llm.entries].index("llamacpp"))
     tts_ids = [value for _label, value in VC_TTS_PROVIDERS]
     voice.vc_tts_provider.setCurrentIndex(tts_ids.index("elevenlabs"))
     assert [item.text() for item in voice.pipeline.providers] == [

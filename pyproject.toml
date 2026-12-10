@@ -34,7 +34,7 @@ dependencies = [
 anthropic = ["roomkit[anthropic]>=0.120.0"]
 # Also covers the "Local (vLLM / Ollama)" LLM provider and xAI Grok realtime,
 # both of which speak the OpenAI wire protocol through the `openai` SDK.
-openai = ["roomkit[openai,realtime-openai]>=0.120.0"]
+openai = ["roomkit[openai,realtime-openai]>=0.120.0", "roomkit-auth>=0.1.0"]
 gemini = ["roomkit[gemini,realtime-gemini]>=0.120.0"]
 # `deepgram` is the STT SDK (dictation + Voice Channel), `realtime-deepgram`
 # the websocket transport for the Voice Agent.  Both ship in this extra.
@@ -149,6 +149,10 @@ roomkit-ui = "roomkit_assistant.app:main"
 # TEMPORARY: roomkit-tools is not on PyPI yet.  Once it is, remove this table
 # (release.yml refuses to publish with it); the dependency stays >=0.2.0.
 [tool.uv.sources]
+# Unreleased commits until their next releases: roomkit's Responses API, bearer
+# token source and provider tool limit; roomkit-auth's Python bindings.
+roomkit = { git = "https://github.com/roomkit-live/roomkit", rev = "3c24723447e30d422ff725594bef14ca06231833" }
+roomkit-auth = { git = "https://github.com/roomkit-live/roomkit-auth", rev = "44c4e55da5c922b429238c41bf784863f96e7368" }
 roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "c36b76aedb3305f451e1a194d74ac995316d2858" }
 
 [tool.uv]

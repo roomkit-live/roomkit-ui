@@ -24,6 +24,10 @@ next door (`../roomkit`) for one command. Use `--no-sync` to preserve optional b
 and custom wheels in the existing environment; this does not update the project's
 dependency declaration. Omit `--with-editable` to use the installed roomkit version.
 
+Until their next releases, roomkit and roomkit-auth come from a git commit in
+`[tool.uv.sources]`, as roomkit-tools does: main moves on with the libraries' main, and
+a release puts each back on PyPI with its floor raised to that version.
+
 ```bash
 uv run --no-sync --with-editable ../roomkit python -m roomkit_assistant
 QT_QPA_PLATFORM=offscreen uv run --no-sync --with-editable ../roomkit pytest -q
@@ -61,6 +65,7 @@ src/roomkit_assistant/
 ├── engine_state.py      # EngineState StrEnum — leaf
 ├── engine_text.py       # Typed turns: AIChannel + in-process delivery, streaming, no audio — mixin
 ├── text_chat.py         # Local composer readiness check for the configured conversation LLM
+├── chatgpt_account.py   # Sign in with ChatGPT: roomkit-auth's manager (keychain, else its folder), the app's sign-in flow, token source
 ├── images.py            # Bounded image import/normalization and self-contained attachments
 ├── image_messages.py    # roomkit CompositeContent and recent image context when resuming
 ├── image_generation.py  # Images the assistant draws: providers, generate_image tool, drawing → chat image
@@ -137,7 +142,7 @@ src/roomkit_assistant/
 ├── secret_store.py      # SecretStore: OS keyring, QSettings fallback
 ├── icons.py             # Heroicons SVG rendering
 ├── theme.py             # Dark/Light theme stylesheets
-├── providers/           # LLM factories, lazy registry: anthropic, openai, gemini, local (vLLM/Ollama), llamacpp;
+├── providers/           # LLM factories, lazy registry: anthropic, openai, chatgpt (Responses API on the plan's tokens), gemini, local (vLLM/Ollama), llamacpp;
 │                        #  llm_settings(): a role's own model (background tasks, text chat) over Think · LLM's
 ├── tts/                 # TTS factories, lazy registry: qwen3, pocket, vui, gradium, elevenlabs, azure, gemini, _util
 ├── wakeword/            # controller (shared mic + listener lifetime), listener (when roomkit's listener runs),
@@ -187,7 +192,8 @@ src/roomkit_assistant/
                            #  images_setup.py is the Images tab;
                            #  llm_library_page.py is Models & components → LLMs (GGUF downloads);
                            #  audio_page.py owns audio_processing.py and speakers_page.py.
-                           #  providers_page.py owns every shared provider credential; privacy_page.py
+                           #  providers_page.py owns every shared provider credential (chatgpt_card.py: the
+                           #  ChatGPT sign-in, no key); privacy_page.py
                            #  owns memory and session recording. diagnostics_page.py groups
                            #  recordings_page.py (file browser and owned media player),
                            #  audio_capture_page.py (debug taps) and telemetry_page.py (OTLP).
@@ -244,8 +250,9 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 - `load_settings()` asks the OS keyring for every secret, on the calling thread: never on an engine state change nor from a worker thread. `load_setting(key)` reads one non-secret value without it; `ComposerDictation` keeps the saved setup and reads it again when Settings closes
 - `save_settings` deletes the secrets saved MCP servers and CLI tools no longer name (`forget_removed_secrets`): a new kind of secret of theirs goes in `mcp_secret_names` / `cli_secret_names` too
 - On macOS a pynput Listener is created once per `HotkeyListener`: another crashes the process (SIGTRAP). Off, it stays open without a matcher (`_pause`); the pynput thread reads `_matcher`, replaced whole, never edited
+- Sign in with ChatGPT (`chatgpt_account.py`): roomkit-auth holds the account and renews its token; the app keeps only `chatgpt_account` (which account), never a token. Its tokens go to the system keychain (service "RoomKit UI"), the folder `<data dir>/auth` keeping only who is signed in and the renewal lock; without a keychain they stay in that folder, owner-only, and the Providers card says so. The provider (`providers/chatgpt.py`) is roomkit's OpenAI provider with `api="responses"`, a `token_source` asked before each request and `CHATGPT_API_ROOT` as its only base URL; its models come from the account (`models()`), asked once ChatGPT is chosen. The sign-in belongs to the app (`flow`), not the dialog: Settings may close while the browser is open. Tests never reach the keychain: conftest replaces `manager`
 - Secrets go through `settings_secrets.py` (keyring via `SecretStore`): API keys, MCP OAuth client secrets, every header value of an MCP HTTP server, and secret-looking env values of MCP servers AND CLI tools. Never write one to QSettings directly, and never log a header line (`invalid_header_lines` counts them). A new kind of secret also goes in `settings_secrets.secret_names`: the keyring lists nothing, and `former_name` moves only the names it is given
-- Until 0.5.0 the app was RoomKit UI (`roomkit-ui`, `roomkit_ui`): `former_name` moves its data folder, QSettings store (organization `RoomKit`, application `RoomKit UI`) and keyring entries (service `RoomKit UI`, accounts `roomkit-ui:<name>`) once. `main()` calls `move_data_folder()` before `_configure_logging()` (on Linux and Windows the log folder is inside the data folder: created first, the move would find the new folder there) and `migrate()` before anything reads settings, secrets or a data folder. Each step can run twice: the folder moves only when the new one is absent, settings are copied only into an empty store (the old one stays), a keyring entry is deleted only once the new one reads back. The keyring pass is one pass at startup: on macOS the renamed built app asks for each entry; a refusal ends the pass, three starts at most. The old names live in `former_name` and `paths` only. Tests: conftest replaces `secret_store._load_keyring`, so no test reaches the OS keyring
+- Until 0.5.0 the app was RoomKit UI (`roomkit-ui`, `roomkit_assistant`): `former_name` moves its data folder, QSettings store (organization `RoomKit`, application `RoomKit UI`) and keyring entries (service `RoomKit UI`, accounts `roomkit-ui:<name>`) once. `main()` calls `move_data_folder()` before `_configure_logging()` (on Linux and Windows the log folder is inside the data folder: created first, the move would find the new folder there) and `migrate()` before anything reads settings, secrets or a data folder. Each step can run twice: the folder moves only when the new one is absent, settings are copied only into an empty store (the old one stays), a keyring entry is deleted only once the new one reads back. The keyring pass is one pass at startup: on macOS the renamed built app asks for each entry; a refusal ends the pass, three starts at most. The old names live in `former_name` and `paths` only. Tests: conftest replaces `secret_store._load_keyring`, so no test reaches the OS keyring
 - MCP HTTP auth fields compile to the existing secret `Authorization` header via `mcp_http_auth.HTTPAuthentication`; do not add duplicate plaintext credential fields. Legacy headers populate explicit auth methods. None removes manual Authorization and its secret; OAuth owns Authorization and keeps only additional headers.
 
 ### Session lifecycle

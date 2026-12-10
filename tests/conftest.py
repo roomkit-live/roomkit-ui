@@ -15,6 +15,13 @@ from roomkit_assistant.secret_store import (
 )
 
 
+class _NoChatGptAccounts:
+    """The ChatGPT account manager of a computer where nobody signed in."""
+
+    def accounts(self):
+        return []
+
+
 @pytest.fixture(autouse=True)
 def isolated_qsettings(tmp_path, monkeypatch):
     """Point QSettings at a per-test temp ini file under a test-only org name
@@ -40,6 +47,8 @@ def isolated_qsettings(tmp_path, monkeypatch):
     set_secret_store_for_tests(SecretStore(keyring_backend=None))
     # Nothing reaches the OS keyring: former_name loads it on its own.
     monkeypatch.setattr("roomkit_assistant.secret_store._load_keyring", lambda: None)
+    # No test reaches the system keychain through the ChatGPT account.
+    monkeypatch.setattr("roomkit_assistant.chatgpt_account.manager", _NoChatGptAccounts)
     yield
     reset_secret_store_for_tests()
 

@@ -28,6 +28,19 @@ def text_chat_unavailable(settings: dict) -> str:
         # Omitted means the factory's default; a saved blank is not a model.
         if model_key in settings and not str(settings[model_key] or "").strip():
             return "Choose a chat model in Settings…"
+    elif provider == "chatgpt":
+        if not is_available("chatgpt"):
+            return "Install the chat provider in Settings…"
+        if not str(settings.get("vc_chatgpt_model") or "").strip():
+            return "Choose a ChatGPT model in Settings…"
+        from roomkit_assistant.chatgpt_account import chosen_account
+
+        try:
+            signed_in = chosen_account(settings) is not None
+        except Exception:  # an unreadable account store reads as signed out
+            signed_in = False
+        if not signed_in:
+            return "Sign in with ChatGPT in Settings…"
     elif provider == "local":
         if not str(settings.get("vc_local_model") or "").strip():
             return "Choose a local chat model in Settings…"

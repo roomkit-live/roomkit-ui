@@ -13,6 +13,7 @@ where empty means the model's default.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from functools import cache
 from pathlib import Path
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QWidget,
 )
+from shiboken6 import isValid
 
 from roomkit_assistant import gguf_models as hub
 from roomkit_assistant.features import AI_PROVIDER_FEATURES
@@ -378,6 +380,7 @@ class LLMFields:
         self.fields: dict[str, QWidget] = {}
         self.reasoning = QWidget()
         self._reasoning_note = _hint("")
+        self._chatgpt_list: tuple[QComboBox, QLabel] | None = None
 
     def _own(self, name: str, default: Any = "") -> Any:
         """The role's saved *name* field (``text_local_model``, ``vc_local_model`` …)."""
@@ -400,6 +403,7 @@ class LLMFields:
         for provider in ("anthropic", "openai", "gemini"):
             self._add_cloud(form, provider)
         self._add_reasoning(form)
+        self._add_chatgpt(form)
         self._add_local(form)
         self._add_llamacpp(form)
         for field in (self.provider, *self.fields.values()):
@@ -419,6 +423,25 @@ class LLMFields:
         form.addRow(label, combo)
         self._rows[provider] = [label, combo]
         self._readers[provider] = {name: lambda: cloud_model(combo)}
+
+    def _add_chatgpt(self, form: QFormLayout) -> None:
+        """The models the signed-in ChatGPT account offers, read from it: no
+        fixed lineup, as what an account may run depends on its plan."""
+        name = "chatgpt_model"
+        model = str(self._own(name) or (self._think_llm(name) if self._inherits else ""))
+        combo = QComboBox()
+        combo.setEditable(True)
+        combo.setCurrentText(model)
+        if (line := combo.lineEdit()) is not None:
+            line.setPlaceholderText("Sign in with ChatGPT to list its models")
+        note = _hint("")
+        self.fields[name] = combo
+        label = QLabel("Model")
+        form.addRow(label, combo)
+        form.addRow(note)
+        self._rows["chatgpt"] = [label, combo, note]
+        self._readers["chatgpt"] = {name: lambda: combo.currentText().strip()}
+        self._chatgpt_list = (combo, note)
 
     def _add_reasoning(self, form: QFormLayout) -> None:
         """Claude's thinking and effort, Gemini's thinking level: one block
@@ -597,6 +620,21 @@ class LLMFields:
                 widget.setEnabled(on)
         self.reasoning.setVisible(current in ("anthropic", "gemini"))
         self._update_reasoning_note()
+        if current == "chatgpt":
+            self._list_chatgpt_models()
+
+    def _list_chatgpt_models(self) -> None:
+        """Ask the account for its models once, when ChatGPT is first shown:
+        a request to OpenAI, never made for a provider nobody chose."""
+        if self._chatgpt_list is None:
+            return
+        combo, note = self._chatgpt_list
+        self._chatgpt_list = None
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:  # no event loop runs (a test building the page)
+            return
+        loop.create_task(_fill_chatgpt_models(combo, note, self._settings))
 
     def get_settings(self) -> dict:
         """The provider and its fields; another provider's as saved, save what
@@ -613,6 +651,34 @@ class LLMFields:
                 elif key in self._settings:
                     out[key] = self._settings[key]
         return out
+
+
+async def _fill_chatgpt_models(combo: QComboBox, note: QLabel, settings: dict) -> None:
+    """List the account's models in *combo*, keeping what it shows; the first
+    when nothing was chosen.  Settings may close before the answer comes."""
+    from roomkit_assistant import chatgpt_account
+    from roomkit_assistant.features import FeatureUnavailableError
+
+    try:
+        account = chatgpt_account.chosen_account(settings)
+        if account is None:
+            message = "Sign in with ChatGPT in Providers & keys to list its models."
+            models = []
+        else:
+            message = ""
+            models = await chatgpt_account.manager().models(account.id)
+    except FeatureUnavailableError:
+        message, models = "", []
+    except Exception as exc:  # the account's service: shown, never raised
+        message, models = f"Could not list the account's models: {exc}", []
+    if not isValid(combo):
+        return
+    note.setText(message)
+    note.setVisible(bool(message))
+    current = combo.currentText().strip()
+    populate_editable_models(
+        combo, [(m.name, m.id) for m in models], current or (models[0].id if models else "")
+    )
 
 
 def _short_model(model: str) -> str:

@@ -26,6 +26,7 @@ from roomkit_assistant.widgets.tool_activity import tool_title
 _PROVIDER_NAMES = {
     "gemini": "Gemini",
     "openai": "OpenAI",
+    "chatgpt": "ChatGPT",
     "deepgram": "Deepgram",
     "elevenlabs": "ElevenLabs",
     "xai": "xAI Grok",

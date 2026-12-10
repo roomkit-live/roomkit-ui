@@ -112,12 +112,15 @@ _DEFAULTS = {
     # empty for the conversation's OpenAI model.
     "web_search_provider": "exa",
     "web_search_openai_model": "",
+    # Sign in with ChatGPT: the account the app runs on (chatgpt_account.py)
+    "chatgpt_account": "",
     # Voice channel (STT → LLM → TTS) settings
     "conversation_mode": "realtime",  # "realtime" | "voice_channel"
     "vc_llm_provider": "anthropic",  # "anthropic" | "openai" | "gemini"
     "anthropic_api_key": "",
     "vc_anthropic_model": "claude-sonnet-5-5",
     "vc_openai_model": "gpt-6-luna",
+    "vc_chatgpt_model": "",
     "vc_gemini_model": "gemini-3.8-flash",
     "vc_stt_provider": "local",  # voice_setup.VC_STT_PROVIDERS
     "vc_tts_provider": "pocket",  # voice_setup.VC_TTS_PROVIDERS
@@ -286,6 +289,7 @@ _DEFAULTS = {
     "vc_background_anthropic_effort": "",
     "vc_background_gemini_thinking": "",
     "vc_background_openai_model": "",
+    "vc_background_chatgpt_model": "",
     "vc_background_gemini_model": "",
     "vc_background_local_base_url": "",
     "vc_background_local_model": "",
@@ -301,6 +305,7 @@ _DEFAULTS = {
     "text_anthropic_effort": "",
     "text_gemini_thinking": "",
     "text_openai_model": "",
+    "text_chatgpt_model": "",
     "text_gemini_model": "",
     "text_local_base_url": "",
     "text_local_model": "",

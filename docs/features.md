@@ -11,7 +11,7 @@ system context in [architecture.md](architecture.md).
 
 | | Realtime (speech-to-speech) | Voice Channel (STT → LLM → TTS) |
 |---|---|---|
-| Providers | Gemini Live, OpenAI Realtime, OpenAI GPT-Live, Deepgram Voice Agent, ElevenLabs ConvAI, xAI Grok | LLM: Anthropic, OpenAI, Gemini, local (vLLM/Ollama), llama.cpp |
+| Providers | Gemini Live, OpenAI Realtime, OpenAI GPT-Live, Deepgram Voice Agent, ElevenLabs ConvAI, xAI Grok | LLM: Anthropic, OpenAI, ChatGPT (your plan), Gemini, local (vLLM/Ollama), llama.cpp |
 | STT | provider-native | sherpa-onnx (local), Gradium, Deepgram, Azure MAI-Transcribe, Meta Muse, Google Gemini |
 | TTS | provider-native | Pocket TTS and Vui (local), Qwen3-TTS (voice clone), Gradium, ElevenLabs, Azure MAI-Voice, Google Gemini |
 | Latency | lowest | depends on the three stages |
@@ -56,6 +56,10 @@ kept, never replaced. Agent Skills reach realtime sessions as well as Voice Chan
 
 ### Voice Channel details
 
+- **ChatGPT (your plan)** — no API key: Settings → Providers & keys → Continue with
+  ChatGPT signs in through the browser; the conversation, text chat and tasks then run on
+  the plan (OpenAI's Responses API), its models listed from the account. The tokens stay
+  in the system keychain (a private file where there is none).
 - **Model lists** from roomkit's catalogs (Claude, OpenAI, Gemini). Claude defaults to
   Claude Sonnet 5.5 and Gemini to Gemini 3.8 Flash; a stored retired default moves to the
   new one once, and the chat says so. A deprecated model the user picked is kept, with a
