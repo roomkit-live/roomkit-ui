@@ -6,6 +6,7 @@ import asyncio
 import logging
 import re
 
+from roomkit_ui.audio_cues import without_cues
 from roomkit_ui.providers import create_ai_provider, has_own_llm, llm_settings
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,10 @@ def title_transcript(entries: list[dict]) -> str:
     # A greeting alone is a poor title. Wait for the subject to emerge.
     if len(users) < 2 and len(users[0]["text"].split()) < 4:
         return ""
-    return "\n".join(f"{entry['role']}: {entry['text'][:1000]}" for entry in messages)
+    # The words said, not the voice's cues: a title never reads "[laughs]".
+    return "\n".join(
+        f"{entry['role']}: {without_cues(entry['text'])[:1000]}" for entry in messages
+    )
 
 
 def clean_title(text: str) -> str | None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from datetime import datetime
 
@@ -9,6 +10,7 @@ from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from roomkit_ui import audio_cues
 from roomkit_ui.icons import svg_icon
 from roomkit_ui.images import ImageAttachment, restore_images
 from roomkit_ui.theme import CHAT_FONT_SIZE_PX, colors, fixed_font_family
@@ -34,14 +36,15 @@ def _markdown_to_html(text: str, c: dict[str, str]) -> str:
     QLabel only supports a subset of HTML (no <style> blocks), so we inject
     inline ``style=`` attributes via simple string replacements.
     """
-    import re
-
     from markdown_it import MarkdownIt
 
     # No raw HTML: "<ctrl>" or "List<T>" is text the model wrote, and QLabel
     # would drop it as an unknown tag.  An address written bare is a link too.
     md = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["table", "linkify"])
-    body = md.render(text)
+    # Voice cues ([laughs], <whisper>) show as stage directions, never as
+    # Markdown: each goes through as a placeholder, put back after the styles.
+    marked, cues = audio_cues.mark(text)
+    body = md.render(marked)
 
     code_bg = c["CODE_BG"]
     accent = c["ACCENT_BLUE"]
@@ -66,6 +69,9 @@ def _markdown_to_html(text: str, c: dict[str, str]) -> str:
         rf'\1<code style="{mono}; font-size:12px;">',
         body,
     )
+    if cues:
+        muted = c.get("TEXT_SECONDARY") or c["BUBBLE_AI_TEXT"]
+        body = audio_cues.unmark(body, cues, muted)
 
     text_color = c["BUBBLE_AI_TEXT"]
     # Match the live-reveal typography (the label's own family, the shared
@@ -104,6 +110,15 @@ def _said_in(text: str, heard_ms: int) -> str:
             break
         words.append(word)
     return _trail_off(" ".join(words))
+
+
+# A voice cue ("[short pause]", "<break time=\"1s\"/>") reveals as one word,
+# never as a half that shows its marks.
+_REVEAL_WORD_RE = re.compile(r"\[[^\]\n]{1,40}\]\S*|<[^<>\n]{1,50}>\S*|\S+")
+
+
+def _reveal_words(text: str) -> list[str]:
+    return _REVEAL_WORD_RE.findall(text)
 
 
 def _trail_off(said: str) -> str:
@@ -427,17 +442,27 @@ class ChatBubble(QFrame):
         the timer instead of snapping the text into place.
         """
         self._raw_text = full_text
-        self._stream_words = full_text.split()
+        self._stream_words = _reveal_words(full_text)
         if not self._stream_words:
             self._label.setText(full_text)
             return
         if self._stream_index == 0:
             # First words show immediately — the bubble must not sit empty.
             self._stream_index = 1
-            self._label.setText(self._stream_words[0])
+            self._show_revealed()
         if self._stream_index < len(self._stream_words) and not self._stream_timer.isActive():
             self._stream_timer.setInterval(_STREAM_WORD_MS)
             self._stream_timer.start()
+
+    def _show_revealed(self) -> None:
+        """The words revealed so far; their voice cues as stage directions."""
+        shown = " ".join(self._stream_words[: self._stream_index])
+        if any(audio_cues.cues(shown)):
+            self._label.setTextFormat(Qt.RichText)
+            self._label.setText(audio_cues.to_html(shown, colors()["TEXT_SECONDARY"]))
+        else:
+            self._label.setTextFormat(Qt.PlainText)
+            self._label.setText(shown)
 
     def _stream_tick(self) -> None:
         """Reveal the next word; complete a pending finalization at the end."""
@@ -447,7 +472,7 @@ class ChatBubble(QFrame):
                 self._complete_finalize()
             return
         self._stream_index += 1
-        self._label.setText(" ".join(self._stream_words[: self._stream_index]))
+        self._show_revealed()
         backlog = len(self._stream_words) - self._stream_index
         self._stream_timer.setInterval(
             _STREAM_CATCHUP_MS if backlog > _STREAM_BACKLOG_WORDS else _STREAM_WORD_MS

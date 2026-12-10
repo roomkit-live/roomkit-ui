@@ -143,6 +143,10 @@ kept, never replaced. Agent Skills reach realtime sessions as well as Voice Chan
 - **Turn failures in the chat** — a turn the LLM could not answer (bad key, quota), a TTS
   or STT failure, and a local model without tool support each show a line in the chat. A
   transient provider refusal is retried twice before that.
+- **Voice cues** — a reply's `[laughs]`, `[whispers]`, `[pause]` (or `<laugh>`,
+  `[emotion=happy]`, whatever the voice takes) show in the chat as stage directions: the
+  words in muted italics without brackets, a pause as "…". The voice still performs them,
+  and the history keeps the text as written.
 - **What a tool call does** — with each call, the Voice Channel's LLM and typed turns
   write a short sentence for the person (roomkit's tool-call intents): it is the title of
   the call's row in the chat ("Je cherche la fiche du modem"), the tool's name beside its
