@@ -24,6 +24,8 @@ from roomkit_assistant.text_chat import image_chat_unavailable, text_chat_unavai
 from roomkit_assistant.tool_events import ToolCall, ToolResult
 from roomkit_assistant.update_check import update_service
 from roomkit_assistant.widgets.acp_permission import ACPPermissions
+from roomkit_assistant.widgets.agent_activity import AgentActivity
+from roomkit_assistant.widgets.buttons import KeyboardButton
 from roomkit_assistant.widgets.chat_view import ChatView
 from roomkit_assistant.widgets.composer_dictation import ComposerDictation
 from roomkit_assistant.widgets.conversation_composer import ConversationComposer
@@ -108,6 +110,8 @@ class MainWindow(QMainWindow):
         root.addWidget(self._vu)
 
         # ── Composer ──
+        self._activity_link = KeyboardButton()
+        root.addWidget(self._activity_link)
         self._acp_permissions = ACPPermissions()
         root.addWidget(self._acp_permissions)
         self._controls = ConversationComposer()
@@ -116,6 +120,8 @@ class MainWindow(QMainWindow):
         self._closed = False
         self._request_task: asyncio.Future | None = None
         self._history = ConversationHistory(self)
+        self._agent_activity = AgentActivity(central, self._acp_permissions, self._activity_link)
+        self._history.drawer.activity_requested.connect(self._agent_activity.present)
         self._session_drawer = SessionDrawer(self._surface)
         self._header.history_requested.connect(self._history.show)
         self._info_bar.history_requested.connect(self._history.show)
@@ -161,6 +167,7 @@ class MainWindow(QMainWindow):
             lambda approval: show_skill_approval(self, approval)
         )
         self._engine.acp_permission.connect(self._acp_permissions.ask)
+        self._engine.acp_activity.connect(self._agent_activity.update_task)
         self._engine.acp_result.connect(self._history.agent_result)
         self._chat.speaker_clicked.connect(self._ask_voice_name)
 
@@ -716,3 +723,5 @@ class MainWindow(QMainWindow):
             self._history.drawer.resize_to_parent()
         if hasattr(self, "_session_drawer"):
             self._session_drawer.resize_to_parent()
+        if hasattr(self, "_agent_activity"):
+            self._agent_activity.resize_to_parent()

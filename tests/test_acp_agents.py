@@ -32,6 +32,13 @@ for line in sys.stdin:
         send({"id": msg["id"], "result": {"sessionId": "project-session"}})
     elif method == "session/prompt":
         prompt = msg["id"]
+        for update in (
+            {"sessionUpdate": "tool_call", "toolCallId": "read", "title": "read",
+             "rawInput": {"path": "guide/README.md"}, "status": "in_progress"},
+            {"sessionUpdate": "tool_call_update", "toolCallId": "read", "status": "completed"},
+        ):
+            send({"method": "session/update", "params": {"sessionId": "project-session",
+                  "update": update}})
         send({"id": "question", "method": "session/request_permission", "params": {
             "sessionId": "project-session",
             "toolCall": {"toolCallId": "edit", "title": "Edit README",
@@ -55,7 +62,15 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
     kit = RoomKit()
     questions = asyncio.Queue()
     results = asyncio.Queue()
-    workers = ACPAgents(kit, questions.put_nowait, lambda *args: results.put_nowait(args))
+    activity = []
+    step_reported = asyncio.Event()
+
+    def update(task):
+        activity.append(task)
+        if task.last_action == "read README.md":
+            step_reported.set()
+
+    workers = ACPAgents(kit, questions.put_nowait, lambda *args: results.put_nowait(args), update)
     try:
         session = SessionKit(kit)
         session.acp = workers
@@ -87,6 +102,10 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
         )
         request = await asyncio.wait_for(questions.get(), 5)
         assert request.project == project and request.arguments == {"path": "README.md"}
+        assert request.task.id == activity[0].id
+        await asyncio.wait_for(step_reported.wait(), 5)
+        assert request.task.room == "original"
+        assert request.task.status == "running" and request.task.instruction == "Review the README"
         assert workers.running
         await session.detach()
         assert not request.future.done()
@@ -107,6 +126,7 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
         )
         assert not next_model.calls
         assert not workers.running
+        assert activity[-1].id == request.task.id and activity[-1].status == "completed"
         await workers.configure([], pytest.fail)
         assert kit.get_channel(project.channel_id) is None
         await next_session.detach()
@@ -271,11 +291,90 @@ async def test_settings_project_and_permission_card_follow_user_choices(qtbot, t
     ]
     for request in requests:
         cards.ask(request)
-    for request, choice in zip(requests, ("Deny", "Allow"), strict=True):
+    for request, choice in zip(requests, ("Deny", "Allow once"), strict=True):
         button = next(
             b for b in cards.currentWidget().findChildren(QPushButton) if b.text() == choice
         )
         qtbot.mouseClick(button, Qt.LeftButton)
-        assert await request.future == (choice == "Allow")
+        assert await request.future == (choice == "Allow once")
         await asyncio.sleep(0)
     assert cards.isHidden()
+
+
+async def test_activity_board_tracks_concurrent_tasks_and_routes_approvals(qtbot):
+    from dataclasses import replace
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel, QPlainTextEdit, QPushButton
+
+    from roomkit_assistant.acp_agents import ACPPermission, ACPTask
+    from roomkit_assistant.widgets.main_window import MainWindow
+
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.show()
+    board = window._agent_activity
+    window._header._history.click()
+    window._history.drawer._activity.click()
+    assert board.empty.isVisible()
+    board.dismiss(immediate=True)
+
+    project = ACPProject("roomkit-code", "dev", "/Users/test/dev")
+    first = ACPTask("1", "room1", "child1", project, "Review Ovea")
+    other = ACPTask("2", "room2", "child2", project, "Fix the docs")
+    engine = window._engine
+    engine.acp_activity.emit(first)
+    assert not window._activity_link.isHidden() and "Review Ovea" in window._activity_link.text()
+    engine.acp_activity.emit(other)
+    assert "2 active tasks" in window._activity_link.text()
+    engine.acp_activity.emit(replace(first, steps=1, last_action="read README.md"))
+    assert board.table.topLevelItemCount() == 2
+    assert "read README.md" in board.detail.toPlainText()
+    requests = [
+        ACPPermission(
+            project,
+            "Allow shell?",
+            {"command": "git status"},
+            asyncio.get_running_loop().create_future(),
+            task,
+        )
+        for task in (first, other)
+    ]
+    for request in requests:
+        engine.acp_permission.emit(request)
+    window._activity_link.click()
+    qtbot.waitUntil(lambda: board.isVisible())
+    row = board.table.topLevelItem(0)
+    assert [row.text(i) for i in range(3)] == ["Fix the docs", "dev", "Needs approval"]
+    board.table.setCurrentItem(row)
+    assert board.review.isVisible()
+    board.review.click()
+    assert board.isHidden()
+    card = window._acp_permissions.currentWidget()
+    assert card.request is requests[1]
+    assert card.findChild(QLabel, "approvalTitle").text() == "Allow dev to run a terminal command?"
+    source = card.findChild(QPlainTextEdit)
+    assert source.isHidden()
+    card.findChild(QPushButton, "approvalDetails").click()
+    assert source.isVisible() and "git status" in source.toPlainText()
+    assert project.folder in source.toPlainText()
+    card.findChild(QPushButton, "approvalDetails").click()
+    assert source.isHidden() and not requests[1].future.done()
+    qtbot.mouseClick(card.findChild(QPushButton, "allowOnce"), Qt.LeftButton)
+    await asyncio.sleep(0)
+    assert requests[1].future.result() and not requests[0].future.done()
+    assert row.text(2) == "Working"
+    requests[0].future.cancel()
+    await asyncio.sleep(0)
+    engine.acp_activity.emit(replace(other, status="completed", output="One typo"))
+    engine.acp_activity.emit(replace(first, status="failed", output="Folder unavailable"))
+    assert window._activity_link.isHidden() and window._acp_permissions.isHidden()
+    window._header._history.click()
+    window._history.drawer._activity.click()
+    assert "One typo" in board.detail.toPlainText() and row.text(2) == "Completed"
+    board.table.setCurrentItem(board.table.topLevelItem(1))
+    assert "Folder unavailable" in board.detail.toPlainText()
+    board.forget(first.room)
+    assert board.table.topLevelItemCount() == 1
+    board.forget(other.room)
+    assert board.empty.isVisible()

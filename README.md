@@ -319,7 +319,11 @@ In **ACP agents**, add a project name, its local folder and its coding agent. In
 configure `roomkit-code` for the project (use `/setup` in RoomKit Code), or choose an
 installed `claude-agent-acp` or `codex-acp` adapter. **Test connection** opens a project session without sending a prompt. In a text
 or voice conversation, ask the assistant to delegate a task for that project. Permission
-requests from the agent appear in the app. You can ask for progress or cancellation.
+requests show the action and offer **Show details**, **Deny** and **Allow once**.
+Click the activity strip above the message box or open **Conversations → Agent activity**
+to follow tasks across conversations during this app session. Select a task to see its
+latest reported action, review a pending request or read its result. You can also ask
+the assistant to cancel a task.
 While the app stays open, work continues after hangup. A notification announces completion
 and the result appears in the conversation where you asked.
 

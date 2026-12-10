@@ -292,6 +292,7 @@ class ConversationHistory(QObject):
         try:
             await self.window._engine.cancel_project_tasks(conversation_id)
             await self.store.delete(conversation_id)
+            self.window._agent_activity.forget(conversation_id)
         except Exception:
             logger.exception("Could not delete conversation %s", conversation_id)
             if isValid(self.drawer):

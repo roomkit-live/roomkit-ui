@@ -18,6 +18,28 @@ AGENTS = {
 }
 
 
+def action_summary(tool: str, arguments: dict) -> str:
+    """Describe the requested operation without interpreting a shell command's effects."""
+    name = tool.removeprefix("Allow ").removesuffix("?").strip()
+    key = name.casefold()
+    if key in ("shell", "bash") or (key.startswith("run ") and "command" in arguments):
+        return "run a terminal command"
+    if key == "process_start" or (key.startswith("start ") and "command" in arguments):
+        return "start a program"
+    if key in ("read", "edit", "write", "delete"):
+        path = arguments.get("path") or arguments.get("file_path")
+        if isinstance(path, str) and 0 < len(Path(path).name) <= 64:
+            return f"{key} {Path(path).name}"
+        return f"{key} a file"
+    if key == "patch":
+        return "apply a patch"
+    if name and len(name) <= 64 and "\n" not in name:
+        if key.partition(" ")[0] in {"read", "edit", "write", "search", "list", "find"}:
+            return name[:1].lower() + name[1:]
+        return f"use “{name}”"
+    return "perform this action"
+
+
 @dataclass(frozen=True)
 class ACPProject:
     agent: str

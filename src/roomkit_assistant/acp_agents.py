@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from roomkit import ACPChannel, StdioACPTransport
@@ -17,7 +17,7 @@ from roomkit.tasks import (
 )
 from roomkit.tools import PolicyExternalToolHandler, ToolDecision
 
-from roomkit_assistant.acp_projects import ACPProject
+from roomkit_assistant.acp_projects import ACPProject, action_summary
 from roomkit_assistant.cleanup import app_sockets, registered_fds
 from roomkit_assistant.cli_exec import search_path
 
@@ -28,18 +28,28 @@ class ACPPermission:
     tool: str
     arguments: dict
     future: asyncio.Future[bool]
-
-    @property
-    def question(self) -> str:
-        return f"{self.project.label} requests {self.tool} in {self.project.folder}."
+    task: ACPTask | None = None
 
     def answer(self, approved: bool) -> None:
         if not self.future.done():
             self.future.set_result(approved)
 
 
+@dataclass(frozen=True)
+class ACPTask:
+    id: str
+    room: str
+    child_room: str
+    project: ACPProject
+    instruction: str
+    status: str = "running"
+    steps: int = 0
+    last_action: str = ""
+    output: str = ""
+
+
 class _Permissions(PolicyExternalToolHandler):
-    def __init__(self, project: ACPProject, ask: Callable[[ACPPermission], None]) -> None:
+    def __init__(self, project: ACPProject, ask: Callable[[ACPPermission, str], None]) -> None:
         super().__init__()
         self.project = project
         self.ask = ask
@@ -53,7 +63,7 @@ class _Permissions(PolicyExternalToolHandler):
         permission = ACPPermission(
             self.project, tool_name, tool_input, asyncio.get_running_loop().create_future()
         )
-        self.ask(permission)
+        self.ask(permission, kwargs.get("room_id", ""))
         return ToolDecision(approved=await permission.future)
 
 
@@ -98,34 +108,68 @@ class ACPAgents:
         kit: Any,
         ask: Callable[[ACPPermission], None],
         completed: Callable[[str, str, str, str], None],
+        activity: Callable[[ACPTask], None],
     ) -> None:
         self.kit = kit
         self.ask = ask
         self.workers: dict[str, _ProjectTransport] = {}
-        self.running: dict[str, tuple[str, str]] = {}
+        self.running: dict[str, ACPTask] = {}
         self.idle = asyncio.Event()
         self.idle.set()
 
         @kit.hook(HookTrigger.ON_TASK_DELEGATED, HookExecution.ASYNC, name="acp:started")
         async def started(event: Any, _context: Any) -> None:
-            agent = event.metadata["agent_id"]
-            if agent in self.workers:
-                self.running[event.metadata["task_id"]] = (agent, event.room_id)
+            meta = event.metadata
+            if worker := self.workers.get(meta["agent_id"]):
+                task = ACPTask(
+                    meta["task_id"],
+                    event.room_id,
+                    meta["child_room_id"],
+                    worker.project,
+                    meta["task_input"],
+                )
+                self.running[task.id] = task
                 self.idle.clear()
+                activity(task)
+
+        @kit.hook(HookTrigger.ON_TOOL_CALL, HookExecution.ASYNC, name="acp:step")
+        async def step(event: Any, context: Any) -> None:
+            if event.channel_id not in self.workers:
+                return
+            task = self.running.get(context.room.metadata.get("task_id"))
+            if task is not None and task.child_room == event.room_id:
+                action = action_summary(event.name, event.arguments)
+                if event.refused:
+                    action += " (denied)"
+                elif event.cancelled:
+                    action += " (cancelled)"
+                elif event.is_error:
+                    action += " (failed)"
+                task = replace(task, steps=task.steps + 1, last_action=action)
+                self.running[task.id] = task
+                activity(task)
 
         @kit.hook(HookTrigger.ON_TASK_COMPLETED, HookExecution.ASYNC, name="acp:completed")
         async def ended(event: Any, _context: Any) -> None:
             worker = self.workers.get(event.metadata["agent_id"])
             if worker is None:
                 return
-            self.running.pop(event.metadata["task_id"], None)
+            task = self.running.pop(event.metadata["task_id"], None)
             if not self.running:
                 self.idle.set()
             status = str(event.metadata["task_status"])
+            if task is not None:
+                activity(replace(task, status=status, output=event.content.body))
             completed(event.room_id, worker.project.label, status, event.content.body)
 
     def tasks_in(self, room: str) -> list[str]:
-        return [task for task, (_, parent) in self.running.items() if parent == room]
+        return [task.id for task in self.running.values() if task.room == room]
+
+    def _ask(self, permission: ACPPermission, child_room: str) -> None:
+        permission.task = next(
+            (task for task in self.running.values() if task.child_room == child_room), None
+        )
+        self.ask(permission)
 
     @property
     def fds(self) -> frozenset[int]:
@@ -149,12 +193,14 @@ class ACPAgents:
                     transport=transport,
                     cwd=project.folder,
                     name=project.label,
-                    external_tool_handler=_Permissions(project, self.ask),
+                    external_tool_handler=_Permissions(project, self._ask),
                 )
                 self.kit.register_channel(channel)
                 self.workers[key] = transport
             targets.append((key, project.label))
-        keep = {key for key, _ in targets} | {key for key, _ in self.running.values()}
+        keep = {key for key, _ in targets} | {
+            task.project.channel_id for task in self.running.values()
+        }
         for key in self.workers.keys() - keep:
             channel = self.kit.get_channel(key)
             self.kit.unregister_channel(key)
