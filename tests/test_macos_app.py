@@ -11,7 +11,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from roomkit_ui import macos_app
+from roomkit_assistant import macos_app
 
 
 def test_cached_bundle_is_separate_from_python_and_refreshes_on_upgrade(tmp_path, monkeypatch):
@@ -28,7 +28,7 @@ def test_cached_bundle_is_separate_from_python_and_refreshes_on_upgrade(tmp_path
     assert executable.stat().st_ino != source.stat().st_ino
     info = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
     assert info["NSCameraUsageDescription"] and info["NSMicrophoneUsageDescription"]
-    assert info["CFBundleIdentifier"] == "com.roomkit.ui.development"
+    assert info["CFBundleIdentifier"] == "com.roomkit.assistant.development"
     assert sign.call_args.args[0][-1] == str(bundle)
     cached_mtime = executable.stat().st_mtime_ns
     assert macos_app.prepare_app(venv, bundle) == executable
@@ -62,7 +62,7 @@ def test_relaunch_preserves_venv_arguments_and_environment(tmp_path, monkeypatch
             platform="darwin",
             executable=str(python),
             prefix=str(python.parent.parent),
-            argv=["roomkit-ui", "example-argument"],
+            argv=["roomkit-assistant", "example-argument"],
         ),
     )
     monkeypatch.setattr(macos_app, "data_dir", lambda: tmp_path)
@@ -76,7 +76,7 @@ def test_relaunch_preserves_venv_arguments_and_environment(tmp_path, monkeypatch
     macos_app.relaunch_camera_if_needed()
     path, argv, env = execute.call_args.args
     assert path == executable
-    assert argv == [str(executable), "-m", "roomkit_ui.camera_capture", "example-argument"]
+    assert argv == [str(executable), "-m", "roomkit_assistant.camera_capture", "example-argument"]
     assert env["__PYVENV_LAUNCHER__"] == str(python)
     assert env["ROOMKIT_TEST_VALUE"] == "keep this value"
     assert env[macos_app._RELAUNCH] == "1"
@@ -113,7 +113,7 @@ def test_native_bundle_keeps_venv_and_exposes_camera_declaration(tmp_path):
     executable = macos_app.prepare_app(python, tmp_path / "RoomKit UI.app")
     code = (
         "import json, os, sys; "
-        "from roomkit_ui.macos_app import camera_usage_declared; "
+        "from roomkit_assistant.macos_app import camera_usage_declared; "
         "print(json.dumps([sys.executable, sys.prefix, camera_usage_declared(), "
         "'__PYVENV_LAUNCHER__' in os.environ]))"
     )
@@ -130,7 +130,7 @@ def test_native_bundle_keeps_venv_and_exposes_camera_declaration(tmp_path):
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="macOS source process relaunch")
 def test_native_relaunch_returns_to_entrypoint_without_camera_or_venv_changes(tmp_path):
-    package = tmp_path / "roomkit_ui"
+    package = tmp_path / "roomkit_assistant"
     package.mkdir()
     package.joinpath("__init__.py").write_text(
         f"__path__.append({str(Path(macos_app.__file__).parent)!r})\n"
@@ -138,14 +138,14 @@ def test_native_relaunch_returns_to_entrypoint_without_camera_or_venv_changes(tm
     package.joinpath("camera_capture.py").write_text(
         "import json, os, sys\n"
         "from pathlib import Path\n"
-        "from roomkit_ui import macos_app\n"
+        "from roomkit_assistant import macos_app\n"
         f"macos_app.data_dir = lambda: Path({str(tmp_path / 'data')!r})\n"
         "macos_app.relaunch_camera_if_needed()\n"
         "print(json.dumps([sys.executable, sys.prefix, macos_app.camera_usage_declared(), "
         "sys.argv[1:], macos_app._RELAUNCH in os.environ]))\n"
     )
     result = subprocess.run(
-        [sys.executable, "-m", "roomkit_ui.camera_capture", "argument with spaces"],
+        [sys.executable, "-m", "roomkit_assistant.camera_capture", "argument with spaces"],
         cwd=tmp_path,
         env=dict(os.environ, PYTHONPATH=str(tmp_path)),
         check=True,

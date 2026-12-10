@@ -7,8 +7,8 @@ import socket
 
 import pytest
 
-from roomkit_ui.mcp_config import invalid_header_lines, parse_mcp_headers
-from roomkit_ui.mcp_manager import MCPManager
+from roomkit_assistant.mcp_config import invalid_header_lines, parse_mcp_headers
+from roomkit_assistant.mcp_manager import MCPManager
 
 TOKEN = "Bearer s3cret"
 
@@ -78,7 +78,7 @@ async def test_a_streamable_http_server_gets_the_headers(guarded_server, headers
 def test_the_settings_page_edits_the_headers_of_an_http_server(qapp):
     import shiboken6
 
-    from roomkit_ui.widgets.settings.mcp_page import MCP_TRANSPORTS, _MCPPage
+    from roomkit_assistant.widgets.settings.mcp_page import MCP_TRANSPORTS, _MCPPage
 
     page = _MCPPage({})
     try:

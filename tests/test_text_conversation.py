@@ -8,9 +8,9 @@ from PySide6.QtTest import QTest
 from test_engine_text import SETTINGS, TestProvider
 from test_engine_text import setup_text as setup_text
 
-from roomkit_ui.conversations import ConversationStore
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.conversations import ConversationStore
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.widgets.main_window import MainWindow
 
 
 async def until(predicate):
@@ -20,11 +20,13 @@ async def until(predicate):
 
 
 def configure(monkeypatch, settings):
-    monkeypatch.setattr("roomkit_ui.widgets.main_window.load_settings", lambda: dict(settings))
+    monkeypatch.setattr(
+        "roomkit_assistant.widgets.main_window.load_settings", lambda: dict(settings)
+    )
 
 
 def test_settings_close_enables_or_disables_input_without_restart(qtbot, monkeypatch):
-    monkeypatch.setattr("roomkit_ui.text_chat.is_available", lambda _: True)
+    monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _: True)
     settings = {**SETTINGS, "anthropic_api_key": ""}
     configure(monkeypatch, settings)
     window = MainWindow()

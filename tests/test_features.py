@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from roomkit_ui.features import (
+from roomkit_assistant.features import (
     AI_PROVIDER_FEATURES,
     EXCLUSIVE_EXTRAS,
     FEATURES,
@@ -52,7 +52,7 @@ def test_aggregate_all_covers_every_installable_feature(declared_extras):
     (torch, several GB for an optional voice) and smart-turn, which cannot
     share an environment with it.  pocket-tts and vui stay out too: they pull
     torch.  Any *other* omission means a
-    user who installed ``roomkit-ui[all]`` still hits a missing backend, which
+    user who installed ``roomkit-assistant[all]`` still hits a missing backend, which
     is the exact failure this registry exists to prevent.
     """
     data = tomllib.loads(PYPROJECT.read_text())
@@ -66,8 +66,8 @@ def test_aggregate_all_covers_every_installable_feature(declared_extras):
             continue
         reached.add(name)
         for req in extras.get(name, []):
-            if req.startswith("roomkit-ui[") and req.endswith("]"):
-                frontier.extend(req[len("roomkit-ui[") : -1].split(","))
+            if req.startswith("roomkit-assistant[") and req.endswith("]"):
+                frontier.extend(req[len("roomkit-assistant[") : -1].split(","))
 
     expected = {f.extra for f in FEATURES.values()} - EXCLUSIVE_EXTRAS - {"pocket-tts", "vui"}
     assert expected <= reached, f"not reachable from [all]: {sorted(expected - reached)}"
@@ -101,10 +101,10 @@ def test_provider_maps_point_at_known_features(provider_map):
 
 def test_settings_combos_cover_every_offered_provider():
     """Every provider the UI offers must resolve, or be core-only on purpose."""
-    from roomkit_ui.image_generation import IMAGE_PROVIDERS
-    from roomkit_ui.vc_agent import SPEAK_POLICIES
-    from roomkit_ui.widgets.settings.realtime_catalogs import PROVIDERS as RT_PROVIDERS
-    from roomkit_ui.widgets.settings.voice_setup import (
+    from roomkit_assistant.image_generation import IMAGE_PROVIDERS
+    from roomkit_assistant.vc_agent import SPEAK_POLICIES
+    from roomkit_assistant.widgets.settings.realtime_catalogs import PROVIDERS as RT_PROVIDERS
+    from roomkit_assistant.widgets.settings.voice_setup import (
         VC_LLM_PROVIDERS,
         VC_STT_PROVIDERS,
         VC_TTS_PROVIDERS,
@@ -126,17 +126,17 @@ def test_settings_combos_cover_every_offered_provider():
 
 
 def test_install_command_names_the_distribution_and_extra():
-    assert install_command("gemini") == "pip install 'roomkit-ui[gemini]'"
+    assert install_command("gemini") == "pip install 'roomkit-assistant[gemini]'"
 
 
 def test_unavailable_reason_is_none_when_installed(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.features.is_available", lambda key: True)
+    monkeypatch.setattr("roomkit_assistant.features.is_available", lambda key: True)
     assert unavailable_reason("gradium") is None
 
 
 def test_require_raises_pointing_at_the_components_tab(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.features.is_available", lambda key: False)
-    monkeypatch.setattr("roomkit_ui.features.sys.frozen", False, raising=False)
+    monkeypatch.setattr("roomkit_assistant.features.is_available", lambda key: False)
+    monkeypatch.setattr("roomkit_assistant.features.sys.frozen", False, raising=False)
     with pytest.raises(FeatureUnavailableError) as excinfo:
         require("gradium")
     message = str(excinfo.value)
@@ -148,8 +148,8 @@ def test_require_raises_pointing_at_the_components_tab(monkeypatch):
 
 def test_frozen_build_does_not_tell_users_to_pip_install(monkeypatch):
     """A .app cannot be completed with pip — saying so would send users nowhere."""
-    monkeypatch.setattr("roomkit_ui.features.is_available", lambda key: False)
-    monkeypatch.setattr("roomkit_ui.features.sys", type("S", (), {"frozen": True})())
+    monkeypatch.setattr("roomkit_assistant.features.is_available", lambda key: False)
+    monkeypatch.setattr("roomkit_assistant.features.sys", type("S", (), {"frozen": True})())
     reason = unavailable_reason("gradium")
     assert reason is not None
     assert "pip install" not in reason
@@ -169,7 +169,7 @@ def test_report_lists_every_feature():
 def _report_on(monkeypatch, encoding: str) -> str:
     """Print the report to a stream in *encoding*, with one feature missing."""
     monkeypatch.setattr(
-        "roomkit_ui.features.missing_modules",
+        "roomkit_assistant.features.missing_modules",
         lambda key: ("gradium",) if key == "gradium" else (),
     )
     raw = io.BytesIO()

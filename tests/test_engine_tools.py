@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from roomkit_ui import settings as settings_module
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_tools import compose_attitude_prompt
+from roomkit_assistant import settings as settings_module
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_tools import compose_attitude_prompt
 
 
 def test_compose_attitude_prompt_appends_section():
@@ -64,7 +64,7 @@ async def test_an_unknown_attitude_is_refused_listing_the_custom_ones_too(engine
 
 
 def test_the_session_prompt_appends_the_selected_attitude(qapp):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     prompt = engine._compose_session_prompt(
@@ -97,7 +97,7 @@ async def test_an_attitude_change_keeps_the_memory_of_past_sessions(engine):
 
 
 def test_a_new_session_starts_without_the_last_ones_recap(qapp):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     engine._memory_recap = "## Memory of previous conversations"
@@ -106,7 +106,7 @@ def test_a_new_session_starts_without_the_last_ones_recap(qapp):
 
 
 def test_the_session_prompt_without_an_attitude_is_the_users(qapp):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
 
@@ -116,7 +116,7 @@ def test_the_session_prompt_without_an_attitude_is_the_users(qapp):
 def test_session_info_reports_tools_skills_and_failed_servers(qapp):
     from types import SimpleNamespace
 
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     engine._mcp = SimpleNamespace(

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from roomkit_ui import paths
+from roomkit_assistant import paths
 
 
 @pytest.fixture

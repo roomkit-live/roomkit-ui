@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from roomkit_ui import model_manager
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_vc_helpers import warm_up
+from roomkit_assistant import model_manager
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_vc_helpers import warm_up
 
 
 class Model:

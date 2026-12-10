@@ -11,8 +11,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from roomkit_ui import gguf_models as hub
-from roomkit_ui.providers.llamacpp import local_model
+from roomkit_assistant import gguf_models as hub
+from roomkit_assistant.providers.llamacpp import local_model
 
 COMMIT = "a" * 40
 REPO = "acme/Tiny-GGUF"

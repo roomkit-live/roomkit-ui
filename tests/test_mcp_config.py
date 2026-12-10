@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from roomkit_ui.mcp_config import (
+from roomkit_assistant.mcp_config import (
     enabled_mcp_servers,
     has_enabled_mcp_servers,
     parse_mcp_servers,

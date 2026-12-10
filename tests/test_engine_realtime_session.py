@@ -8,7 +8,7 @@ class are injected parameters, so fakes capture the constructor call.
 
 import pytest
 
-from roomkit_ui.engine import Engine
+from roomkit_assistant.engine import Engine
 
 
 class _FakeChannel:

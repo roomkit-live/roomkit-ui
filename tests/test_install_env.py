@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from roomkit_ui import install_env
-from roomkit_ui.install_env import (
+from roomkit_assistant import install_env
+from roomkit_assistant.install_env import (
     InstallKind,
     install_kind,
     uv_tool_install_argv,
@@ -17,17 +17,20 @@ from roomkit_ui.install_env import (
 RECEIPT = """\
 [tool]
 requirements = [
-    { name = "roomkit-ui", extras = ["all", "smart-turn"] },
+    { name = "roomkit-assistant", extras = ["all", "smart-turn"] },
     { name = "rich", specifier = ">=13" },
 ]
 python = "3.12"
 entrypoints = [
-    { name = "roomkit-ui", install-path = "/home/u/.local/bin/roomkit-ui", from = "roomkit-ui" },
+    { name = "roomkit-assistant", install-path = "/home/u/.local/bin/roomkit-assistant", \
+from = "roomkit-assistant" },
+    { name = "roomkit-ui", install-path = "/home/u/.local/bin/roomkit-ui", \
+from = "roomkit-assistant" },
 ]
 """
 
 
-def _tool_env(tmp_path, receipt=RECEIPT, name="roomkit-ui"):
+def _tool_env(tmp_path, receipt=RECEIPT, name="roomkit-assistant"):
     env = tmp_path / "tools" / name
     env.mkdir(parents=True)
     (env / "uv-receipt.toml").write_text(receipt)
@@ -62,7 +65,7 @@ def test_a_receipt_extra_spelled_otherwise_is_still_exclusive(tmp_path):
 
 def test_a_receipt_of_another_tool_or_folder_is_not_ours(tmp_path):
     assert uv_tool_receipt(_tool_env(tmp_path, name="httpx")) is None
-    other = RECEIPT.replace('name = "roomkit-ui", extras', 'name = "httpx", extras')
+    other = RECEIPT.replace('name = "roomkit-assistant", extras', 'name = "httpx", extras')
     assert uv_tool_receipt(_tool_env(tmp_path / "b", other)) is None
     assert uv_tool_receipt(tmp_path) is None  # no receipt at all
     assert uv_tool_receipt(_tool_env(tmp_path / "c", "not toml [")) is None
@@ -108,12 +111,12 @@ def test_the_install_keeps_the_environment_python_and_never_pins_the_app(tmp_pat
         "3.12",
         "--with",
         "rich>=13",
-        "roomkit-ui[all,gemini]>=0.3",  # the user's own constraint stays
+        "roomkit-assistant[all,gemini]>=0.3",  # the user's own constraint stays
     )
     # An update moves the app: --upgrade, and the user's constraint goes.
     upgrade = uv_tool_install_argv("/bin/uv", receipt, ("all",), upgrade=True)
     assert upgrade[:6] == ("/bin/uv", "tool", "install", "--upgrade", "--python", "3.12")
-    assert upgrade[-1] == "roomkit-ui[all]"
+    assert upgrade[-1] == "roomkit-assistant[all]"
 
 
 def test_without_a_recorded_python_the_running_one_is_named(tmp_path):
@@ -122,7 +125,7 @@ def test_without_a_recorded_python_the_running_one_is_named(tmp_path):
     argv = uv_tool_install_argv("uv", receipt, ())
 
     assert argv[3:5] == ("--python", "{}.{}".format(*sys.version_info[:2]))
-    assert argv[-1] == "roomkit-ui"
+    assert argv[-1] == "roomkit-assistant"
 
 
 def test_an_exclusive_extra_replaces_the_other_and_others_join():
@@ -152,7 +155,12 @@ def test_a_uv_tool_environment_is_known_by_its_receipt(python_install, tmp_path)
 
 
 def test_a_pipx_environment_is_known_by_its_metadata(python_install, tmp_path):
-    metadata = {"main_package": {"package": "roomkit-ui", "package_or_url": "roomkit-ui[all]"}}
+    metadata = {
+        "main_package": {
+            "package": "roomkit-assistant",
+            "package_or_url": "roomkit-assistant[all]",
+        }
+    }
     (tmp_path / "env" / "pipx_metadata.json").write_text(json.dumps(metadata))
 
     assert install_kind() is InstallKind.PIPX
@@ -177,5 +185,5 @@ def test_a_built_app_from_the_homebrew_cask_says_so(monkeypatch, tmp_path):
     monkeypatch.delenv("HOMEBREW_PREFIX", raising=False)
 
     assert install_kind() is InstallKind.FROZEN
-    (tmp_path / "Caskroom" / "roomkit-ui").mkdir(parents=True)
+    (tmp_path / "Caskroom" / "roomkit-assistant").mkdir(parents=True)
     assert install_kind() is InstallKind.HOMEBREW

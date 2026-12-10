@@ -10,8 +10,8 @@ import time
 
 from PySide6.QtCore import QObject, Signal
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.watchdog import _SPEECH_LEVEL, SessionWatchdog
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.watchdog import _SPEECH_LEVEL, SessionWatchdog
 
 
 class _FakeEngine(QObject):

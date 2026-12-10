@@ -18,7 +18,7 @@ from roomkit.voice import VoiceSession
 from roomkit.voice.backends import LocalAudioBackend
 from roomkit.voice.capture import MockCaptureSource
 
-from roomkit_ui.engine import Engine
+from roomkit_assistant.engine import Engine
 
 
 @pytest.fixture

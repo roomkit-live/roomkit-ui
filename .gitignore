@@ -13,4 +13,4 @@ build/
 *.log
 .env
 tasks/
-/src/roomkit_ui/third_party.json
+/src/roomkit_assistant/third_party.json

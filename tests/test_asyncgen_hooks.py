@@ -12,7 +12,7 @@ import sys
 
 import qasync
 
-from roomkit_ui.app import install_asyncgen_hooks
+from roomkit_assistant.app import install_asyncgen_hooks
 
 
 def test_a_stream_left_with_break_runs_its_finally_on_the_qasync_loop(qapp):

@@ -5,12 +5,12 @@ import sys
 
 import pytest
 
-from roomkit_ui import components as comp
-from roomkit_ui import features
-from roomkit_ui.components import Installer, component_of, components, install_plan
-from roomkit_ui.features import FEATURES
+from roomkit_assistant import components as comp
+from roomkit_assistant import features
+from roomkit_assistant.components import Installer, component_of, components, install_plan
+from roomkit_assistant.features import FEATURES
 
-VERSION = importlib.metadata.version("roomkit-ui")
+VERSION = importlib.metadata.version("roomkit-assistant")
 
 
 @pytest.fixture
@@ -34,17 +34,17 @@ def test_the_environment_is_looked_up_once_for_every_component(environment):
 
 
 def test_after_a_refresh_the_new_version_is_the_one_pinned(environment):
-    installed = {"roomkit-ui": "1.0.0"}
+    installed = {"roomkit-assistant": "1.0.0"}
     real = importlib.metadata.version
     environment.setattr(
         importlib.metadata, "version", lambda name: installed.get(name) or real(name)
     )
-    assert install_plan(component_of("gemini")).argv[-1] == "roomkit-ui[gemini]==1.0.0"
+    assert install_plan(component_of("gemini")).argv[-1] == "roomkit-assistant[gemini]==1.0.0"
 
-    installed["roomkit-ui"] = "1.1.0"  # an app update ran
+    installed["roomkit-assistant"] = "1.1.0"  # an app update ran
     comp.refresh()
 
-    assert install_plan(component_of("gemini")).argv[-1] == "roomkit-ui[gemini]==1.1.0"
+    assert install_plan(component_of("gemini")).argv[-1] == "roomkit-assistant[gemini]==1.1.0"
 
 
 def test_each_feature_comes_with_exactly_one_component():
@@ -66,9 +66,9 @@ def test_the_app_installs_its_own_extra_pinned_to_its_version(environment):
         "install",
         "--python",
         sys.executable,
-        f"roomkit-ui[gemini]=={VERSION}",
+        f"roomkit-assistant[gemini]=={VERSION}",
     )
-    assert plan.command.endswith(f"'roomkit-ui[gemini]=={VERSION}'")
+    assert plan.command.endswith(f"'roomkit-assistant[gemini]=={VERSION}'")
 
 
 def test_without_uv_the_environments_pip_installs_it(environment):
@@ -77,7 +77,13 @@ def test_without_uv_the_environments_pip_installs_it(environment):
 
     plan = install_plan(component_of("gemini"))
 
-    assert plan.argv == (sys.executable, "-m", "pip", "install", f"roomkit-ui[gemini]=={VERSION}")
+    assert plan.argv == (
+        sys.executable,
+        "-m",
+        "pip",
+        "install",
+        f"roomkit-assistant[gemini]=={VERSION}",
+    )
 
 
 def test_without_uv_or_pip_the_user_gets_the_command(environment):
@@ -87,7 +93,7 @@ def test_without_uv_or_pip_the_user_gets_the_command(environment):
     plan = install_plan(component_of("gemini"))
 
     assert plan.how is Installer.COMMAND
-    assert plan.command == f"pip install 'roomkit-ui[gemini]=={VERSION}'"
+    assert plan.command == f"pip install 'roomkit-assistant[gemini]=={VERSION}'"
 
 
 def test_a_source_checkout_gets_the_uv_sync_that_keeps_what_is_there(monkeypatch, tmp_path):
@@ -134,7 +140,7 @@ def test_an_exclusive_extra_names_the_one_it_would_break(environment):
 
 RECEIPT = """\
 [tool]
-requirements = [{ name = "roomkit-ui", extras = ["all", "smart-turn"] }, { name = "rich" }]
+requirements = [{ name = "roomkit-assistant", extras = ["all", "smart-turn"] }, { name = "rich" }]
 python = "3.12"
 """
 
@@ -142,7 +148,7 @@ python = "3.12"
 @pytest.fixture
 def tool_env(environment, tmp_path):
     """A uv tool environment the app runs in, on Linux."""
-    env = tmp_path / "tools" / "roomkit-ui"
+    env = tmp_path / "tools" / "roomkit-assistant"
     env.mkdir(parents=True)
     (env / "uv-receipt.toml").write_text(RECEIPT)
     environment.setattr(comp.sys, "prefix", str(env))
@@ -164,7 +170,7 @@ def test_a_uv_tool_install_goes_through_its_receipt_so_upgrades_keep_it(tool_env
         "3.12",
         "--with",
         "rich",
-        "roomkit-ui[all,smart-turn,gemini]",
+        "roomkit-assistant[all,smart-turn,gemini]",
     )
     assert ("UV_TOOL_DIR", str(tool_env.parent)) in plan.env
     assert plan.note == ""
@@ -173,7 +179,7 @@ def test_a_uv_tool_install_goes_through_its_receipt_so_upgrades_keep_it(tool_env
 def test_an_exclusive_component_replaces_the_receipts_other_one(tool_env):
     plan = install_plan(component_of("qwen3-tts"))
 
-    assert plan.argv[-1] == "roomkit-ui[all,qwen3-tts]"
+    assert plan.argv[-1] == "roomkit-assistant[all,qwen3-tts]"
 
 
 def test_components_an_older_version_added_join_the_receipt(tool_env, environment):
@@ -181,20 +187,20 @@ def test_components_an_older_version_added_join_the_receipt(tool_env, environmen
 
     plan = install_plan(component_of("gemini"))
 
-    assert plan.argv[-1] == "roomkit-ui[all,smart-turn,anthropic,gemini]"
+    assert plan.argv[-1] == "roomkit-assistant[all,smart-turn,anthropic,gemini]"
 
 
 def test_on_windows_a_uv_tool_install_keeps_uv_pip_and_says_an_upgrade_drops_it(
     tool_env, environment
 ):
-    # uv tool install would rewrite roomkit-ui.exe, which Windows keeps locked.
+    # uv tool install would rewrite roomkit-assistant.exe, which Windows keeps locked.
     environment.setattr(comp.sys, "platform", "win32")
 
     plan = install_plan(component_of("gemini"))
 
     assert plan.argv[1:3] == ("pip", "install")
-    assert plan.argv[-1] == f"roomkit-ui[gemini]=={VERSION}"
-    assert "uv tool install 'roomkit-ui[gemini]'" in plan.note
+    assert plan.argv[-1] == f"roomkit-assistant[gemini]=={VERSION}"
+    assert "uv tool install 'roomkit-assistant[gemini]'" in plan.note
 
 
 def test_a_receipt_the_app_cannot_rebuild_keeps_uv_pip(tool_env):

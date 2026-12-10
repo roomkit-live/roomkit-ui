@@ -8,16 +8,16 @@ import pytest
 import shiboken6
 from PySide6.QtWidgets import QApplication
 
-from roomkit_ui import component_installer as ci
-from roomkit_ui import update_check
-from roomkit_ui.components import Installer, InstallPlan
-from roomkit_ui.install_env import InstallKind
-from roomkit_ui.settings import load_setting, load_settings, save_settings
-from roomkit_ui.update_check import CHECK_EVERY, UpdateService
-from roomkit_ui.updates import LatestRelease
-from roomkit_ui.widgets import update_notice
-from roomkit_ui.widgets.settings import about_page
-from roomkit_ui.widgets.update_notice import UpdateNotice
+from roomkit_assistant import component_installer as ci
+from roomkit_assistant import update_check
+from roomkit_assistant.components import Installer, InstallPlan
+from roomkit_assistant.install_env import InstallKind
+from roomkit_assistant.settings import load_setting, load_settings, save_settings
+from roomkit_assistant.update_check import CHECK_EVERY, UpdateService
+from roomkit_assistant.updates import LatestRelease
+from roomkit_assistant.widgets import update_notice
+from roomkit_assistant.widgets.settings import about_page
+from roomkit_assistant.widgets.update_notice import UpdateNotice
 
 NOW = 1_800_000_000.0
 
@@ -185,7 +185,7 @@ def test_the_about_switch_round_trips_through_settings(service):
 
 def test_about_offers_a_newer_release_with_its_notes(service, monkeypatch):
     save_settings({"update_latest": "0.4.0"})
-    plan = InstallPlan(Installer.APP, argv=("uv",), command="uv tool upgrade roomkit-ui")
+    plan = InstallPlan(Installer.APP, argv=("uv",), command="uv tool upgrade roomkit-assistant")
     monkeypatch.setattr(update_check.updates, "update_plan", lambda kind: plan)
     page = about_page._AboutPage({})
     try:
@@ -216,7 +216,7 @@ def test_about_says_up_to_date_after_a_check(service):
 def command_plan(monkeypatch):
     plan = InstallPlan(
         Installer.COMMAND,
-        command="brew upgrade --cask roomkit-ui",
+        command="brew upgrade --cask roomkit-assistant",
         note="Installed with Homebrew.",
     )
     monkeypatch.setattr(update_check.updates, "update_plan", lambda kind: plan)
@@ -257,7 +257,7 @@ def test_where_the_user_updates_the_command_is_copied(service, command_plan):
     try:
         notice._update.click()
 
-        assert QApplication.clipboard().text() == "brew upgrade --cask roomkit-ui"
+        assert QApplication.clipboard().text() == "brew upgrade --cask roomkit-assistant"
         assert "Installed with Homebrew." in notice._label.text()
     finally:
         shiboken6.delete(notice)

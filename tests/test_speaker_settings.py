@@ -3,13 +3,13 @@
 import shiboken6
 from PySide6.QtWidgets import QLabel
 
-from roomkit_ui.speaker_manager import SpeakerProfile
-from roomkit_ui.widgets.settings.speakers_page import _SpeakersPage
+from roomkit_assistant.speaker_manager import SpeakerProfile
+from roomkit_assistant.widgets.settings.speakers_page import _SpeakersPage
 
 
 def test_speaker_refresh_removes_old_rows_immediately(qapp, monkeypatch):
     profiles = []
-    monkeypatch.setattr("roomkit_ui.speaker_manager.load_speakers", lambda: profiles)
+    monkeypatch.setattr("roomkit_assistant.speaker_manager.load_speakers", lambda: profiles)
     page = _SpeakersPage({})
     try:
         page.show()
@@ -29,8 +29,10 @@ def test_speaker_refresh_removes_old_rows_immediately(qapp, monkeypatch):
 
 
 def test_missing_speaker_model_gives_feedback_and_preserves_settings(qapp, monkeypatch):
-    monkeypatch.setattr("roomkit_ui.speaker_manager.load_speakers", lambda: [])
-    monkeypatch.setattr("roomkit_ui.model_manager.is_speaker_model_downloaded", lambda _: False)
+    monkeypatch.setattr("roomkit_assistant.speaker_manager.load_speakers", lambda: [])
+    monkeypatch.setattr(
+        "roomkit_assistant.model_manager.is_speaker_model_downloaded", lambda _: False
+    )
     page = _SpeakersPage(
         {
             "diarization_enabled": True,
@@ -66,7 +68,7 @@ def test_a_speaker_row_opens_no_window_of_its_own(qapp, monkeypatch, window_show
         SpeakerProfile(name="Camille", embeddings=[[1.0]], is_primary=True),
         SpeakerProfile(name="Marc", embeddings=[[1.0]], is_primary=False),
     ]
-    monkeypatch.setattr("roomkit_ui.speaker_manager.load_speakers", lambda: profiles)
+    monkeypatch.setattr("roomkit_assistant.speaker_manager.load_speakers", lambda: profiles)
     page = _SpeakersPage({})
     try:
         assert window_shows == []

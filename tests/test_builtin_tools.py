@@ -2,8 +2,8 @@
 
 import json
 
-from roomkit_ui.builtin_tools import BUILTIN_TOOLS, handle_builtin_tool
-from roomkit_ui.settings import save_settings
+from roomkit_assistant.builtin_tools import BUILTIN_TOOLS, handle_builtin_tool
+from roomkit_assistant.settings import save_settings
 
 
 def test_unknown_tool_returns_none():
@@ -23,7 +23,7 @@ def test_get_current_time():
 
 def test_get_roomkit_info():
     out = json.loads(handle_builtin_tool("get_roomkit_info"))
-    assert "roomkit" in out and "roomkit_ui" in out
+    assert "roomkit" in out and "roomkit_assistant" in out
 
 
 def test_list_attitudes_includes_presets_and_custom():

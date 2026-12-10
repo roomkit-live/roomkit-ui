@@ -5,9 +5,9 @@ import time
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
-import roomkit_ui.widgets.chat_bubble as bubble_mod
-from roomkit_ui.theme import colors
-from roomkit_ui.widgets.chat_view import ChatView
+import roomkit_assistant.widgets.chat_bubble as bubble_mod
+from roomkit_assistant.theme import colors
+from roomkit_assistant.widgets.chat_view import ChatView
 
 
 def test_a_bare_address_becomes_a_link_but_not_in_code():

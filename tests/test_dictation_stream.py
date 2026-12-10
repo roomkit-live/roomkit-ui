@@ -10,10 +10,10 @@ from roomkit.voice import AudioFrame, TranscriptionResult
 from roomkit.voice.capture import MockCaptureSource
 from roomkit.voice.stt import MockSTTProvider
 
-from roomkit_ui import stt_engine, stt_sessions
-from roomkit_ui.dictation_stream import DictationStream
-from roomkit_ui.engine_audio import local_audio_backend
-from roomkit_ui.stt_engine import DictationState, STTEngine
+from roomkit_assistant import stt_engine, stt_sessions
+from roomkit_assistant.dictation_stream import DictationStream
+from roomkit_assistant.engine_audio import local_audio_backend
+from roomkit_assistant.stt_engine import DictationState, STTEngine
 
 
 async def until(predicate):

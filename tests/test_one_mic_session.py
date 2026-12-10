@@ -19,8 +19,8 @@ from roomkit.voice.capture import MockCaptureSource
 from roomkit.voice.pipeline import AudioPipelineConfig
 from roomkit.voice.stt import MockSTTProvider
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_audio import local_audio_backend
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_audio import local_audio_backend
 
 
 @pytest.fixture

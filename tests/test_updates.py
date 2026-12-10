@@ -6,14 +6,14 @@ import sys
 import httpx
 import pytest
 
-from roomkit_ui import updates
-from roomkit_ui.components import Installer, shown_command
-from roomkit_ui.install_env import InstallKind
-from roomkit_ui.updates import fetch_latest, final_version, is_newer, update_plan
+from roomkit_assistant import updates
+from roomkit_assistant.components import Installer, shown_command
+from roomkit_assistant.install_env import InstallKind
+from roomkit_assistant.updates import fetch_latest, final_version, is_newer, update_plan
 
 RECEIPT = """\
 [tool]
-requirements = [{ name = "roomkit-ui", extras = ["all"] }]
+requirements = [{ name = "roomkit-assistant", extras = ["all"] }]
 python = "3.12"
 """
 
@@ -115,7 +115,7 @@ def linux(monkeypatch):
 
 @pytest.fixture
 def tool_env(linux, tmp_path):
-    env = tmp_path / "tools" / "roomkit-ui"
+    env = tmp_path / "tools" / "roomkit-assistant"
     env.mkdir(parents=True)
     (env / "uv-receipt.toml").write_text(RECEIPT)
     linux.setattr(updates.sys, "prefix", str(env))
@@ -128,7 +128,7 @@ def test_a_receipt_recording_every_component_is_upgraded_as_it_stands(tool_env, 
     plan = update_plan(InstallKind.UV_TOOL)
 
     assert plan.how is Installer.APP
-    assert plan.argv == ("/usr/bin/uv", "tool", "upgrade", "roomkit-ui")
+    assert plan.argv == ("/usr/bin/uv", "tool", "upgrade", "roomkit-assistant")
     assert ("UV_TOOL_DIR", str(tool_env.parent)) in plan.env
 
 
@@ -144,9 +144,9 @@ def test_components_outside_the_receipt_join_it_on_the_way(tool_env, linux):
         "--upgrade",
         "--python",
         "3.12",
-        "roomkit-ui[all,smart-turn]",
+        "roomkit-assistant[all,smart-turn]",
     )
-    assert plan.command.endswith("'roomkit-ui[all,smart-turn]'")
+    assert plan.command.endswith("'roomkit-assistant[all,smart-turn]'")
 
 
 def test_a_receipt_the_app_cannot_rebuild_is_upgraded_as_it_stands(tool_env, linux):
@@ -167,7 +167,9 @@ def test_on_windows_the_user_runs_it_once_the_app_has_quit(tool_env, linux):
     assert plan.how is Installer.COMMAND
     # The user's shell lacks the UV_TOOL_DIR the app would have set.
     tools = tool_env.parent
-    assert plan.command == f"$env:UV_TOOL_DIR='{tools}'; /usr/bin/uv tool upgrade roomkit-ui"
+    assert (
+        plan.command == f"$env:UV_TOOL_DIR='{tools}'; /usr/bin/uv tool upgrade roomkit-assistant"
+    )
     assert plan.note.startswith("Quit RoomKit UI first, then run it in PowerShell")
 
 
@@ -180,26 +182,30 @@ def test_on_windows_a_program_path_with_a_space_is_one_powershell_runs(tool_env,
 
     command = update_plan(InstallKind.UV_TOOL).command
 
-    assert command.endswith(r"& 'C:\Users\Jane Doe\.local\bin\uv.exe' tool upgrade roomkit-ui")
+    assert command.endswith(
+        r"& 'C:\Users\Jane Doe\.local\bin\uv.exe' tool upgrade roomkit-assistant"
+    )
 
 
 def test_a_shown_command_quotes_what_powershell_would_read_as_syntax(linux):
     linux.setattr(updates.sys, "platform", "win32")
 
-    command = shown_command(("uv", "tool", "install", "roomkit-ui[all]", "--with", "foo>=1,<2"))
+    command = shown_command(
+        ("uv", "tool", "install", "roomkit-assistant[all]", "--with", "foo>=1,<2")
+    )
 
-    assert command == "uv tool install 'roomkit-ui[all]' --with 'foo>=1,<2'"
+    assert command == "uv tool install 'roomkit-assistant[all]' --with 'foo>=1,<2'"
 
 
 def test_pipx_upgrades_its_own_environment(linux, tmp_path):
-    env = tmp_path / "pipx" / "venvs" / "roomkit-ui"
+    env = tmp_path / "pipx" / "venvs" / "roomkit-assistant"
     env.mkdir(parents=True)
     linux.setattr(updates.sys, "prefix", str(env))
     linux.setattr(updates.shutil, "which", lambda *_a, **_k: "/usr/bin/pipx")
 
     plan = update_plan(InstallKind.PIPX)
 
-    assert plan.argv == ("/usr/bin/pipx", "upgrade", "roomkit-ui")
+    assert plan.argv == ("/usr/bin/pipx", "upgrade", "roomkit-assistant")
     assert plan.env == (("PIPX_HOME", str(tmp_path / "pipx")),)
 
 
@@ -214,15 +220,15 @@ def test_a_pip_environment_upgrades_the_app_with_what_it_carries(linux):
     plan = update_plan(InstallKind.PIP)
 
     assert plan.how is Installer.APP
-    assert plan.argv == ("uv", "pip", "install", "-U", "roomkit-ui[anthropic,local-voice]")
+    assert plan.argv == ("uv", "pip", "install", "-U", "roomkit-assistant[anthropic,local-voice]")
 
 
 def test_the_upgrade_moves_only_the_app_with_uv_pip(linux):
-    from roomkit_ui import components
+    from roomkit_assistant import components
 
     linux.setattr(components, "uv_path", lambda: "/usr/bin/uv")
 
-    argv = components.installer_argv("roomkit-ui[gemini]", upgrade=True)
+    argv = components.installer_argv("roomkit-assistant[gemini]", upgrade=True)
 
     assert argv == (
         "/usr/bin/uv",
@@ -231,8 +237,8 @@ def test_the_upgrade_moves_only_the_app_with_uv_pip(linux):
         "--python",
         sys.executable,
         "--upgrade-package",
-        "roomkit-ui",
-        "roomkit-ui[gemini]",
+        "roomkit-assistant",
+        "roomkit-assistant[gemini]",
     )
 
 
@@ -244,4 +250,4 @@ def test_a_checkout_a_built_app_and_the_cask_get_what_the_user_does():
 
     cask = update_plan(InstallKind.HOMEBREW)
     assert cask.how is Installer.COMMAND
-    assert cask.command == "brew upgrade --cask roomkit-ui"
+    assert cask.command == "brew upgrade --cask roomkit-assistant"

@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import QObject, Signal
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.hooks import register_realtime_hooks
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.hooks import register_realtime_hooks
 
 
 class _FakeKit:

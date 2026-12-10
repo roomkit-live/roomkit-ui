@@ -7,7 +7,7 @@ assistant built on [roomkit](https://github.com/roomkit-live/roomkit).
 
 ```bash
 uv sync --extra dev        # dev tools and every backend in `all`
-uv run python -m roomkit_ui
+uv run python -m roomkit_assistant
 ```
 
 `uv sync` alone installs the core only, with no AI backend.

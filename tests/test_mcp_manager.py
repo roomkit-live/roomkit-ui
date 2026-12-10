@@ -9,7 +9,7 @@ import pytest
 from oauth_server import AuthServer
 from roomkit import ToolFailedError
 
-from roomkit_ui.mcp_manager import MCPManager, _clean_schema, _parse_stdio_config
+from roomkit_assistant.mcp_manager import MCPManager, _clean_schema, _parse_stdio_config
 
 
 def test_clean_schema_drops_the_draft_and_keeps_what_closes_an_object():
@@ -75,7 +75,7 @@ def _dock_like_path(monkeypatch, tmp_path):
     user_bin = tmp_path / "bin"
     user_bin.mkdir()
     monkeypatch.setenv("PATH", "/usr/bin:/bin")
-    monkeypatch.setattr("roomkit_ui.cli_exec._EXTRA_PATH_DIRS", (str(user_bin),))
+    monkeypatch.setattr("roomkit_assistant.cli_exec._EXTRA_PATH_DIRS", (str(user_bin),))
     return user_bin
 
 
@@ -218,7 +218,7 @@ class _PagedSession:
 
 
 async def test_every_page_of_a_tool_listing_is_read():
-    from roomkit_ui.mcp_manager import _list_all_tools
+    from roomkit_assistant.mcp_manager import _list_all_tools
 
     session = _PagedSession([(["a", "b"], "p2"), (["c"], "p3"), (["d"], None)])
 
@@ -236,7 +236,7 @@ async def test_every_page_of_a_tool_listing_is_read():
     ],
 )
 async def test_a_listing_that_pages_without_end_keeps_what_it_read(pages, caplog):
-    from roomkit_ui.mcp_manager import _list_all_tools
+    from roomkit_assistant.mcp_manager import _list_all_tools
 
     session = _PagedSession(pages)
 
@@ -400,7 +400,7 @@ async def test_read_resource_fetches_an_app_page_from_a_real_server(tmp_path):
 
 
 def test_a_blank_entry_is_no_server_and_an_incomplete_one_says_why():
-    from roomkit_ui.mcp_config import enabled_mcp_servers, mcp_server_problem
+    from roomkit_assistant.mcp_config import enabled_mcp_servers, mcp_server_problem
 
     blank = {"enabled": True, "name": "", "transport": "stdio", "command": "", "url": ""}
     no_command = {"enabled": True, "name": "files", "transport": "stdio", "command": " "}
@@ -415,7 +415,7 @@ def test_a_blank_entry_is_no_server_and_an_incomplete_one_says_why():
 async def test_a_server_without_a_command_is_reported_not_launched(caplog):
     mgr = MCPManager([{"name": "files", "transport": "stdio", "command": ""}])
 
-    with caplog.at_level("INFO", logger="roomkit_ui.mcp_manager"):
+    with caplog.at_level("INFO", logger="roomkit_assistant.mcp_manager"):
         await mgr.connect_all()
         await mgr.close_all()
 
@@ -431,7 +431,7 @@ async def test_a_command_that_cannot_run_is_one_line_not_a_traceback(caplog, tmp
     script.write_text("#!/bin/sh\n")  # not executable: Permission denied
     mgr = MCPManager([{"name": "", "transport": "stdio", "command": str(script)}])
 
-    with caplog.at_level("ERROR", logger="roomkit_ui.mcp_manager"):
+    with caplog.at_level("ERROR", logger="roomkit_assistant.mcp_manager"):
         await mgr.connect_all()
         await mgr.close_all()
 
@@ -446,7 +446,7 @@ def test_the_settings_page_does_not_save_a_blank_entry(qapp):
 
     import shiboken6
 
-    from roomkit_ui.widgets.settings.mcp_page import _MCPPage
+    from roomkit_assistant.widgets.settings.mcp_page import _MCPPage
 
     page = _MCPPage({})
     try:
@@ -466,12 +466,12 @@ async def test_a_server_nobody_answers_for_is_not_called_aborted(caplog):
         [{"name": "web", "transport": "streamable_http", "url": "http://127.0.0.1:1/mcp"}]
     )
 
-    with caplog.at_level("WARNING", logger="roomkit_ui.mcp_manager"):
+    with caplog.at_level("WARNING", logger="roomkit_assistant.mcp_manager"):
         await mgr.connect_all()
         assert mgr.failed_servers == ["web"]
         await mgr.close_all()
 
-    said = [r.getMessage() for r in caplog.records if r.name == "roomkit_ui.mcp_manager"]
+    said = [r.getMessage() for r in caplog.records if r.name == "roomkit_assistant.mcp_manager"]
     assert len(said) == 1
     assert said[0].startswith("MCP server 'web' could not be reached: ConnectError")
 
@@ -513,7 +513,7 @@ async def test_servers_connected_ahead_never_open_the_browser(monkeypatch):
 
 
 def test_servers_named_alike_are_told_apart():
-    from roomkit_ui.mcp_manager import _unique_names
+    from roomkit_assistant.mcp_manager import _unique_names
 
     configs = [{"name": "Notes"}, {"name": "Notes (2)"}, {"name": "Notes"}, {}, {"name": ""}]
     assert _unique_names(configs) == [

@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock
 import pytest
 from PySide6.QtGui import QColor, QImage
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.images import ImageAttachment
-from roomkit_ui.widgets.conversation_composer import ConversationComposer
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.images import ImageAttachment
+from roomkit_assistant.widgets.conversation_composer import ConversationComposer
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ def test_a_session_that_cannot_see_says_why(qtbot, picture):
 async def test_a_voice_channel_session_gets_the_image_as_the_users_turn(qapp, picture):
     from roomkit.models import CompositeContent, MediaContent
 
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     kit = SimpleNamespace(process_inbound=AsyncMock())
@@ -76,7 +76,7 @@ async def test_a_voice_channel_session_gets_the_image_as_the_users_turn(qapp, pi
 
 
 async def test_a_realtime_voice_answers_once_every_image_is_in(qapp, picture):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     session = object()
@@ -94,7 +94,7 @@ def test_only_a_voice_that_injects_images_can_see_one():
     from roomkit.providers.gemini import GeminiLiveProvider
     from roomkit.voice.realtime import MockRealtimeProvider
 
-    from roomkit_ui.engine_realtime import _injects_images
+    from roomkit_assistant.engine_realtime import _injects_images
 
     assert _injects_images(object.__new__(GeminiLiveProvider))
     assert not _injects_images(object.__new__(MockRealtimeProvider))

@@ -3,7 +3,11 @@
 import pytest
 from PySide6.QtCore import QSettings
 
-from roomkit_ui.secret_store import SecretStore, get_secret_store, reset_secret_store_for_tests
+from roomkit_assistant.secret_store import (
+    SecretStore,
+    get_secret_store,
+    reset_secret_store_for_tests,
+)
 
 
 class _FakeKeyring:
@@ -161,8 +165,8 @@ class _RefusingKeyring(_FakeKeyring):
 
 
 def test_a_key_the_keychain_refused_to_read_is_not_deleted_by_saving_settings(monkeypatch):
-    from roomkit_ui import secret_store
-    from roomkit_ui.settings import load_settings, save_settings
+    from roomkit_assistant import secret_store
+    from roomkit_assistant.settings import load_settings, save_settings
 
     keyring = _RefusingKeyring()
     secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))
@@ -182,8 +186,8 @@ def test_a_key_the_keychain_refused_to_read_is_not_deleted_by_saving_settings(mo
 def test_an_mcp_servers_secret_the_keychain_refused_to_read_is_kept():
     import json
 
-    from roomkit_ui import secret_store
-    from roomkit_ui.settings import load_settings, save_settings
+    from roomkit_assistant import secret_store
+    from roomkit_assistant.settings import load_settings, save_settings
 
     keyring = _RefusingKeyring()
     secret_store.set_secret_store_for_tests(SecretStore(keyring_backend=keyring))

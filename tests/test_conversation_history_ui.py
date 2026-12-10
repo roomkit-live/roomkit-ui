@@ -8,11 +8,11 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QInputDialog
 
-from roomkit_ui.conversations import Conversation, ConversationStore
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.tool_events import ToolCall, ToolResult
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.conversations import Conversation, ConversationStore
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.tool_events import ToolCall, ToolResult
+from roomkit_assistant.widgets.main_window import MainWindow
 
 
 def _window(qtbot):
@@ -179,7 +179,7 @@ async def test_opening_history_repairs_the_archive_even_with_new_saves_disabled(
     from roomkit import RoomKit
     from roomkit.models import EventSource, RoomEvent, TextContent
 
-    from roomkit_ui import memory
+    from roomkit_assistant import memory
 
     window = _window(qtbot)
     kit = RoomKit(store=memory.build_store({}))
@@ -238,8 +238,8 @@ def test_recent_is_limited_to_thirty_and_search_reaches_older_conversations(qtbo
 
 
 def test_settings_live_in_drawer_and_keyboard_rename_keeps_the_thread(qtbot, monkeypatch):
-    import roomkit_ui.widgets.conversation_history as history_module
-    import roomkit_ui.widgets.main_window as main_module
+    import roomkit_assistant.widgets.conversation_history as history_module
+    import roomkit_assistant.widgets.main_window as main_module
 
     window = _window(qtbot)
     history = window._history
@@ -285,7 +285,7 @@ def test_ellipsis_renames_its_row_without_opening_the_conversation(qtbot, monkey
     from PySide6.QtCore import QPoint
     from PySide6.QtWidgets import QMenu
 
-    import roomkit_ui.widgets.conversation_drawer as drawer_module
+    import roomkit_assistant.widgets.conversation_drawer as drawer_module
 
     window = _window(qtbot)
     history = window._history
@@ -315,7 +315,7 @@ def test_ellipsis_renames_its_row_without_opening_the_conversation(qtbot, monkey
 
 
 async def test_late_title_keeps_its_thread_and_cannot_overwrite_manual_rename(qtbot, monkeypatch):
-    import roomkit_ui.widgets.conversation_history as history_module
+    import roomkit_assistant.widgets.conversation_history as history_module
 
     window = _window(qtbot)
     history = window._history
@@ -355,7 +355,7 @@ async def test_late_title_keeps_its_thread_and_cannot_overwrite_manual_rename(qt
 
 
 async def test_generated_title_stays_in_memory_for_a_private_conversation(qtbot, monkeypatch):
-    import roomkit_ui.widgets.conversation_history as history_module
+    import roomkit_assistant.widgets.conversation_history as history_module
 
     window = _window(qtbot)
     history = window._history
@@ -419,7 +419,7 @@ def test_ellipsis_offers_delete_without_opening_the_conversation(qtbot, monkeypa
     from PySide6.QtCore import QPoint
     from PySide6.QtWidgets import QMenu
 
-    import roomkit_ui.widgets.conversation_drawer as drawer_module
+    import roomkit_assistant.widgets.conversation_drawer as drawer_module
 
     window = _window(qtbot)
     history = window._history
@@ -450,7 +450,7 @@ def test_ellipsis_offers_delete_without_opening_the_conversation(qtbot, monkeypa
 def test_the_delete_question_defaults_to_cancel(qtbot, monkeypatch):
     from PySide6.QtWidgets import QMessageBox
 
-    import roomkit_ui.widgets.conversation_history as history_module
+    import roomkit_assistant.widgets.conversation_history as history_module
 
     window = _window(qtbot)
     seen = {}

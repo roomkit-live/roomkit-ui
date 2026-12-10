@@ -5,15 +5,15 @@ import shiboken6
 from PySide6.QtCore import QSettings
 from roomkit.voice.stt.meta import SUPPORTED_LANGUAGES
 
-import roomkit_ui.settings as settings_mod
-from roomkit_ui.constants import STT_LANGUAGES
-from roomkit_ui.engine_vc import VoiceChannelMixin
-from roomkit_ui.features import STT_PROVIDER_FEATURES
-from roomkit_ui.secret_store import SecretStore
-from roomkit_ui.session_models import _config as built_config
-from roomkit_ui.settings import _DEFAULTS, load_settings, save_settings
-from roomkit_ui.vc_stt import _META_LANGUAGES, CLOUD_STT_BUILDERS, build_meta_stt
-from roomkit_ui.widgets.settings.voice_setup import VC_STT_PROVIDERS, VoiceSetup
+import roomkit_assistant.settings as settings_mod
+from roomkit_assistant.constants import STT_LANGUAGES
+from roomkit_assistant.engine_vc import VoiceChannelMixin
+from roomkit_assistant.features import STT_PROVIDER_FEATURES
+from roomkit_assistant.secret_store import SecretStore
+from roomkit_assistant.session_models import _config as built_config
+from roomkit_assistant.settings import _DEFAULTS, load_settings, save_settings
+from roomkit_assistant.vc_stt import _META_LANGUAGES, CLOUD_STT_BUILDERS, build_meta_stt
+from roomkit_assistant.widgets.settings.voice_setup import VC_STT_PROVIDERS, VoiceSetup
 
 
 def _config(**settings):

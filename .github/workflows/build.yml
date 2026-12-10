@@ -43,11 +43,11 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            artifact: RoomKit-UI-macOS
+            artifact: roomkit-assistant-macOS
           - os: ubuntu-latest
-            artifact: RoomKit-UI-Linux
+            artifact: roomkit-assistant-Linux
           - os: windows-latest
-            artifact: RoomKit-UI-Windows
+            artifact: roomkit-assistant-Windows
 
     runs-on: ${{ matrix.os }}
 
@@ -148,14 +148,14 @@ jobs:
             fi
           fi
           uv run pyinstaller \
-            --name "RoomKit UI" \
+            --name "roomkit assistant" \
             --noconfirm \
             --clean \
             $EXTRA_ARGS \
             $ICON_ARG \
             --collect-submodules=roomkit \
-            --collect-submodules=roomkit_ui \
-            --copy-metadata=roomkit-ui \
+            --collect-submodules=roomkit_assistant \
+            --copy-metadata=roomkit-assistant \
             --copy-metadata=roomkit \
             --hidden-import=google.genai \
             --hidden-import=google.genai.live \
@@ -183,8 +183,8 @@ jobs:
             --hidden-import=pynput \
             --hidden-import=pynput.keyboard \
             --hidden-import=pynput.keyboard._darwin \
-            --add-data "src/roomkit_ui${SEP}roomkit_ui" \
-            src/roomkit_ui/__main__.py
+            --add-data "src/roomkit_assistant${SEP}roomkit_assistant" \
+            src/roomkit_assistant/__main__.py
 
       # macOS: patch Info.plist, sign (proper or ad-hoc), and notarize
       - name: Sign and patch (macOS)
@@ -194,13 +194,13 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          APP="dist/RoomKit UI.app"
+          APP="dist/roomkit assistant.app"
           PLIST="$APP/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c \
-            "Add :NSMicrophoneUsageDescription string 'RoomKit UI needs microphone access for voice conversations.'" \
+            "Add :NSMicrophoneUsageDescription string 'roomkit assistant needs microphone access for voice conversations.'" \
             "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c \
-            "Add :NSCameraUsageDescription string 'RoomKit UI uses your camera to take a photo you can attach to a message.'" \
+            "Add :NSCameraUsageDescription string 'roomkit assistant uses your camera to take a photo you can attach to a message.'" \
             "$PLIST" 2>/dev/null || true
 
           # PyInstaller leaves the identifier unset and the version at 0.0.0.
@@ -210,13 +210,13 @@ jobs:
           # upgrade. Must run before codesign: editing Info.plist afterwards
           # invalidates the signature.
           VERSION=$(uv version --short)
-          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.roomkit.ui" "$PLIST" 2>/dev/null \
-            || /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string com.roomkit.ui" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.roomkit.assistant" "$PLIST" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string com.roomkit.assistant" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PLIST" 2>/dev/null \
             || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$PLIST" 2>/dev/null \
             || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $VERSION" "$PLIST"
-          echo "==> Bundle: com.roomkit.ui $VERSION"
+          echo "==> Bundle: com.roomkit.assistant $VERSION"
 
           if [ -n "${CODESIGN_IDENTITY:-}" ]; then
             echo "==> Signing with: $CODESIGN_IDENTITY"
@@ -227,7 +227,7 @@ jobs:
             done
             # Sign main executable and app bundle
             codesign --force --options runtime --entitlements entitlements.plist \
-              --sign "$CODESIGN_IDENTITY" "$APP/Contents/MacOS/RoomKit UI"
+              --sign "$CODESIGN_IDENTITY" "$APP/Contents/MacOS/roomkit assistant"
             codesign --force --options runtime --entitlements entitlements.plist \
               --sign "$CODESIGN_IDENTITY" "$APP"
             codesign --verify --deep --strict "$APP"
@@ -236,7 +236,7 @@ jobs:
             # Notarize if credentials are available
             if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
               echo "==> Notarizing..."
-              ZIP_PATH="dist/RoomKit UI-notarize.zip"
+              ZIP_PATH="dist/roomkit-assistant-notarize.zip"
               ditto -c -k --keepParent "$APP" "$ZIP_PATH"
               xcrun notarytool submit "$ZIP_PATH" \
                 --apple-id "$APPLE_ID" \
@@ -260,7 +260,7 @@ jobs:
           $iconArg = ""
           if (Test-Path "assets/icon.ico") { $iconArg = "--icon=assets/icon.ico" }
           $args = @(
-            "--name", "RoomKit UI",
+            "--name", "roomkit assistant",
             "--noconfirm",
             "--clean",
             "--windowed"
@@ -268,8 +268,8 @@ jobs:
           if ($iconArg) { $args += $iconArg }
           $args += @(
             "--collect-submodules=roomkit",
-            "--collect-submodules=roomkit_ui",
-            "--copy-metadata=roomkit-ui",
+            "--collect-submodules=roomkit_assistant",
+            "--copy-metadata=roomkit-assistant",
             "--copy-metadata=roomkit",
             "--hidden-import=google.genai",
             "--hidden-import=google.genai.live",
@@ -297,8 +297,8 @@ jobs:
             "--hidden-import=pynput",
             "--hidden-import=pynput.keyboard",
             "--hidden-import=pynput.keyboard._darwin",
-            "--add-data", "src/roomkit_ui;roomkit_ui",
-            "src/roomkit_ui/__main__.py"
+            "--add-data", "src/roomkit_assistant;roomkit_assistant",
+            "src/roomkit_assistant/__main__.py"
           )
           uv run pyinstaller @args
 
@@ -310,7 +310,7 @@ jobs:
           # hdiutil intermittently fails with "Resource busy" on GitHub
           # runners (Spotlight/XProtect scanning the fresh .app) — retry.
           for i in 1 2 3 4 5; do
-            if hdiutil create -volname "RoomKit UI" -srcfolder "dist/RoomKit UI.app" \
+            if hdiutil create -volname "roomkit assistant" -srcfolder "dist/roomkit assistant.app" \
               -ov -format UDZO "$DMG_PATH"; then
               break
             fi
@@ -330,13 +330,13 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cd dist
-          tar czf "${{ matrix.artifact }}.tar.gz" "RoomKit UI"
+          tar czf "${{ matrix.artifact }}.tar.gz" "roomkit assistant"
 
       - name: Archive (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/RoomKit UI" -DestinationPath "dist/${{ matrix.artifact }}.zip"
+          Compress-Archive -Path "dist/roomkit assistant" -DestinationPath "dist/${{ matrix.artifact }}.zip"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -365,7 +365,7 @@ jobs:
   # Homebrew reads casks from a repository named `homebrew-<tap>`, so the cask
   # cannot live here. This copies it into roomkit-live/homebrew-tap with the
   # released DMG's version and checksum, which is what makes
-  # `brew install --cask roomkit-live/tap/roomkit-ui` resolve.
+  # `brew install --cask roomkit-live/tap/roomkit-assistant` resolve.
   homebrew:
     name: Update Homebrew cask
     needs: build
@@ -379,7 +379,7 @@ jobs:
       # notarization ticket is stapled, so its checksum matches the asset.
       - uses: actions/download-artifact@v4
         with:
-          name: RoomKit-UI-macOS
+          name: roomkit-assistant-macOS
           path: artifact
 
       # Without the Apple secrets the build only signs ad hoc, and Gatekeeper
@@ -390,8 +390,8 @@ jobs:
         id: notarized
         run: |
           MOUNT=$(mktemp -d)
-          hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" artifact/RoomKit-UI-macOS.dmg
-          if xcrun stapler validate "$MOUNT/RoomKit UI.app"; then
+          hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" artifact/roomkit-assistant-macOS.dmg
+          if xcrun stapler validate "$MOUNT/roomkit assistant.app"; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::The macOS app is not notarized — cask not published."
@@ -402,8 +402,8 @@ jobs:
         if: steps.notarized.outputs.ok == 'true'
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          SHA=$(shasum -a 256 "artifact/RoomKit-UI-macOS.dmg" | cut -d' ' -f1)
-          CASK=packaging/homebrew/roomkit-ui.rb
+          SHA=$(shasum -a 256 "artifact/roomkit-assistant-macOS.dmg" | cut -d' ' -f1)
+          CASK=packaging/homebrew/roomkit-assistant.rb
           sed -i '' -E "s|^  version \".*\"$|  version \"${VERSION}\"|" "$CASK"
           sed -i '' -E "s|^  sha256 \".*\"$|  sha256 \"${SHA}\"|" "$CASK"
           grep -E '^  (version|sha256) ' "$CASK"
@@ -421,11 +421,11 @@ jobs:
           git clone --depth 1 \
             "https://x-access-token:${TAP_TOKEN}@github.com/roomkit-live/homebrew-tap.git" tap
           mkdir -p tap/Casks
-          cp packaging/homebrew/roomkit-ui.rb tap/Casks/roomkit-ui.rb
+          cp packaging/homebrew/roomkit-assistant.rb tap/Casks/roomkit-assistant.rb
           cd tap
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/roomkit-ui.rb
+          git add Casks/roomkit-assistant.rb
           git diff --staged --quiet && echo "cask unchanged" && exit 0
-          git commit -m "roomkit-ui ${GITHUB_REF_NAME#v}"
+          git commit -m "roomkit-assistant ${GITHUB_REF_NAME#v}"
           git push

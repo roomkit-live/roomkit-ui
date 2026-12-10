@@ -11,11 +11,11 @@ import shiboken6
 from roomkit.skills import SkillExecutionRequest
 from roomkit.skills.mcp import SKILLS_EXTENSION
 
-from roomkit_ui.mcp_manager import MCPManager
-from roomkit_ui.mcp_skills import SkillServer, add_served_skills, skill_label
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.skill_approval import SkillApproval, SkillApprovals
-from roomkit_ui.toolset import ToolSet
+from roomkit_assistant.mcp_manager import MCPManager
+from roomkit_assistant.mcp_skills import SkillServer, add_served_skills, skill_label
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.skill_approval import SkillApproval, SkillApprovals
+from roomkit_assistant.toolset import ToolSet
 
 BODY = "Say hello, then smile."
 SKILL_MD = f"---\nname: greet\ndescription: Greets people warmly.\n---\n\n{BODY}\n"
@@ -312,7 +312,7 @@ class _Manager:
 
 
 async def test_a_cli_tool_runs_for_a_served_skill_once_the_user_says_yes(qapp):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     engine._mcp = _Manager()
@@ -321,7 +321,7 @@ async def test_a_cli_tool_runs_for_a_served_skill_once_the_user_says_yes(qapp):
 
 
 async def test_a_cli_tool_the_user_refuses_does_not_run(qapp):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     engine._mcp = _Manager()
@@ -338,7 +338,7 @@ def _approval() -> SkillApproval:
 
 
 async def test_the_question_names_the_skill_its_server_and_the_tool(qapp):
-    from roomkit_ui.widgets.skill_approval_dialog import show_skill_approval
+    from roomkit_assistant.widgets.skill_approval_dialog import show_skill_approval
 
     approval = _approval()
     box = show_skill_approval(None, approval)
@@ -352,7 +352,7 @@ async def test_the_question_names_the_skill_its_server_and_the_tool(qapp):
 
 
 async def test_refuse_is_the_answer_to_escape(qapp):
-    from roomkit_ui.widgets.skill_approval_dialog import show_skill_approval
+    from roomkit_assistant.widgets.skill_approval_dialog import show_skill_approval
 
     approval = _approval()
     box = show_skill_approval(None, approval)
@@ -366,7 +366,7 @@ async def test_refuse_is_the_answer_to_escape(qapp):
 
 
 async def test_a_question_settled_elsewhere_closes_its_dialog(qapp):
-    from roomkit_ui.widgets.skill_approval_dialog import show_skill_approval
+    from roomkit_assistant.widgets.skill_approval_dialog import show_skill_approval
 
     approval = _approval()
     box = show_skill_approval(None, approval)
@@ -384,7 +384,7 @@ async def test_a_question_settled_elsewhere_closes_its_dialog(qapp):
 
 
 def test_a_server_uses_its_skills_unless_turned_off(qapp):
-    from roomkit_ui.widgets.settings.mcp_page import _MCPPage
+    from roomkit_assistant.widgets.settings.mcp_page import _MCPPage
 
     page = _MCPPage({**_DEFAULTS, "mcp_servers": "[]"})
     try:

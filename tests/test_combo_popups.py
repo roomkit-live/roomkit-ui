@@ -3,9 +3,9 @@
 import shiboken6
 from PySide6.QtWidgets import QComboBox
 
-from roomkit_ui.theme import get_stylesheet
-from roomkit_ui.widgets.settings.page_registry import PAGE_SPECS
-from roomkit_ui.widgets.settings.panel import SettingsPanel
+from roomkit_assistant.theme import get_stylesheet
+from roomkit_assistant.widgets.settings.page_registry import PAGE_SPECS
+from roomkit_assistant.widgets.settings.panel import SettingsPanel
 
 
 def test_no_list_hides_its_last_choice(qapp):

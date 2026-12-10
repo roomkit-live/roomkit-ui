@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from roomkit_ui import tts_weights
-from roomkit_ui.widgets.settings import model_library
+from roomkit_assistant import tts_weights
+from roomkit_assistant.widgets.settings import model_library
 
 pytest.importorskip("huggingface_hub")
 
@@ -175,7 +175,7 @@ async def test_a_fetch_takes_whole_repositories_and_named_files_with_progress(
 
 
 async def test_a_fetch_needs_its_component(monkeypatch):
-    from roomkit_ui.features import FeatureUnavailableError
+    from roomkit_assistant.features import FeatureUnavailableError
 
     def missing(feature):
         raise FeatureUnavailableError("Vui is not installed.", feature)

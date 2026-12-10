@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from roomkit_ui import call_mode
+from roomkit_assistant import call_mode
 
 
 def process(bundle: str | None, name: str, app: str | None = None) -> SimpleNamespace:
@@ -77,7 +77,7 @@ def devices(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
 
 
 def test_off_by_default() -> None:
-    from roomkit_ui.settings import _DEFAULTS
+    from roomkit_assistant.settings import _DEFAULTS
 
     assert _DEFAULTS["join_call"] is False
     assert not call_mode.join_call({})
@@ -216,7 +216,7 @@ def test_a_relay_that_cannot_open_leaves_the_voice_to_the_session(
 def test_a_session_joins_the_call_and_leaves_the_voice_to_the_relay(
     devices: SimpleNamespace, qapp: Any, relay_on: bool
 ) -> None:
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     relay = call_mode.CallRelay()
@@ -239,7 +239,7 @@ def test_a_session_joins_the_call_and_leaves_the_voice_to_the_relay(
 def test_without_a_call_a_session_is_a_conversation_here(
     devices: SimpleNamespace, qapp: Any
 ) -> None:
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     devices.recording = []
@@ -256,7 +256,7 @@ def test_roomkit_microphone_is_no_microphone_for_the_app(
 ) -> None:
     import sounddevice as sd
 
-    from roomkit_ui.widgets.settings.audio_processing import _list_audio_devices
+    from roomkit_assistant.widgets.settings.audio_processing import _list_audio_devices
 
     listed = [
         {"name": "Micro MacBook Pro", "max_input_channels": 1, "max_output_channels": 0},
@@ -280,7 +280,7 @@ def test_the_switch_is_greyed_without_roomkit_devices(
 ) -> None:
     from PySide6.QtWidgets import QLabel
 
-    from roomkit_ui.widgets.settings.audio_processing import AudioSettings
+    from roomkit_assistant.widgets.settings.audio_processing import AudioSettings
 
     monkeypatch.setitem(sys.modules, "roomkit_devices", None)
     page = AudioSettings({"join_call": on}, ([], []))
@@ -292,7 +292,7 @@ def test_the_switch_is_greyed_without_roomkit_devices(
 
 
 def test_the_switch_is_live_with_roomkit_devices(devices: SimpleNamespace, qapp: Any) -> None:
-    from roomkit_ui.widgets.settings.audio_processing import AudioSettings
+    from roomkit_assistant.widgets.settings.audio_processing import AudioSettings
 
     page = AudioSettings({}, ([], []))
     assert page.join_call.isEnabled() and not page.join_call.isChecked()

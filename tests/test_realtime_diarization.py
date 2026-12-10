@@ -11,9 +11,9 @@ import asyncio
 
 import pytest
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_realtime import REALTIME_DIARIZATION_NOTICE
-from roomkit_ui.toolset import ToolSet
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_realtime import REALTIME_DIARIZATION_NOTICE
+from roomkit_assistant.toolset import ToolSet
 
 _SETTINGS = {
     "conversation_mode": "realtime",

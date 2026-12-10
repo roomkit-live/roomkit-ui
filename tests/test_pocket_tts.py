@@ -5,12 +5,12 @@ import os
 import pytest
 import shiboken6
 
-from roomkit_ui import engine_vc
-from roomkit_ui.engine import Engine
-from roomkit_ui.session_models import _config as built_config
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.tts import is_cached_tts, pocket
-from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS, VoiceSetup
+from roomkit_assistant import engine_vc
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.session_models import _config as built_config
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.tts import is_cached_tts, pocket
+from roomkit_assistant.widgets.settings.voice_setup import VC_TTS_PROVIDERS, VoiceSetup
 
 # -- factory -------------------------------------------------------------------
 

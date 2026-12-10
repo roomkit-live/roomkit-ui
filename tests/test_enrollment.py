@@ -9,7 +9,7 @@ import types
 import pytest
 import shiboken6
 
-from roomkit_ui import enrollment, settings
+from roomkit_assistant import enrollment, settings
 
 
 class FakeStream:
@@ -91,7 +91,7 @@ async def test_cancelling_an_enrolment_lets_go_of_the_microphone(qapp, fakes, mo
     """Before: it recorded its 10 seconds all the same, then accepted the closed dialog."""
     from PySide6.QtWidgets import QDialog
 
-    from roomkit_ui.widgets.settings.speakers_dialogs import _EnrollDialog
+    from roomkit_assistant.widgets.settings.speakers_dialogs import _EnrollDialog
 
     released = asyncio.Event()
     loop = asyncio.get_running_loop()

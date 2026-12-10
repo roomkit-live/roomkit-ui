@@ -10,9 +10,9 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from oauth_server import AuthServer
 from PySide6.QtCore import QSettings
 
-import roomkit_ui.mcp_auth as mcp_auth
-from roomkit_ui.mcp_auth import SecretTokenStorage, clear_oauth_tokens, has_oauth_tokens
-from roomkit_ui.secret_store import SecretStore
+import roomkit_assistant.mcp_auth as mcp_auth
+from roomkit_assistant.mcp_auth import SecretTokenStorage, clear_oauth_tokens, has_oauth_tokens
+from roomkit_assistant.secret_store import SecretStore
 
 
 class _FakeKeyring:

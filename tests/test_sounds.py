@@ -8,7 +8,7 @@ import types
 import numpy as np
 import pytest
 
-from roomkit_ui import sounds
+from roomkit_assistant import sounds
 
 
 @pytest.fixture

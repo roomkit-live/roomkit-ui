@@ -8,7 +8,7 @@ every session with the default aec_mode="webrtc" ended in ERROR.
 import pytest
 from roomkit.voice.pipeline.aec import webrtc
 
-from roomkit_ui.engine_audio import build_audio_processing, notify_missing_aec
+from roomkit_assistant.engine_audio import build_audio_processing, notify_missing_aec
 
 
 def _broken_library():

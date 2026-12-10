@@ -4,14 +4,18 @@ import pytest
 import shiboken6
 from PySide6.QtCore import QSettings
 
-import roomkit_ui.settings as settings_mod
-from roomkit_ui.engine_vc import VoiceChannelMixin
-from roomkit_ui.secret_store import SecretStore
-from roomkit_ui.session_models import _config as built_config
-from roomkit_ui.settings import _DEFAULTS, load_settings, save_settings
-from roomkit_ui.tts import azure as azure_tts
-from roomkit_ui.vc_stt import build_azure_mai_stt, build_turn_vad, stt_needs_turn_vad
-from roomkit_ui.widgets.settings.voice_setup import VC_STT_PROVIDERS, VC_TTS_PROVIDERS, VoiceSetup
+import roomkit_assistant.settings as settings_mod
+from roomkit_assistant.engine_vc import VoiceChannelMixin
+from roomkit_assistant.secret_store import SecretStore
+from roomkit_assistant.session_models import _config as built_config
+from roomkit_assistant.settings import _DEFAULTS, load_settings, save_settings
+from roomkit_assistant.tts import azure as azure_tts
+from roomkit_assistant.vc_stt import build_azure_mai_stt, build_turn_vad, stt_needs_turn_vad
+from roomkit_assistant.widgets.settings.voice_setup import (
+    VC_STT_PROVIDERS,
+    VC_TTS_PROVIDERS,
+    VoiceSetup,
+)
 
 ENDPOINT = "https://acme.services.ai.azure.com"
 STT = {"azure_speech_api_key": "k", "azure_mai_endpoint": ENDPOINT}

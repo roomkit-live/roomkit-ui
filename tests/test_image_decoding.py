@@ -7,7 +7,7 @@ import time
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtGui import QImage
 
-from roomkit_ui.images import ImageAttachment, decoded_image
+from roomkit_assistant.images import ImageAttachment, decoded_image
 
 
 def _png(width: int, height: int) -> bytes:

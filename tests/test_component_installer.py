@@ -10,14 +10,14 @@ import pytest
 import shiboken6
 from PySide6.QtWidgets import QApplication
 
-from roomkit_ui import component_installer as ci
-from roomkit_ui.components import Installer, InstallPlan, component_of
-from roomkit_ui.widgets.settings import components_page
+from roomkit_assistant import component_installer as ci
+from roomkit_assistant.components import Installer, InstallPlan, component_of
+from roomkit_assistant.widgets.settings import components_page
 
 
 def _plan(code: str) -> InstallPlan:
     argv = (sys.executable, "-c", code)
-    return InstallPlan(Installer.APP, argv=argv, command="pip install 'roomkit-ui[x]'")
+    return InstallPlan(Installer.APP, argv=argv, command="pip install 'roomkit-assistant[x]'")
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def test_an_install_reports_its_output_and_success(runner, qtbot):
 
     assert done.args == ["anthropic", True, "Anthropic (Claude) is installed."]
     assert lines == [
-        "$ pip install 'roomkit-ui[x]'",
+        "$ pip install 'roomkit-assistant[x]'",
         "Collecting anthropic",
         "Installed 3 packages",
     ]
@@ -136,14 +136,14 @@ def test_a_restart_starts_the_same_command_once_this_one_quit(monkeypatch):
     monkeypatch.setattr(
         ci.QProcess, "startDetached", staticmethod(lambda p, a: started.append((p, a)))
     )
-    monkeypatch.setattr(ci.sys, "orig_argv", ["/usr/bin/python3", "-m", "roomkit_ui"])
+    monkeypatch.setattr(ci.sys, "orig_argv", ["/usr/bin/python3", "-m", "roomkit_assistant"])
 
     ci.restart_app(_App)
     assert quits == [True] and started == []
     ci.relaunch_if_asked()  # main()'s last call
     ci.relaunch_if_asked()
 
-    assert started == [("/usr/bin/python3", ["-m", "roomkit_ui"])]
+    assert started == [("/usr/bin/python3", ["-m", "roomkit_assistant"])]
 
 
 def test_no_restart_while_a_job_runs(runner, qtbot, monkeypatch):
@@ -190,7 +190,7 @@ def test_quit_waits_for_a_running_job_to_finish(runner, qtbot):
 def test_no_session_starts_while_the_app_updates(runner, qtbot, monkeypatch):
     """An update replaces the code a new session would import: Live and a
     first typed message wait, the draft is kept, and the chat says why."""
-    from roomkit_ui.widgets.main_window import MainWindow
+    from roomkit_assistant.widgets.main_window import MainWindow
 
     window = MainWindow()
     qtbot.addWidget(window)

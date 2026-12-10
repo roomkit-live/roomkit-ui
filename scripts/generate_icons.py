@@ -23,7 +23,7 @@ PNG = ASSETS / "icon.png"
 MACOS_PNG = ASSETS / "icon-macos.png"
 ICO = ASSETS / "icon.ico"
 ICNS = ASSETS / "icon.icns"
-PACKAGE_ASSETS = ASSETS.parent / "src" / "roomkit_ui" / "assets"
+PACKAGE_ASSETS = ASSETS.parent / "src" / "roomkit_assistant" / "assets"
 
 
 def svg_to_png(size: int = 1024) -> None:

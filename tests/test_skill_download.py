@@ -3,9 +3,9 @@
 import httpx
 import pytest
 
-import roomkit_ui.skill_manager as sm
-import roomkit_ui.skill_well_known as wk
-from roomkit_ui.skills_sh_client import SkillsShSkill
+import roomkit_assistant.skill_manager as sm
+import roomkit_assistant.skill_well_known as wk
+from roomkit_assistant.skills_sh_client import SkillsShSkill
 
 _SKILL_MD = "---\nname: demo\ndescription: d\n---\n\nDo the thing.\n"
 _INDEX = {"skills": [{"name": "demo", "description": "d", "files": ["SKILL.md"]}]}

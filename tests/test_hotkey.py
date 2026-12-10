@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from roomkit_ui.hotkey import (
+from roomkit_assistant.hotkey import (
     HotkeyListener,
     _KeyMatcher,
     _modifier_tap_handler,
@@ -123,7 +123,7 @@ def reloaded(keys, qapp, monkeypatch):
     """A running listener, and a reload with other settings."""
     import pynput.keyboard
 
-    from roomkit_ui import hotkey as module
+    from roomkit_assistant import hotkey as module
 
     FakePynputListener.created = []
     monkeypatch.setattr(pynput.keyboard, "Listener", FakePynputListener)
@@ -132,7 +132,7 @@ def reloaded(keys, qapp, monkeypatch):
 
     def reload(hotkey: str, enabled: bool = True) -> None:
         saved = {"stt_enabled": enabled, "stt_hotkey": hotkey}
-        monkeypatch.setattr("roomkit_ui.settings.load_setting", saved.__getitem__)
+        monkeypatch.setattr("roomkit_assistant.settings.load_setting", saved.__getitem__)
         listener.reload()
 
     listener.start()

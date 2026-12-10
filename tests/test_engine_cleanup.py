@@ -11,7 +11,7 @@ import asyncio
 
 import pytest
 
-from roomkit_ui.engine import Engine
+from roomkit_assistant.engine import Engine
 
 
 class _Recorder:

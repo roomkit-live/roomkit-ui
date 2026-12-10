@@ -10,7 +10,7 @@ import pytest
 from roomkit.voice import WakeWordDetection, WakeWordDetector
 from roomkit.voice.capture import MockCaptureSource
 
-from roomkit_ui.wakeword.listener import WakeWordListener
+from roomkit_assistant.wakeword.listener import WakeWordListener
 
 _PHRASE = 7  # blocks filled with this byte are the wake phrase
 

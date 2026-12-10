@@ -5,8 +5,8 @@ import subprocess
 
 import pytest
 
-import roomkit_ui.skill_git as sg
-import roomkit_ui.skill_manager as sm
+import roomkit_assistant.skill_git as sg
+import roomkit_assistant.skill_manager as sm
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 

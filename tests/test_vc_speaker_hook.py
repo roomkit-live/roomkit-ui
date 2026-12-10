@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 from roomkit.voice import SpeakerChangeEvent, VoiceSession
 
-from roomkit_ui.hooks import register_vc_hooks
+from roomkit_assistant.hooks import register_vc_hooks
 
 
 class _FakeKit:

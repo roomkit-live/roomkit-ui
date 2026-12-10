@@ -9,8 +9,8 @@ import json
 import pytest
 from PySide6.QtWidgets import QLabel
 
-from roomkit_ui.settings import load_settings, save_settings
-from roomkit_ui.widgets.settings.cli_tools_page import _CliToolsPage
+from roomkit_assistant.settings import load_settings, save_settings
+from roomkit_assistant.widgets.settings.cli_tools_page import _CliToolsPage
 
 
 @pytest.fixture

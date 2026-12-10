@@ -2,8 +2,8 @@
 
 import pytest
 
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings.realtime_section import RealtimeSection
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings.realtime_section import RealtimeSection
 
 
 @pytest.fixture
@@ -123,7 +123,7 @@ def test_saved_think_model_survives_construction(qapp):
 
 
 def test_sts_model_options_fall_back_when_the_catalog_cannot_be_read():
-    from roomkit_ui.widgets.settings.realtime_catalogs import sts_model_options
+    from roomkit_assistant.widgets.settings.realtime_catalogs import sts_model_options
 
     def missing():
         raise ImportError("no such provider")
@@ -157,7 +157,7 @@ def test_deepgram_defaults_half_duplex_off_and_auto_model(section):
 def test_shared_advanced_sections_follow_provider_without_losing_edits(qapp):
     import shiboken6
 
-    from roomkit_ui.widgets.settings.realtime_section import PROVIDERS, RealtimeSection
+    from roomkit_assistant.widgets.settings.realtime_section import PROVIDERS, RealtimeSection
 
     page = RealtimeSection({"provider": "openai", "openai_silence_duration_ms": 720})
     page.show()

@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from PySide6.QtWidgets import QLabel
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.tool_events import ToolCall, ToolResult
-from roomkit_ui.widgets.tool_activity import ToolActivity
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.tool_events import ToolCall, ToolResult
+from roomkit_assistant.widgets.tool_activity import ToolActivity
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ async def test_the_model_s_sentence_reaches_the_row_of_its_call(engine):
     from roomkit.providers.ai import AIResponse, AIToolCall, MockAIProvider
     from roomkit.providers.sms import MockSMSProvider
 
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.toolset import ToolSet
 
     sentence = "Je regarde la date du jour"
     script = [
@@ -69,7 +69,7 @@ async def test_the_model_s_sentence_reaches_the_row_of_its_call(engine):
         cli=[],
         mcp=[],
     )
-    from roomkit_ui.hooks import register_tool_intents
+    from roomkit_assistant.hooks import register_tool_intents
 
     kit = RoomKit()
     register_tool_intents(kit, engine._tool_intents)
@@ -107,7 +107,7 @@ async def test_a_call_without_a_sentence_keeps_its_tool_name(engine):
 async def test_the_hook_notes_each_sentence_by_call_and_allows_the_call():
     from roomkit import HookResult
 
-    from roomkit_ui.hooks import register_tool_intents
+    from roomkit_assistant.hooks import register_tool_intents
 
     hooks: dict[str, Any] = {}
 

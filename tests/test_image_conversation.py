@@ -12,11 +12,11 @@ from test_engine_text import SETTINGS, TestProvider
 from test_engine_text import setup_text as setup_text
 from test_text_conversation import configure, until
 
-from roomkit_ui.conversations import Conversation, ConversationStore
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.images import MAX_IMAGES, ImageAttachment, restore_images
-from roomkit_ui.widgets.conversation_composer import ConversationComposer
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.conversations import Conversation, ConversationStore
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.images import MAX_IMAGES, ImageAttachment, restore_images
+from roomkit_assistant.widgets.conversation_composer import ConversationComposer
+from roomkit_assistant.widgets.main_window import MainWindow
 
 
 @pytest.fixture

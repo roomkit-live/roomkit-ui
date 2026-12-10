@@ -1,4 +1,4 @@
-"""``roomkit-ui --doctor`` runs beside a live app and must leave it alone."""
+"""``roomkit-assistant --doctor`` runs beside a live app and must leave it alone."""
 
 import os
 import subprocess
@@ -22,7 +22,7 @@ def test_doctor_leaves_the_running_apps_log_alone(tmp_path):
     env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path))
 
     done = subprocess.run(
-        [sys.executable, "-m", "roomkit_ui", "--doctor"],
+        [sys.executable, "-m", "roomkit_assistant", "--doctor"],
         env=env,
         capture_output=True,
         text=True,
@@ -30,5 +30,5 @@ def test_doctor_leaves_the_running_apps_log_alone(tmp_path):
         check=True,
     )
 
-    assert "roomkit-ui" in done.stdout
+    assert "roomkit-assistant" in done.stdout
     assert log.read_text() == "session in progress\n"

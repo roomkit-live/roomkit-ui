@@ -10,10 +10,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from roomkit_ui import cleanup
-from roomkit_ui import engine as engine_module
-from roomkit_ui.cleanup import app_sockets, cleanup_stale_fds, registered_fds
-from roomkit_ui.engine import Engine
+from roomkit_assistant import cleanup
+from roomkit_assistant import engine as engine_module
+from roomkit_assistant.cleanup import app_sockets, cleanup_stale_fds, registered_fds
+from roomkit_assistant.engine import Engine
 
 
 class _Notifier:

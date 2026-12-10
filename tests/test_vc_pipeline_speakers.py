@@ -15,7 +15,7 @@ from roomkit.voice.pipeline.diarization import DiarizationResult, MockDiarizatio
 from roomkit.voice.tts import MockTTSProvider
 from vc_harness import FakeEngine, TokenAI, open_session, until, utterance
 
-from roomkit_ui.engine_vc import _build_voice_channel
+from roomkit_assistant.engine_vc import _build_voice_channel
 
 
 def _heard(*speakers: str | None) -> MockDiarizationProvider:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from PySide6.QtCore import QObject, Signal
 
-from roomkit_ui.wakeword.controller import WakeWordController, WakeWordNotReadyError
+from roomkit_assistant.wakeword.controller import WakeWordController, WakeWordNotReadyError
 
 
 class FakeEngine:
@@ -321,7 +321,7 @@ def test_a_device_that_fails_to_open_is_reported_not_fatal(world):
 
 def test_the_real_source_is_built_stopped():
     """The controller decides when the device opens, not the factory."""
-    from roomkit_ui.wakeword.controller import build_capture_source
+    from roomkit_assistant.wakeword.controller import build_capture_source
 
     source = build_capture_source({"provider": "gemini", "input_device": None})
 

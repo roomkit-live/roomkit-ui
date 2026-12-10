@@ -13,7 +13,7 @@ def app_module(monkeypatch):
     # the keys first so the import changes nothing monkeypatch won't restore.
     for key in _GRAPHICS_KEYS:
         monkeypatch.setenv(key, "test")
-    import roomkit_ui.app as app
+    import roomkit_assistant.app as app
 
     return app
 

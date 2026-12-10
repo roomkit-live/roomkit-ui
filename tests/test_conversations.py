@@ -6,8 +6,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from roomkit_ui import memory
-from roomkit_ui.conversations import Conversation, ConversationStore, conversation_context
+from roomkit_assistant import memory
+from roomkit_assistant.conversations import Conversation, ConversationStore, conversation_context
 
 
 def message(text, role="user"):

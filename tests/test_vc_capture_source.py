@@ -15,8 +15,8 @@ import asyncio
 import pytest
 from roomkit.voice.capture import MockCaptureSource
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_audio import session_input_rate
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_audio import session_input_rate
 
 
 class _Voice:

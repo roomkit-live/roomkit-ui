@@ -3,10 +3,10 @@
 import pytest
 import shiboken6
 
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings.llm_fields import VC_ANTHROPIC_MODELS
-from roomkit_ui.widgets.settings.vc_cloud_fields import ELEVENLABS_MODELS
-from roomkit_ui.widgets.settings.voice_setup import VoiceSetup
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings.llm_fields import VC_ANTHROPIC_MODELS
+from roomkit_assistant.widgets.settings.vc_cloud_fields import ELEVENLABS_MODELS
+from roomkit_assistant.widgets.settings.voice_setup import VoiceSetup
 
 
 @pytest.fixture
@@ -69,7 +69,7 @@ def test_the_claude_lineup_is_the_catalogs_current_models():
 
 
 def test_the_openai_lineup_leaves_out_models_that_refuse_a_voice_turn():
-    from roomkit_ui.widgets.settings.llm_fields import VC_OPENAI_MODELS
+    from roomkit_assistant.widgets.settings.llm_fields import VC_OPENAI_MODELS
 
     ids = [model_id for _label, model_id in VC_OPENAI_MODELS]
     assert "gpt-5.5" in ids
@@ -81,7 +81,7 @@ def test_the_openai_lineup_leaves_out_models_that_refuse_a_voice_turn():
 
 
 def test_the_gemini_lineup_leaves_out_deprecated_models():
-    from roomkit_ui.widgets.settings.llm_fields import VC_GEMINI_MODELS
+    from roomkit_assistant.widgets.settings.llm_fields import VC_GEMINI_MODELS
 
     ids = [model_id for _label, model_id in VC_GEMINI_MODELS]
     assert "gemini-3.8-flash" in ids

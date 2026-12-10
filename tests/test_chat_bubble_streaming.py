@@ -11,8 +11,8 @@ import time
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication
 
-import roomkit_ui.widgets.chat_bubble as bubble_mod
-from roomkit_ui.widgets.chat_view import ChatView
+import roomkit_assistant.widgets.chat_bubble as bubble_mod
+from roomkit_assistant.widgets.chat_view import ChatView
 
 LONG = "Salut ! Ça va super bien merci et je suis prêt à plonger dans l'action avec toi."
 REPLY = "Hi! I'm doing great, thanks, and ready to jump into the action with you."
@@ -235,7 +235,7 @@ def test_normal_completion_shows_no_interrupted_marker(qapp, monkeypatch):
 def test_a_reply_shows_each_segment_once_around_tool_rows_and_notices(qapp, monkeypatch):
     """The sentence said before a call has its entry; the words after the call
     open the next one, without repeating it, and the reply's final adds none."""
-    from roomkit_ui.tool_events import ToolCall
+    from roomkit_assistant.tool_events import ToolCall
 
     _fast(monkeypatch)
     view = ChatView()
@@ -266,7 +266,7 @@ def test_a_reply_shows_each_segment_once_around_tool_rows_and_notices(qapp, monk
 
 
 def test_the_final_after_a_tool_row_finishes_the_entry_it_follows(qapp, monkeypatch):
-    from roomkit_ui.tool_events import ToolCall
+    from roomkit_assistant.tool_events import ToolCall
 
     _fast(monkeypatch)
     view = ChatView()
@@ -285,7 +285,7 @@ def test_the_final_after_a_tool_row_finishes_the_entry_it_follows(qapp, monkeypa
 
 def _rows(view):
     """The transcript in its order: ("assistant"|"user", text) and ("tool", name)."""
-    from roomkit_ui.widgets.tool_activity import ToolActivity
+    from roomkit_assistant.widgets.tool_activity import ToolActivity
 
     rows = []
     for i in range(view._layout.count()):
@@ -361,7 +361,7 @@ def test_talking_over_nothing_marks_nothing(qapp, monkeypatch):
 def test_a_tool_row_in_mid_sentence_lets_the_sentence_end_above_it(qapp, monkeypatch):
     """GPT-Live speaks on while its backend calls a tool: "Je les note et je
     mets", the row, "la fiche à jour." — the sentence was cut by the row."""
-    from roomkit_ui.tool_events import ToolCall
+    from roomkit_assistant.tool_events import ToolCall
 
     _fast(monkeypatch)
     view = ChatView()
@@ -385,7 +385,7 @@ def test_a_tool_row_in_mid_sentence_lets_the_sentence_end_above_it(qapp, monkeyp
 
 
 def test_a_sentence_ended_by_its_punctuation_alone_keeps_one_entry(qapp, monkeypatch):
-    from roomkit_ui.tool_events import ToolCall
+    from roomkit_assistant.tool_events import ToolCall
 
     _fast(monkeypatch)
     view = ChatView()
@@ -402,7 +402,7 @@ def test_a_sentence_ended_by_its_punctuation_alone_keeps_one_entry(qapp, monkeyp
 
 
 def test_words_after_a_tool_row_that_start_anew_open_their_own_entry(qapp, monkeypatch):
-    from roomkit_ui.tool_events import ToolCall
+    from roomkit_assistant.tool_events import ToolCall
 
     _fast(monkeypatch)
     view = ChatView()
@@ -423,7 +423,7 @@ def test_words_after_a_tool_row_that_start_anew_open_their_own_entry(qapp, monke
 
 
 def test_a_sentence_cut_by_a_tool_row_does_not_end_above_the_user(qapp, monkeypatch):
-    from roomkit_ui.tool_events import ToolCall
+    from roomkit_assistant.tool_events import ToolCall
 
     _fast(monkeypatch)
     view = ChatView()
@@ -444,7 +444,7 @@ def test_a_sentence_cut_by_a_tool_row_does_not_end_above_the_user(qapp, monkeypa
 
 
 def test_a_written_reply_is_closed_by_a_tool_row_as_before(qapp):
-    from roomkit_ui.tool_events import ToolCall
+    from roomkit_assistant.tool_events import ToolCall
 
     view = ChatView()
     try:

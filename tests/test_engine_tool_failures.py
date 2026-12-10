@@ -7,8 +7,8 @@ import json
 import pytest
 from roomkit import ToolFailedError, ToolRefusedError
 
-from roomkit_ui import desktop_tools
-from roomkit_ui.engine import Engine
+from roomkit_assistant import desktop_tools
+from roomkit_assistant.engine import Engine
 
 
 @pytest.fixture

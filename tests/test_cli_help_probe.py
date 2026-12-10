@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from roomkit_ui.cli_exec import ProcessRegistry
-from roomkit_ui.cli_help import _PROBE_BATCH, clear_help_cache, probe_help
+from roomkit_assistant.cli_exec import ProcessRegistry
+from roomkit_assistant.cli_help import _PROBE_BATCH, clear_help_cache, probe_help
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX script as a CLI")
 

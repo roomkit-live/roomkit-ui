@@ -2,9 +2,9 @@
 
 import pytest
 
-from roomkit_ui.realtime_providers import build_provider_config
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings.realtime_section import RealtimeSection
+from roomkit_assistant.realtime_providers import build_provider_config
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings.realtime_section import RealtimeSection
 
 PRE_38 = "gemini-2.5-flash-native-audio-preview-12-2025"
 LIVE_38 = "gemini-3.8-live"

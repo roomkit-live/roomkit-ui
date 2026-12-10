@@ -4,8 +4,8 @@ from datetime import date
 
 from roomkit.providers.ai import ModelPricing
 
-from roomkit_ui.engine_vc import VoiceChannelMixin, _model_pricing, _usage_int
-from roomkit_ui.widgets.session_drawer import _usage_summary
+from roomkit_assistant.engine_vc import VoiceChannelMixin, _model_pricing, _usage_int
+from roomkit_assistant.widgets.session_drawer import _usage_summary
 
 PRICING = ModelPricing(
     input_per_million=3.0,
@@ -143,14 +143,14 @@ def test_usage_summary_without_pricing_shows_tokens_only():
 
 
 def test_voice_error_notice_includes_provider_and_error():
-    from roomkit_ui.hooks import _voice_error_notice
+    from roomkit_assistant.hooks import _voice_error_notice
 
     text = _voice_error_notice("Speech synthesis failed", {"provider": "pocket", "error": "boom"})
     assert text == "Speech synthesis failed (pocket): boom"
 
 
 def test_voice_error_notice_truncates_and_tolerates_empty():
-    from roomkit_ui.hooks import _voice_error_notice
+    from roomkit_assistant.hooks import _voice_error_notice
 
     long = _voice_error_notice("Speech recognition failed", {"error": "x" * 500})
     assert len(long) < 260 and long.endswith("…")

@@ -3,13 +3,17 @@
 import pytest
 import shiboken6
 
-from roomkit_ui.engine_vc import VoiceChannelMixin
-from roomkit_ui.features import STT_PROVIDER_FEATURES, TTS_PROVIDER_FEATURES
-from roomkit_ui.session_models import _config as built_config
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.tts import create_tts_provider, is_cached_tts
-from roomkit_ui.vc_stt import CLOUD_STT_BUILDERS, build_gemini_stt, stt_needs_turn_vad
-from roomkit_ui.widgets.settings.voice_setup import VC_STT_PROVIDERS, VC_TTS_PROVIDERS, VoiceSetup
+from roomkit_assistant.engine_vc import VoiceChannelMixin
+from roomkit_assistant.features import STT_PROVIDER_FEATURES, TTS_PROVIDER_FEATURES
+from roomkit_assistant.session_models import _config as built_config
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.tts import create_tts_provider, is_cached_tts
+from roomkit_assistant.vc_stt import CLOUD_STT_BUILDERS, build_gemini_stt, stt_needs_turn_vad
+from roomkit_assistant.widgets.settings.voice_setup import (
+    VC_STT_PROVIDERS,
+    VC_TTS_PROVIDERS,
+    VoiceSetup,
+)
 
 KEY = {"api_key": "gemini-key"}
 

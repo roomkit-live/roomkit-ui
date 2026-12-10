@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from roomkit import ToolRefusedError
 
-from roomkit_ui import file_tools
-from roomkit_ui.file_tools import FILE_TOOL_NAMES, FileTools
+from roomkit_assistant import file_tools
+from roomkit_assistant.file_tools import FILE_TOOL_NAMES, FileTools
 
 ALL = frozenset(FILE_TOOL_NAMES)
 
@@ -141,7 +141,7 @@ async def test_nothing_is_moved_outside_the_folders_nor_overwritten(home):
 
 
 def test_the_changes_are_session_tools_and_the_reading_is_not():
-    from roomkit_ui.toolset import SESSION_TOOLS
+    from roomkit_assistant.toolset import SESSION_TOOLS
 
     assert set(file_tools.FILE_CHANGE_TOOL_NAMES) <= SESSION_TOOLS
     assert not {"list", "read", "pdf_read"} & SESSION_TOOLS

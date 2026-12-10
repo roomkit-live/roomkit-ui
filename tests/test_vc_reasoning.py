@@ -6,21 +6,21 @@ from roomkit.channels import AIChannel
 from roomkit.providers.ai import MockAIProvider
 from vc_harness import StreamingInputTTS, open_session, until
 
-from roomkit_ui.engine_vc_helpers import (
+from roomkit_assistant.engine_vc_helpers import (
     CLAUDE_EFFORTS,
     CLAUDE_THINKING,
     GEMINI_THINKING_LEVELS,
     reasoning_options,
 )
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings import llm_fields
-from roomkit_ui.widgets.settings.llm_fields import (
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings import llm_fields
+from roomkit_assistant.widgets.settings.llm_fields import (
     CLAUDE_EFFORT_OPTIONS,
     CLAUDE_THINKING_OPTIONS,
     GEMINI_THINKING_OPTIONS,
     gemini_reasoning_note,
 )
-from roomkit_ui.widgets.settings.voice_setup import VC_LLM_PROVIDERS, VoiceSetup
+from roomkit_assistant.widgets.settings.voice_setup import VC_LLM_PROVIDERS, VoiceSetup
 
 # -- settings → AIChannel ------------------------------------------------------
 
@@ -255,8 +255,8 @@ async def test_the_model_is_asked_with_room_for_its_turn(qapp):
 def test_every_place_a_model_is_chosen_offers_its_reasoning(qapp, place):
     """The Agent tab's tasks and the Text chat tab have Think · LLM's rows,
     their reasoning saved under their own keys."""
-    from roomkit_ui.widgets.settings.text_chat_setup import TextChatSetup
-    from roomkit_ui.widgets.settings.vc_agent_fields import VCAgentPage
+    from roomkit_assistant.widgets.settings.text_chat_setup import TextChatSetup
+    from roomkit_assistant.widgets.settings.vc_agent_fields import VCAgentPage
 
     if place == "tasks":
         page = VCAgentPage({"vc_background": True, "vc_background_model": "anthropic"})
@@ -281,7 +281,7 @@ def test_every_place_a_model_is_chosen_offers_its_reasoning(qapp, place):
 
 
 def test_a_role_reasons_as_its_own_fields_say():
-    from roomkit_ui.providers import llm_settings
+    from roomkit_assistant.providers import llm_settings
 
     settings = {
         **_DEFAULTS,

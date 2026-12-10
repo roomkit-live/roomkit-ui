@@ -8,11 +8,11 @@ import shiboken6
 from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QLineEdit
 
-from roomkit_ui.mcp_config import mcp_server_problem, parse_mcp_headers
-from roomkit_ui.mcp_http_auth import HTTPAuthentication
-from roomkit_ui.mcp_manager import _request_headers
-from roomkit_ui.settings import load_settings, save_settings
-from roomkit_ui.widgets.settings.mcp_page import _MCPPage
+from roomkit_assistant.mcp_config import mcp_server_problem, parse_mcp_headers
+from roomkit_assistant.mcp_http_auth import HTTPAuthentication
+from roomkit_assistant.mcp_manager import _request_headers
+from roomkit_assistant.settings import load_settings, save_settings
+from roomkit_assistant.widgets.settings.mcp_page import _MCPPage
 
 
 @pytest.mark.parametrize(

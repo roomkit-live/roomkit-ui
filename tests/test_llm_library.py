@@ -14,14 +14,14 @@ import shiboken6
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel
 
-from roomkit_ui import gguf_models as hub
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings import llm_fields
-from roomkit_ui.widgets.settings.controls import FeedbackLabel
-from roomkit_ui.widgets.settings.llm_library_page import LLMLibrary, model_id
-from roomkit_ui.widgets.settings.model_jobs import ModelDownloads
-from roomkit_ui.widgets.settings.providers_page import ProvidersPage
-from roomkit_ui.widgets.settings.text_chat_setup import TextChatSetup
+from roomkit_assistant import gguf_models as hub
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings import llm_fields
+from roomkit_assistant.widgets.settings.controls import FeedbackLabel
+from roomkit_assistant.widgets.settings.llm_library_page import LLMLibrary, model_id
+from roomkit_assistant.widgets.settings.model_jobs import ModelDownloads
+from roomkit_assistant.widgets.settings.providers_page import ProvidersPage
+from roomkit_assistant.widgets.settings.text_chat_setup import TextChatSetup
 
 COMMIT = "c" * 40
 SIXTEEN = hub.Machine(16 * hub.GiB, int(16 * hub.GiB * 2 / 3), unified=True)
@@ -270,7 +270,7 @@ def test_hugging_face_is_a_local_provider_with_an_optional_token(qapp):
 
 
 def test_keys_kept_outside_the_keychain_are_said_to_be(qapp):
-    from roomkit_ui.secret_store import SecretStore, set_secret_store_for_tests
+    from roomkit_assistant.secret_store import SecretStore, set_secret_store_for_tests
 
     class Keychain:
         def get_password(self, service, account):
@@ -287,7 +287,7 @@ def test_keys_kept_outside_the_keychain_are_said_to_be(qapp):
 
 
 def test_keys_the_keychain_refused_are_said_to_be_kept(qapp):
-    from roomkit_ui.secret_store import SecretStore, set_secret_store_for_tests
+    from roomkit_assistant.secret_store import SecretStore, set_secret_store_for_tests
 
     class Refusing:
         def get_password(self, service, account):

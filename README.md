@@ -24,41 +24,41 @@ to try them today.
 ## Install with uv (recommended)
 
 For now, the recommended install is [uv](https://docs.astral.sh/uv/)'s tool installer:
-RoomKit UI gets an environment of its own and a `roomkit-ui` command on your PATH, on
+RoomKit UI gets an environment of its own and a `roomkit-assistant` command on your PATH, on
 macOS, Linux and Windows alike.
 
 ```bash
-uv tool install --python 3.12 "roomkit-ui[all]"
-roomkit-ui
+uv tool install --python 3.12 "roomkit-assistant[all]"
+roomkit-assistant
 ```
 
 - `[all]` brings every AI backend. Without it you get the core alone (the window, the
   microphone pipeline, MCP and CLI tools), and add the backends you use, for example
-  `"roomkit-ui[anthropic,meta-stt,elevenlabs]"`; `roomkit-ui --doctor` lists what this
+  `"roomkit-assistant[anthropic,meta-stt,elevenlabs]"`; `roomkit-assistant --doctor` lists what this
   install carries.
 - Four extras stay out of `all`: `qwen3-tts` and `smart-turn` pin conflicting
-  `transformers` versions, so take at most one of them (`"roomkit-ui[all,smart-turn]"`),
+  `transformers` versions, so take at most one of them (`"roomkit-assistant[all,smart-turn]"`),
   and `pocket-tts` and `vui` pull in torch. `vui` installs on Python 3.12 only:
-  `uv tool install --python 3.12 "roomkit-ui[all,vui]"`.
+  `uv tool install --python 3.12 "roomkit-assistant[all,vui]"`.
 - Upgrade from the app (it tells you when a release is out; Settings → About) or with
-  `uv tool upgrade roomkit-ui`; remove with `uv tool uninstall roomkit-ui`. A backend the
+  `uv tool upgrade roomkit-assistant`; remove with `uv tool uninstall roomkit-assistant`. A backend the
   app installs (Settings → Models & components → Components) is recorded in the tool's
   receipt, so upgrades keep it. One installed by an earlier version is recorded on the
   next component install or update from the app.
 - To try the `main` branch before it is released:
-  `uv tool install --python 3.12 "roomkit-ui[all] @ git+https://github.com/roomkit-live/roomkit-ui"`.
-- On macOS, the microphone permission goes to the terminal you start `roomkit-ui` from.
+  `uv tool install --python 3.12 "roomkit-assistant[all] @ git+https://github.com/roomkit-live/roomkit-assistant"`.
+- On macOS, the microphone permission goes to the terminal you start `roomkit-assistant` from.
 
-Each release tag publishes the package to [PyPI](https://pypi.org/project/roomkit-ui/).
+Each release tag publishes the package to [PyPI](https://pypi.org/project/roomkit-assistant/).
 
 ## Download
 
-Pre-built binaries are available for macOS, Linux, and Windows on the [Releases](https://github.com/roomkit-live/roomkit-ui/releases) page.
+Pre-built binaries are available for macOS, Linux, and Windows on the [Releases](https://github.com/roomkit-live/roomkit-assistant/releases) page.
 
 ### macOS
 
 ```bash
-brew install --cask roomkit-live/tap/roomkit-ui
+brew install --cask roomkit-live/tap/roomkit-assistant
 ```
 
 Apple Silicon, macOS 13 (Ventura) or later. Grant microphone permission when
@@ -120,10 +120,10 @@ xattr -cr "RoomKit UI.app"
 ## Run from source
 
 ```bash
-git clone https://github.com/roomkit-live/roomkit-ui.git
-cd roomkit-ui
+git clone https://github.com/roomkit-live/roomkit-assistant.git
+cd roomkit-assistant
 uv sync --extra all
-uv run python -m roomkit_ui
+uv run python -m roomkit_assistant
 ```
 
 A bare `uv sync` installs the core only — the window, the microphone pipeline
@@ -165,11 +165,11 @@ the dialog links to **System Settings → Privacy & Security → Camera**.
 | `all` | Everything above except `qwen3-tts`, `pocket-tts`, `vui` and `smart-turn` |
 
 ```bash
-pip install 'roomkit-ui[gemini,local-voice]'   # pick what you need
-pip install 'roomkit-ui[all]'                  # or take the lot
+pip install 'roomkit-assistant[gemini,local-voice]'   # pick what you need
+pip install 'roomkit-assistant[all]'                  # or take the lot
 ```
 
-A plain `pip install roomkit-ui` installs the core only, with no AI backend.
+A plain `pip install roomkit-assistant` installs the core only, with no AI backend.
 
 `qwen3-tts` and `smart-turn` **cannot be installed together** — they pin conflicting
 `transformers` versions (qwen-tts `4.57.3`, Smart Turn `>=5.5`): pick at most one.
@@ -181,7 +181,7 @@ only (vui-tts refuses 3.13): on another Python, `--doctor` and Settings say so.
 To see what the current install carries and what completes it:
 
 ```bash
-roomkit-ui --doctor
+roomkit-assistant --doctor
 ```
 
 The app never fails silently on a missing backend: unavailable providers are
@@ -341,7 +341,7 @@ is open.
 ## Project Structure
 
 ```
-src/roomkit_ui/
+src/roomkit_assistant/
 ├── app.py, features.py         # Startup; optional-backend registry behind --doctor
 ├── engine*.py                  # Voice session: lifecycle, Voice Channel and realtime modes,
 │                               #  audio pipeline, provider callbacks, tool dispatch
@@ -388,7 +388,7 @@ content in both themes. Regenerate it without connecting providers or opening de
 ```
 
 The script is the reference build. It installs `--extra all` and carries the
-PyInstaller flags a working bundle needs: `--collect-submodules=roomkit,roomkit_ui`
+PyInstaller flags a working bundle needs: `--collect-submodules=roomkit,roomkit_assistant`
 (the backends load through string-keyed registries PyInstaller cannot follow), the
 hidden imports and the native libraries. The release workflow
 (`.github/workflows/build.yml`) passes the same flags, and

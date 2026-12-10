@@ -7,9 +7,9 @@ import json
 import pytest
 import shiboken6
 
-from roomkit_ui.constants import ATTITUDE_PRESETS
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings.conversation_page import ConversationPage
+from roomkit_assistant.constants import ATTITUDE_PRESETS
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings.conversation_page import ConversationPage
 
 
 @pytest.fixture

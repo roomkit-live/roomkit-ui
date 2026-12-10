@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 
 from vc_harness import StreamingInputTTS, open_session, until
 
-from roomkit_ui.memory import session_window
+from roomkit_assistant.memory import session_window
 
 _LEFT_OPEN = "I ended the session by mistake, and I cannot undo it."
 

@@ -4,8 +4,8 @@ import pytest
 from roomkit import RealtimeVoiceChannel, RoomKit
 from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_state import EngineState
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_state import EngineState
 
 
 @pytest.fixture

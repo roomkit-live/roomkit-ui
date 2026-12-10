@@ -13,10 +13,10 @@ transport.
 import pytest
 from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 
-from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_realtime import _RealtimeMedia
-from roomkit_ui.toolset import ToolSet
+from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_realtime import _RealtimeMedia
+from roomkit_assistant.toolset import ToolSet
 
 _MCP_TOOL = {
     "type": "function",

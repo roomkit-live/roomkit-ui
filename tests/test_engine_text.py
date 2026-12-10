@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock
 import pytest
 from roomkit.providers.ai import AIProvider, AIResponse
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.toolset import ToolSet
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.toolset import ToolSet
 
 SETTINGS = {
     "vc_llm_provider": "anthropic",
@@ -61,7 +61,7 @@ class TestProvider(AIProvider):
 
 @pytest.fixture
 async def setup_text(qapp, monkeypatch):
-    monkeypatch.setattr("roomkit_ui.text_chat.is_available", lambda _: True)
+    monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _: True)
     # qasync-specific FD cleanup is covered separately; never touch pytest's loop.
     monkeypatch.setattr(Engine, "_finalize_event_loop", AsyncMock())
     monkeypatch.setattr(
@@ -71,7 +71,9 @@ async def setup_text(qapp, monkeypatch):
     engines = []
 
     def install(provider, engine=None):
-        monkeypatch.setattr("roomkit_ui.engine_text.create_ai_provider", lambda *_, **__: provider)
+        monkeypatch.setattr(
+            "roomkit_assistant.engine_text.create_ai_provider", lambda *_, **__: provider
+        )
         eng = engine or Engine()
         if eng not in engines:
             engines.append(eng)
@@ -124,7 +126,7 @@ async def test_typed_turns_run_on_the_text_chats_own_model(setup_text, monkeypat
         made.append((name, settings, options))
         return provider
 
-    monkeypatch.setattr("roomkit_ui.engine_text.create_ai_provider", create)
+    monkeypatch.setattr("roomkit_assistant.engine_text.create_ai_provider", create)
     settings = {
         **SETTINGS,
         "text_llm_provider": "openai",
@@ -219,7 +221,7 @@ async def test_stop_during_setup_and_refuse_duplicate_send(setup_text, monkeypat
 async def test_tool_segments_are_finalized_once_without_technical_events(setup_text, monkeypatch):
     from roomkit.providers.ai import AIToolCall
 
-    from roomkit_ui.builtin_tools import BUILTIN_TOOLS
+    from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
 
     class ToolProvider(TestProvider):
         async def generate(self, context):
@@ -264,7 +266,7 @@ async def test_tool_segments_are_finalized_once_without_technical_events(setup_t
 async def test_saved_room_excludes_old_turns_from_current_request(setup_text):
     from roomkit import RoomKit
 
-    from roomkit_ui.memory import build_store
+    from roomkit_assistant.memory import build_store
 
     first = TestProvider()
     engine = setup_text(first)
@@ -293,7 +295,7 @@ async def test_saved_room_excludes_old_turns_from_current_request(setup_text):
 
 
 async def test_recall_finds_other_threads_and_never_this_session(setup_text):
-    from roomkit_ui.conversations import Conversation, ConversationStore
+    from roomkit_assistant.conversations import Conversation, ConversationStore
 
     settings = {**SETTINGS, "conversation_memory": True}
     engine = setup_text(TestProvider())

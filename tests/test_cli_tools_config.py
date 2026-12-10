@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from roomkit_ui.cli_tools_config import (
+from roomkit_assistant.cli_tools_config import (
     DEFAULT_HELP_DEPTH,
     DEFAULT_TIMEOUT,
     enabled_cli_tools,
@@ -61,7 +61,7 @@ def test_slugify_returns_empty_when_nothing_usable_remains(name):
 
 
 def test_tool_timeout_falls_back_on_missing_or_unusable_values():
-    from roomkit_ui.cli_tools_config import tool_timeout
+    from roomkit_assistant.cli_tools_config import tool_timeout
 
     assert tool_timeout({}) == DEFAULT_TIMEOUT
     assert tool_timeout({"timeout": "nope"}) == DEFAULT_TIMEOUT

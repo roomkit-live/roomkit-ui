@@ -6,8 +6,8 @@ import sys
 
 import pytest
 
-from roomkit_ui.engine import STT_RECONNECT_NOTICE, Engine
-from roomkit_ui.engine_state import EngineState
+from roomkit_assistant.engine import STT_RECONNECT_NOTICE, Engine
+from roomkit_assistant.engine_state import EngineState
 
 _DROPPED = "MetaSTT: Meta STT error: The backend is temporarily unavailable. Please retry."
 

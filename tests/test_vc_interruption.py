@@ -11,9 +11,9 @@ import pytest
 import shiboken6
 from roomkit.voice import InterruptionHandler, InterruptionStrategy
 
-from roomkit_ui.engine_vc_helpers import build_interruption
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings.voice_setup import VoiceSetup
+from roomkit_assistant.engine_vc_helpers import build_interruption
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings.voice_setup import VoiceSetup
 
 
 def _handler(mode: str, *, stt_streams: bool) -> InterruptionHandler:

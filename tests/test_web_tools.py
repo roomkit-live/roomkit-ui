@@ -2,8 +2,8 @@
 
 import pytest
 
-from roomkit_ui import web_tools
-from roomkit_ui.web_tools import SearchUnavailableError, WebTools
+from roomkit_assistant import web_tools
+from roomkit_assistant.web_tools import SearchUnavailableError, WebTools
 
 BOTH = frozenset(web_tools.WEB_TOOL_NAMES)
 

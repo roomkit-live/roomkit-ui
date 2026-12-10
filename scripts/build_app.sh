@@ -3,8 +3,8 @@
 # Usage: bash scripts/build_app.sh
 #
 # Produces:
-#   macOS  → dist/RoomKit UI.app  (signed + notarized if env vars set)
-#   Linux  → dist/RoomKit UI/  (one-dir bundle)
+#   macOS  → dist/roomkit assistant.app  (signed + notarized if env vars set)
+#   Linux  → dist/roomkit assistant/  (one-dir bundle)
 #
 # Environment variables (macOS code signing & notarization):
 #   CODESIGN_IDENTITY  — e.g. "Developer ID Application: Your Name (TEAMID)"
@@ -50,13 +50,13 @@ echo "==> Running PyInstaller..."
 # The same flags as both build steps of .github/workflows/build.yml — the
 # release builds; tests/test_build_flags.py fails when they drift.
 uv run pyinstaller \
-    --name "RoomKit UI" \
+    --name "roomkit assistant" \
     --noconfirm \
     --clean \
     "${EXTRA_ARGS[@]}" \
     --collect-submodules=roomkit \
-    --collect-submodules=roomkit_ui \
-    --copy-metadata=roomkit-ui \
+    --collect-submodules=roomkit_assistant \
+    --copy-metadata=roomkit-assistant \
     --copy-metadata=roomkit \
     --hidden-import=google.genai \
     --hidden-import=google.genai.live \
@@ -84,21 +84,21 @@ uv run pyinstaller \
     --hidden-import=pynput \
     --hidden-import=pynput.keyboard \
     --hidden-import=pynput.keyboard._darwin \
-    --add-data "src/roomkit_ui${SEP}roomkit_ui" \
-    src/roomkit_ui/__main__.py
+    --add-data "src/roomkit_assistant${SEP}roomkit_assistant" \
+    src/roomkit_assistant/__main__.py
 
 # macOS: patch Info.plist, sign, and optionally notarize
-APP="dist/RoomKit UI.app"
+APP="dist/roomkit assistant.app"
 APP_PLIST="$APP/Contents/Info.plist"
 if [ -f "$APP_PLIST" ]; then
     /usr/libexec/PlistBuddy -c \
-        "Set :CFBundleIdentifier com.roomkit.ui" \
+        "Set :CFBundleIdentifier com.roomkit.assistant" \
         "$APP_PLIST" 2>/dev/null || true
     /usr/libexec/PlistBuddy -c \
-        "Add :NSMicrophoneUsageDescription string 'RoomKit UI needs microphone access for voice conversations.'" \
+        "Add :NSMicrophoneUsageDescription string 'roomkit assistant needs microphone access for voice conversations.'" \
         "$APP_PLIST" 2>/dev/null || true
     /usr/libexec/PlistBuddy -c \
-        "Add :NSCameraUsageDescription string 'RoomKit UI uses your camera to take a photo you can attach to a message.'" \
+        "Add :NSCameraUsageDescription string 'roomkit assistant uses your camera to take a photo you can attach to a message.'" \
         "$APP_PLIST" 2>/dev/null || true
     echo "==> Patched Info.plist (bundle ID, mic and camera permissions)"
 
@@ -114,7 +114,7 @@ if [ -f "$APP_PLIST" ]; then
 
         # Sign the main executable
         codesign --force --options runtime --entitlements entitlements.plist \
-            --sign "$CODESIGN_IDENTITY" "$APP/Contents/MacOS/RoomKit UI"
+            --sign "$CODESIGN_IDENTITY" "$APP/Contents/MacOS/roomkit assistant"
         echo "==> Signed main executable"
 
         # Sign the app bundle
@@ -129,7 +129,7 @@ if [ -f "$APP_PLIST" ]; then
         # Notarize if Apple credentials are provided
         if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
             echo "==> Notarizing..."
-            ZIP_PATH="dist/RoomKit UI-notarize.zip"
+            ZIP_PATH="dist/roomkit-assistant-notarize.zip"
             ditto -c -k --keepParent "$APP" "$ZIP_PATH"
             xcrun notarytool submit "$ZIP_PATH" \
                 --apple-id "$APPLE_ID" \
@@ -152,9 +152,9 @@ fi
 
 # Create DMG (drag-to-Applications disk image)
 if [[ "$OSTYPE" == "darwin"* ]] && [ -d "$APP" ]; then
-    DMG_PATH="dist/RoomKit-UI.dmg"
+    DMG_PATH="dist/roomkit-assistant.dmg"
     echo "==> Creating DMG..."
-    hdiutil create -volname "RoomKit UI" -srcfolder "$APP" \
+    hdiutil create -volname "roomkit assistant" -srcfolder "$APP" \
         -ov -format UDZO "$DMG_PATH"
 
     # Staple notarization ticket to DMG if available
@@ -165,4 +165,4 @@ if [[ "$OSTYPE" == "darwin"* ]] && [ -d "$APP" ]; then
     echo "==> DMG ready: $DMG_PATH"
 fi
 
-echo "==> Build complete: dist/RoomKit UI"
+echo "==> Build complete: dist/roomkit assistant"

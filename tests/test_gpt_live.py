@@ -9,16 +9,16 @@ from roomkit import RealtimeVoiceChannel, RoomKit
 from roomkit.providers.openai import HostedReasoning, OpenAILiveProvider
 from roomkit.voice.realtime import MockRealtimeTransport
 
-from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-from roomkit_ui.realtime_providers import (
+from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.realtime_providers import (
     build_realtime_provider,
     realtime_sample_rate,
     transport_audio_profile,
 )
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.toolset import ToolSet
-from roomkit_ui.widgets.settings.realtime_catalogs import PROVIDERS
-from roomkit_ui.widgets.settings.realtime_section import RealtimeSection
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.toolset import ToolSet
+from roomkit_assistant.widgets.settings.realtime_catalogs import PROVIDERS
+from roomkit_assistant.widgets.settings.realtime_section import RealtimeSection
 
 ROOT = Path(__file__).resolve().parent.parent
 

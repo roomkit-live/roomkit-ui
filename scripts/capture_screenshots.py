@@ -32,16 +32,16 @@ def main() -> None:
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
 
-    from roomkit_ui.conversations import Conversation
-    from roomkit_ui.engine_state import EngineState
-    from roomkit_ui.images import ImageAttachment
-    from roomkit_ui.paths import data_dir
-    from roomkit_ui.secret_store import SecretStore, set_secret_store_for_tests
-    from roomkit_ui.settings import load_settings, save_settings
-    from roomkit_ui.theme_live import apply_theme
-    from roomkit_ui.tool_events import ToolCall, ToolResult
-    from roomkit_ui.widgets.main_window import MainWindow
-    from roomkit_ui.widgets.settings.panel import SettingsPanel
+    from roomkit_assistant.conversations import Conversation
+    from roomkit_assistant.engine_state import EngineState
+    from roomkit_assistant.images import ImageAttachment
+    from roomkit_assistant.paths import data_dir
+    from roomkit_assistant.secret_store import SecretStore, set_secret_store_for_tests
+    from roomkit_assistant.settings import load_settings, save_settings
+    from roomkit_assistant.theme_live import apply_theme
+    from roomkit_assistant.tool_events import ToolCall, ToolResult
+    from roomkit_assistant.widgets.main_window import MainWindow
+    from roomkit_assistant.widgets.settings.panel import SettingsPanel
 
     app = QApplication([])
     app.setOrganizationName("RoomKit-Screenshot-Demo")
@@ -108,7 +108,10 @@ def main() -> None:
         with ExitStack() as isolated:
             # Cover both the canonical helper and aliases imported by panels.
             for name, module in list(sys.modules.items()):
-                if name.startswith("roomkit_ui") and getattr(module, "data_dir", None) is data_dir:
+                if (
+                    name.startswith("roomkit_assistant")
+                    and getattr(module, "data_dir", None) is data_dir
+                ):
                     isolated.enter_context(
                         patch.object(module, "data_dir", return_value=Path(temporary))
                     )

@@ -13,10 +13,10 @@ from roomkit.voice.realtime.mock import MockRealtimeProvider, MockRealtimeTransp
 from roomkit.voice.tts import MockTTSProvider
 from vc_harness import VCSession, open_session, until
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.engine_vc import _build_voice_channel
-from roomkit_ui.session_ending import quiet_seconds, register_session_end, session_ending
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.engine_vc import _build_voice_channel
+from roomkit_assistant.session_ending import quiet_seconds, register_session_end, session_ending
 
 ON = {"idle_hangup_enabled": True, "idle_hangup_seconds": 15}
 
@@ -114,7 +114,7 @@ async def test_hanging_up_without_a_session_is_refused(engine):
 
 async def _realtime(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "roomkit_ui.engine_realtime.session_ending",
+        "roomkit_assistant.engine_realtime.session_ending",
         lambda _settings, *, by_wake_word: SessionEnding(silence_seconds=0.1),
     )
     await _start_realtime_session(engine)
@@ -144,7 +144,7 @@ async def test_the_channel_is_told_who_opened_the_session(engine, monkeypatch, m
     def ending(_settings: dict, *, by_wake_word: bool) -> None:
         told.append(by_wake_word)
 
-    monkeypatch.setattr("roomkit_ui.engine_realtime.session_ending", ending)
+    monkeypatch.setattr("roomkit_assistant.engine_realtime.session_ending", ending)
     engine._capture_since = mark
     await _start_realtime_session(engine)
     try:

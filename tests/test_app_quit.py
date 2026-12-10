@@ -12,7 +12,7 @@ import pytest
 _QUIT_TWICE = """
 import asyncio, os, signal, sys
 from qasync import QEventLoop
-from roomkit_ui import app as app_module
+from roomkit_assistant import app as app_module
 
 app = app_module._create_app()
 loop = QEventLoop(app)

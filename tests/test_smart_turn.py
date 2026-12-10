@@ -14,14 +14,14 @@ import pytest
 import shiboken6
 from roomkit.voice.pipeline.turn import SmartTurnConfig, SmartTurnDetector
 
-import roomkit_ui.engine_vc as engine_vc
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_vc_helpers import (
+import roomkit_assistant.engine_vc as engine_vc
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_vc_helpers import (
     build_turn_detector,
     smart_turn_config,
     turn_incomplete_wait_ms,
 )
-from roomkit_ui.settings import _DEFAULTS
+from roomkit_assistant.settings import _DEFAULTS
 
 _SETTINGS = {"vc_turn_detector": "smart-turn"}
 _CONFIG = SimpleNamespace(model_path="/models/smart-turn.onnx", threshold=0.5, provider="cpu")
@@ -118,14 +118,14 @@ def test_the_kept_detector_survives_the_pipeline_closing_it(monkeypatch):
 
 
 def test_no_detector_unless_selected_and_downloaded(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.model_manager.is_smart_turn_downloaded", lambda: False)
+    monkeypatch.setattr("roomkit_assistant.model_manager.is_smart_turn_downloaded", lambda: False)
 
     assert smart_turn_config({}, "cpu") is None
     assert smart_turn_config(_SETTINGS, "cpu") is None
 
 
 def test_the_threshold_setting_reaches_the_config(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.model_manager.is_smart_turn_downloaded", lambda: True)
+    monkeypatch.setattr("roomkit_assistant.model_manager.is_smart_turn_downloaded", lambda: True)
 
     assert smart_turn_config({**_SETTINGS, "vc_turn_threshold": "0.7"}, "cpu").threshold == 0.7
     assert smart_turn_config({**_SETTINGS, "vc_turn_threshold": "x"}, "cpu").threshold == 0.5
@@ -141,9 +141,9 @@ def test_the_unfinished_turn_wait(raw, ms):
 
 @pytest.fixture
 def audio_page(qapp, monkeypatch):
-    from roomkit_ui.widgets.settings import audio_processing as page_mod
+    from roomkit_assistant.widgets.settings import audio_processing as page_mod
 
-    monkeypatch.setattr("roomkit_ui.model_manager.is_smart_turn_downloaded", lambda: True)
+    monkeypatch.setattr("roomkit_assistant.model_manager.is_smart_turn_downloaded", lambda: True)
     pages = []
 
     def _build(**overrides):
@@ -156,8 +156,8 @@ def audio_page(qapp, monkeypatch):
 
 
 def test_a_missing_install_is_named_where_the_detector_is_picked(audio_page, monkeypatch):
-    from roomkit_ui import features
-    from roomkit_ui.widgets.install_offer import InstallOffer
+    from roomkit_assistant import features
+    from roomkit_assistant.widgets.install_offer import InstallOffer
 
     monkeypatch.setattr(
         features, "missing_modules", lambda key: ("absent",) if key == "smart-turn" else ()
@@ -175,7 +175,7 @@ def test_a_missing_install_is_named_where_the_detector_is_picked(audio_page, mon
 
 def test_an_installed_detector_keeps_its_settings(audio_page, monkeypatch):
     monkeypatch.setattr(
-        "roomkit_ui.widgets.settings.feature_hints.unavailable_reason", lambda key: None
+        "roomkit_assistant.widgets.settings.feature_hints.unavailable_reason", lambda key: None
     )
 
     page = audio_page(vc_turn_detector="smart-turn", vc_turn_incomplete_wait_ms="2500")

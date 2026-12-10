@@ -9,8 +9,8 @@ import re
 
 import shiboken6
 
-from roomkit_ui.theme import get_stylesheet
-from roomkit_ui.widgets.chat_bubble import ChatBubble
+from roomkit_assistant.theme import get_stylesheet
+from roomkit_assistant.widgets.chat_bubble import ChatBubble
 
 
 def _families(qss: str) -> list[str]:
@@ -33,9 +33,9 @@ def test_the_chat_names_no_font_family(qapp):
 
 def test_code_and_logs_name_the_fixed_font_qt_knows(qapp):
     # "monospace" is a CSS name: Qt on macOS looked it up and warned.
-    from roomkit_ui.theme import fixed_font_family
-    from roomkit_ui.widgets.chat_bubble import _markdown_to_html
-    from roomkit_ui.widgets.settings.components_page import _ComponentsPage
+    from roomkit_assistant.theme import fixed_font_family
+    from roomkit_assistant.widgets.chat_bubble import _markdown_to_html
+    from roomkit_assistant.widgets.settings.components_page import _ComponentsPage
 
     family = fixed_font_family()
     html = _markdown_to_html(
@@ -56,7 +56,7 @@ def test_angle_brackets_in_a_reply_are_text(qapp):
     # Raw HTML let "<ctrl>" through as a tag, which QLabel drops.
     from PySide6.QtGui import QTextDocument
 
-    from roomkit_ui.widgets.chat_bubble import _markdown_to_html
+    from roomkit_assistant.widgets.chat_bubble import _markdown_to_html
 
     html = _markdown_to_html(
         "Press <ctrl>+<shift>+h for a List<T>.\n\n| a | b |\n|---|---|\n| 1 | 2 |",

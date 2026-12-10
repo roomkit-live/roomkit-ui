@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import anyio
 
-from roomkit_ui import cleanup
+from roomkit_assistant import cleanup
 
 
 class Timer:

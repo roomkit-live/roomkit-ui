@@ -2,8 +2,8 @@
 
 import pathlib
 
-import roomkit_ui.theme as theme_mod
-from roomkit_ui.theme import get_stylesheet
+import roomkit_assistant.theme as theme_mod
+from roomkit_assistant.theme import get_stylesheet
 
 
 def test_stylesheet_embeds_a_chevron_per_theme(monkeypatch, tmp_path):

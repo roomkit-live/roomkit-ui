@@ -12,7 +12,7 @@ import pytest
 from roomkit.voice.tts import MockTTSProvider
 from vc_harness import StreamingInputTTS, open_session, until
 
-from roomkit_ui.engine_vc_helpers import build_tts_filter
+from roomkit_assistant.engine_vc_helpers import build_tts_filter
 
 # A TTS that performs no audio tags: every bracket goes.
 _QWEN3 = {"vc_tts_provider": "qwen3"}

@@ -7,8 +7,8 @@ import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, QSettings
 from PySide6.QtWidgets import QWidget
 
-from roomkit_ui import components
-from roomkit_ui.secret_store import (
+from roomkit_assistant import components
+from roomkit_assistant.secret_store import (
     SecretStore,
     reset_secret_store_for_tests,
     set_secret_store_for_tests,
@@ -24,12 +24,12 @@ def isolated_qsettings(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hf-hub"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr(
-        "roomkit_ui.memory.conversations_db_path", lambda: tmp_path / "conversations.db"
+        "roomkit_assistant.memory.conversations_db_path", lambda: tmp_path / "conversations.db"
     )
     # Qt reads Downloads, Desktop and Documents from the system on macOS, not
     # from HOME: the file tools' defaults are the empty home's.
     monkeypatch.setattr(
-        "roomkit_ui.file_tools.default_folders",
+        "roomkit_assistant.file_tools.default_folders",
         lambda: [tmp_path / "home" / name for name in ("Downloads", "Desktop", "Documents")],
     )
     QCoreApplication.setOrganizationName("RoomKitUI-Tests")

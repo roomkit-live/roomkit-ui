@@ -2,14 +2,14 @@
 
 import json
 
-from roomkit_ui import tool_catalog
-from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-from roomkit_ui.desktop_tools import DESKTOP_TOOL_NAMES
-from roomkit_ui.file_tools import FILE_TOOL_NAMES
-from roomkit_ui.image_generation import GENERATE_IMAGE_TOOL
-from roomkit_ui.memory import RECALL_TOOL
-from roomkit_ui.speaker_naming import NAME_SPEAKER_TOOL
-from roomkit_ui.web_tools import WEB_TOOL_NAMES
+from roomkit_assistant import tool_catalog
+from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.desktop_tools import DESKTOP_TOOL_NAMES
+from roomkit_assistant.file_tools import FILE_TOOL_NAMES
+from roomkit_assistant.image_generation import GENERATE_IMAGE_TOOL
+from roomkit_assistant.memory import RECALL_TOOL
+from roomkit_assistant.speaker_naming import NAME_SPEAKER_TOOL
+from roomkit_assistant.web_tools import WEB_TOOL_NAMES
 
 
 def test_every_tool_the_app_serves_has_its_switch():

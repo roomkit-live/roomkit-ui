@@ -108,9 +108,9 @@ jobs:
         run: uv sync
 
       - name: Import the app
-        run: uv run python -c "import roomkit_ui.app"
+        run: uv run python -c "import roomkit_assistant.app"
 
       # Exercises every feature probe. A typo in features.py that raises on a
       # missing module would take the whole app down on a core install.
       - name: Report available features
-        run: uv run roomkit-ui --doctor
+        run: uv run roomkit-assistant --doctor

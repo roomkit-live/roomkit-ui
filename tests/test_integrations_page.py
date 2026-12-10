@@ -10,17 +10,17 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractSpinBox, QLineEdit
 
-from roomkit_ui.settings import load_settings, save_settings
-from roomkit_ui.skills_sh_client import SkillsShClient, SkillsShSkill
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.widgets.settings.integrations_page import IntegrationsPage
-from roomkit_ui.widgets.settings.panel import SettingsPanel
+from roomkit_assistant.settings import load_settings, save_settings
+from roomkit_assistant.skills_sh_client import SkillsShClient, SkillsShSkill
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.widgets.settings.integrations_page import IntegrationsPage
+from roomkit_assistant.widgets.settings.panel import SettingsPanel
 
 
 async def test_failed_marketplace_download_stays_installable_after_render(
     qapp, monkeypatch, tmp_path
 ):
-    from roomkit_ui import skill_git, skill_manager
+    from roomkit_assistant import skill_git, skill_manager
 
     monkeypatch.setattr(skill_manager, "get_repos_dir", lambda: tmp_path)
     skill = SkillsShSkill(
@@ -60,8 +60,8 @@ async def test_failed_marketplace_download_stays_installable_after_render(
 async def test_a_skill_downloaded_after_settings_closed_keeps_its_source(
     qapp, monkeypatch, tmp_path
 ):
-    from roomkit_ui import skill_git, skill_manager
-    from roomkit_ui.settings import load_setting
+    from roomkit_assistant import skill_git, skill_manager
+    from roomkit_assistant.settings import load_setting
 
     page = IntegrationsPage({})
 
@@ -296,7 +296,7 @@ def test_lists_and_editors_keep_fields_readable_after_rendering(panel, qapp, tab
 def test_skill_filters_keep_toggles_and_removing_a_source_keeps_its_files(
     qapp, monkeypatch, tmp_path
 ):
-    import roomkit_ui.skill_manager as manager
+    import roomkit_assistant.skill_manager as manager
 
     skill_file = tmp_path / "SKILL.md"
     skill_file.write_text("Sample skill")
@@ -336,8 +336,8 @@ def test_skill_filters_keep_toggles_and_removing_a_source_keeps_its_files(
 async def test_git_completion_updates_its_source_when_another_is_being_edited(
     qapp, monkeypatch, tmp_path
 ):
-    import roomkit_ui.skill_git as git
-    import roomkit_ui.skill_manager as manager
+    import roomkit_assistant.skill_git as git
+    import roomkit_assistant.skill_manager as manager
 
     gate = asyncio.Event()
     monkeypatch.setattr(manager, "get_repos_dir", lambda: tmp_path)
@@ -420,7 +420,7 @@ def test_empty_integration_actions_open_the_matching_editor(panel, qapp):
 def test_skills_sh_is_reachable_without_scrolling(
     qapp, monkeypatch, tmp_path, theme, installed_count
 ):
-    from roomkit_ui import skill_manager
+    from roomkit_assistant import skill_manager
 
     monkeypatch.setattr(
         skill_manager,
@@ -470,7 +470,7 @@ def test_skills_sh_is_reachable_without_scrolling(
 async def test_skills_sh_search_install_and_return_to_installed_skills(
     qapp, qtbot, monkeypatch, tmp_path
 ):
-    from roomkit_ui import skill_git, skill_manager
+    from roomkit_assistant import skill_git, skill_manager
 
     monkeypatch.setattr(skill_manager, "get_repos_dir", lambda: tmp_path)
     skill = SkillsShSkill(

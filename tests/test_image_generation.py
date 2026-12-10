@@ -16,8 +16,8 @@ from roomkit import (
 )
 from roomkit.providers.ai import ProviderError
 
-from roomkit_ui import image_generation
-from roomkit_ui.image_generation import (
+from roomkit_assistant import image_generation
+from roomkit_assistant.image_generation import (
     GENERATE_IMAGE_TOOL,
     IMAGE_PROVIDERS,
     ImageStudio,
@@ -25,7 +25,7 @@ from roomkit_ui.image_generation import (
     image_model,
     image_models,
 )
-from roomkit_ui.images import ImageAttachment
+from roomkit_assistant.images import ImageAttachment
 
 
 @pytest.fixture
@@ -186,7 +186,7 @@ def test_the_model_looks_at_a_smaller_copy(qapp):
 
 
 async def test_the_tool_is_declared_only_when_the_assistant_can_draw(qapp, monkeypatch):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     notices: list[str] = []
@@ -198,7 +198,7 @@ async def test_the_tool_is_declared_only_when_the_assistant_can_draw(qapp, monke
     def unavailable(_settings):
         raise ValueError("Meta has no API key (Settings → Providers & keys).")
 
-    monkeypatch.setattr("roomkit_ui.engine.create_image_studio", unavailable)
+    monkeypatch.setattr("roomkit_assistant.engine.create_image_studio", unavailable)
     missing = await engine._setup_tools({"image_provider": "meta"})
     assert "generate_image" not in {tool["name"] for tool in missing.builtin}
     assert notices == [
@@ -206,7 +206,7 @@ async def test_the_tool_is_declared_only_when_the_assistant_can_draw(qapp, monke
     ]
 
     monkeypatch.setattr(
-        "roomkit_ui.engine.create_image_studio",
+        "roomkit_assistant.engine.create_image_studio",
         lambda _settings: ImageStudio(MockImageProvider(), "openai"),
     )
     on = await engine._setup_tools({"image_provider": "openai"})
@@ -216,7 +216,7 @@ async def test_the_tool_is_declared_only_when_the_assistant_can_draw(qapp, monke
 
 
 async def test_a_drawing_is_shown_in_the_chat_and_the_model_told(qapp):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     engine._images = ImageStudio(MockImageProvider(), "openai")
@@ -242,7 +242,7 @@ async def test_a_drawing_is_shown_in_the_chat_and_the_model_told(qapp):
 async def test_a_priced_drawing_counts_in_the_session_cost(qapp):
     from roomkit.providers.ai import ModelPricing
 
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     costs: list[dict] = []
@@ -265,7 +265,7 @@ async def test_a_priced_drawing_counts_in_the_session_cost(qapp):
 
 
 def test_the_images_tab_saves_the_provider_and_its_model(qapp):
-    from roomkit_ui.widgets.settings.images_setup import ImagesSetup
+    from roomkit_assistant.widgets.settings.images_setup import ImagesSetup
 
     page = ImagesSetup({"image_xai_model": "grok-imagine-image"})
 
@@ -285,7 +285,7 @@ def test_the_images_tab_saves_the_provider_and_its_model(qapp):
 
 
 def test_the_tab_offers_what_the_chosen_model_takes(qapp):
-    from roomkit_ui.widgets.settings.images_setup import ImagesSetup
+    from roomkit_assistant.widgets.settings.images_setup import ImagesSetup
 
     page = ImagesSetup({"image_provider": "gemini", "image_gemini_resolution": "2K"})
     # Nano Banana 2.1: a shape, a resolution and a thinking level; no quality.
@@ -308,7 +308,7 @@ def test_the_tab_offers_what_the_chosen_model_takes(qapp):
 
 
 def test_the_tab_keeps_what_was_set_on_a_provider_left_since(qapp):
-    from roomkit_ui.widgets.settings.images_setup import ImagesSetup
+    from roomkit_assistant.widgets.settings.images_setup import ImagesSetup
 
     page = ImagesSetup({"image_provider": "gemini", "image_openai_quality": "high"})
     shape = page.controls["aspect_ratio"]
@@ -367,7 +367,7 @@ async def test_the_tabs_settings_reach_every_drawing(qapp, monkeypatch):
 
 
 async def test_a_drawing_has_its_entry_in_the_chat_and_history(qapp, studio):
-    from roomkit_ui.widgets.chat_view import ChatView
+    from roomkit_assistant.widgets.chat_view import ChatView
 
     drawing = await studio.draw("A red fox")
     view = ChatView()
@@ -384,7 +384,7 @@ async def test_a_drawing_has_its_entry_in_the_chat_and_history(qapp, studio):
 
 
 async def test_an_image_saves_as_the_chat_keeps_it(qapp, studio, tmp_path, monkeypatch):
-    from roomkit_ui.widgets import image_attachments
+    from roomkit_assistant.widgets import image_attachments
 
     image = (await studio.draw("A red fox")).images[0]
     asked: list[str] = []
@@ -403,7 +403,7 @@ async def test_an_image_saves_as_the_chat_keeps_it(qapp, studio, tmp_path, monke
 
 
 async def test_a_save_that_fails_says_so(qapp, studio, tmp_path, monkeypatch):
-    from roomkit_ui.widgets import image_attachments
+    from roomkit_assistant.widgets import image_attachments
 
     image = (await studio.draw("A red fox")).images[0]
     warned: list[str] = []
@@ -424,7 +424,7 @@ async def test_a_save_that_fails_says_so(qapp, studio, tmp_path, monkeypatch):
 async def test_the_viewer_offers_to_save(qapp, studio, monkeypatch):
     from PySide6.QtWidgets import QDialog, QPushButton, QWidget
 
-    from roomkit_ui.widgets import image_attachments
+    from roomkit_assistant.widgets import image_attachments
 
     image = (await studio.draw("A red fox")).images[0]
     parent = QWidget()

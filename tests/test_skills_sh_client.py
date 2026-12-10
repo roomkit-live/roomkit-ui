@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from roomkit_ui.skills_sh_client import SkillsShClient, SkillsShSkill
+from roomkit_assistant.skills_sh_client import SkillsShClient, SkillsShSkill
 
 
 def test_skills_sh_skill_github_urls():

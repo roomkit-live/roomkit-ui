@@ -5,12 +5,12 @@ from pathlib import Path
 
 import shiboken6
 
-from roomkit_ui import third_party
-from roomkit_ui.model_licenses import MODEL_LICENSES
-from roomkit_ui.widgets.settings import about_page, models_widgets
-from roomkit_ui.widgets.settings.licenses_dialog import LicensesDialog
-from roomkit_ui.widgets.settings.model_library import model_groups
-from roomkit_ui.widgets.settings.models_widgets import _ModelRow
+from roomkit_assistant import third_party
+from roomkit_assistant.model_licenses import MODEL_LICENSES
+from roomkit_assistant.widgets.settings import about_page, models_widgets
+from roomkit_assistant.widgets.settings.licenses_dialog import LicensesDialog
+from roomkit_assistant.widgets.settings.model_library import model_groups
+from roomkit_assistant.widgets.settings.models_widgets import _ModelRow
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -37,7 +37,7 @@ def test_every_installed_package_has_a_notice():
     notices = {n.name: n for n in third_party.collect()}
     assert all(n.license and n.text for n in notices.values())
     assert "GNU LESSER GENERAL PUBLIC LICENSE" in notices["PySide6_Essentials"].text
-    assert "roomkit-ui" not in notices
+    assert "roomkit-assistant" not in notices
 
 
 def test_a_built_app_reads_the_notices_written_for_it(tmp_path, monkeypatch):

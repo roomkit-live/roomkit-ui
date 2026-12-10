@@ -5,8 +5,8 @@ import hashlib
 import httpx
 import pytest
 
-import roomkit_ui.skill_manager as sm
-import roomkit_ui.skill_well_known as wk
+import roomkit_assistant.skill_manager as sm
+import roomkit_assistant.skill_well_known as wk
 
 _SKILL_MD = """---
 name: {name}

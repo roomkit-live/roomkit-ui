@@ -14,7 +14,7 @@ def app_module(monkeypatch):
     # the keys first so the import changes nothing monkeypatch won't restore.
     for key in _GRAPHICS_KEYS:
         monkeypatch.setenv(key, "test")
-    import roomkit_ui.app as app
+    import roomkit_assistant.app as app
 
     return app
 
@@ -39,7 +39,7 @@ def test_the_log_file_takes_characters_outside_the_locale(
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     app_module._configure_logging()
 
-    logging.getLogger("roomkit_ui.test").info("Settings → Components")
+    logging.getLogger("roomkit_assistant.test").info("Settings → Components")
     for handler in logging.getLogger().handlers:
         handler.flush()
 

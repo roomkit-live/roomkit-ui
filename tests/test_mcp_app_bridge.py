@@ -2,8 +2,8 @@ import ipaddress
 
 import pytest
 
-import roomkit_ui.url_policy as url_policy
-from roomkit_ui.mcp_app_bridge import MCPAppBridge
+import roomkit_assistant.url_policy as url_policy
+from roomkit_assistant.mcp_app_bridge import MCPAppBridge
 
 
 @pytest.fixture(autouse=True)

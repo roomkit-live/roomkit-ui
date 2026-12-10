@@ -6,9 +6,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel
 
-from roomkit_ui.conversations import Conversation, ConversationStore
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.conversations import Conversation, ConversationStore
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.widgets.main_window import MainWindow
 
 INFO = {
     "provider": "anthropic",

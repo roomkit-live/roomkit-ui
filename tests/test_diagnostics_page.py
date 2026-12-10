@@ -9,11 +9,11 @@ import shiboken6
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import QApplication
 
-from roomkit_ui.widgets.settings import about_page, recordings_page
-from roomkit_ui.widgets.settings.audio_capture_page import AudioCapturePage
-from roomkit_ui.widgets.settings.diagnostics_page import DiagnosticsPage
-from roomkit_ui.widgets.settings.recordings_page import RecordingsPage
-from roomkit_ui.widgets.settings.telemetry_page import _TelemetryPage
+from roomkit_assistant.widgets.settings import about_page, recordings_page
+from roomkit_assistant.widgets.settings.audio_capture_page import AudioCapturePage
+from roomkit_assistant.widgets.settings.diagnostics_page import DiagnosticsPage
+from roomkit_assistant.widgets.settings.recordings_page import RecordingsPage
+from roomkit_assistant.widgets.settings.telemetry_page import _TelemetryPage
 
 
 def wav(path, frames=160):
@@ -229,7 +229,7 @@ def test_otlp_protocol_changes_default_hint_without_overwriting_custom_endpoint(
 def test_error_messages_reach_traces_only_when_the_user_asks(qapp):
     """Since roomkit 0.112 a span names an error's type alone unless the kit's
     TelemetryConfig asks for its text: the page's switch is that ask."""
-    from roomkit_ui.engine_audio import build_telemetry
+    from roomkit_assistant.engine_audio import build_telemetry
 
     page = _TelemetryPage({"telemetry_provider": "none"})
     assert page.content.isHidden()  # nothing recorded, nothing to choose

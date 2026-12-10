@@ -19,14 +19,14 @@ from roomkit.providers.ai import MockAIProvider
 from roomkit.providers.sms import MockSMSProvider
 from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 
-from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_realtime import _RealtimeMedia
-from roomkit_ui.engine_vc import _background_worker_channel
-from roomkit_ui.mcp_manager import MCPManager
-from roomkit_ui.mcp_skills import skill_label
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.toolset import ToolSet
+from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_realtime import _RealtimeMedia
+from roomkit_assistant.engine_vc import _background_worker_channel
+from roomkit_assistant.mcp_manager import MCPManager
+from roomkit_assistant.mcp_skills import skill_label
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.toolset import ToolSet
 
 INSTRUCTIONS = (
     "Resolve every roll yourself: the attack against the target's AC, then the "
@@ -306,11 +306,13 @@ async def test_the_background_worker_reads_them_too(qapp):
 async def test_a_typed_turn_carries_them_once(qapp, monkeypatch):
     from unittest.mock import AsyncMock
 
-    monkeypatch.setattr("roomkit_ui.text_chat.is_available", lambda _: True)
+    monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _: True)
     monkeypatch.setattr(Engine, "_finalize_event_loop", AsyncMock())
     monkeypatch.setattr(Engine, "_load_vc_tools", AsyncMock(return_value=(_toolset(), None)))
     provider = MockAIProvider(responses=["The goblin falls."])
-    monkeypatch.setattr("roomkit_ui.engine_text.create_ai_provider", lambda *_, **__: provider)
+    monkeypatch.setattr(
+        "roomkit_assistant.engine_text.create_ai_provider", lambda *_, **__: provider
+    )
     engine = Engine()
     settings = {
         **_DEFAULTS,
@@ -425,8 +427,8 @@ async def test_the_retry_without_mcp_drops_them_with_the_tools(qapp):
 def test_the_switch_is_on_by_default_and_saved_in_the_server_entry(qapp):
     import shiboken6
 
-    from roomkit_ui.settings import load_settings, save_settings
-    from roomkit_ui.widgets.settings.mcp_page import _MCPPage
+    from roomkit_assistant.settings import load_settings, save_settings
+    from roomkit_assistant.widgets.settings.mcp_page import _MCPPage
 
     # An entry saved before the switch existed reads as on.
     older = {"id": "gm-1", "name": "Game Master", "command": "gamemaster-mcp"}

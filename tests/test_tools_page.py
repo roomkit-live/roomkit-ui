@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 import shiboken6
 
-from roomkit_ui import tool_catalog
-from roomkit_ui.settings import load_settings, save_settings
-from roomkit_ui.widgets.settings.integrations_page import IntegrationsPage
-from roomkit_ui.widgets.settings.tools_page import ToolsPage
+from roomkit_assistant import tool_catalog
+from roomkit_assistant.settings import load_settings, save_settings
+from roomkit_assistant.widgets.settings.integrations_page import IntegrationsPage
+from roomkit_assistant.widgets.settings.tools_page import ToolsPage
 
 
 @pytest.fixture
@@ -59,7 +59,7 @@ def test_a_removed_folder_and_an_added_one_are_saved(page, monkeypatch, tmp_path
     first = page.folders[0]
     page._remove(first)
     monkeypatch.setattr(
-        "roomkit_ui.widgets.settings.tools_page.QFileDialog.getExistingDirectory",
+        "roomkit_assistant.widgets.settings.tools_page.QFileDialog.getExistingDirectory",
         lambda *args: str(tmp_path),
     )
     page._browse()

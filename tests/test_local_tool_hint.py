@@ -14,7 +14,7 @@ from roomkit.providers.ai import AIProvider, AIResponse
 from roomkit.voice.backends import MockVoiceBackend
 from roomkit.voice.tts import MockTTSProvider
 
-from roomkit_ui.engine_vc_helpers import register_local_tool_hint
+from roomkit_assistant.engine_vc_helpers import register_local_tool_hint
 
 _TOOL = {"name": "get_time", "description": "Time", "parameters": {"type": "object"}}
 

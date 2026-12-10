@@ -11,9 +11,9 @@ from types import SimpleNamespace
 import pytest
 from roomkit.voice.pipeline.diarization import MockDiarizationProvider
 
-from roomkit_ui import engine_audio, model_manager, speaker_manager
-from roomkit_ui.engine_audio import setup_diarization
-from roomkit_ui.hooks import _primary_may_speak
+from roomkit_assistant import engine_audio, model_manager, speaker_manager
+from roomkit_assistant.engine_audio import setup_diarization
+from roomkit_assistant.hooks import _primary_may_speak
 
 
 class _Enrollable(MockDiarizationProvider):

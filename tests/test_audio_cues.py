@@ -8,10 +8,10 @@ import time
 import pytest
 from PySide6.QtWidgets import QApplication
 
-import roomkit_ui.widgets.chat_bubble as bubble_mod
-from roomkit_ui import audio_cues
-from roomkit_ui.theme import colors
-from roomkit_ui.widgets.chat_view import ChatView
+import roomkit_assistant.widgets.chat_bubble as bubble_mod
+from roomkit_assistant import audio_cues
+from roomkit_assistant.theme import colors
+from roomkit_assistant.widgets.chat_view import ChatView
 
 
 @pytest.mark.parametrize(
@@ -104,7 +104,7 @@ def test_the_reveal_never_shows_a_cue_s_marks(qapp, monkeypatch):
 
 
 def test_a_title_is_asked_from_the_words_said():
-    from roomkit_ui.conversation_titles import title_transcript
+    from roomkit_assistant.conversation_titles import title_transcript
 
     entries = [
         {"kind": "message", "role": "user", "text": "Peux-tu vérifier mon modem Bell"},

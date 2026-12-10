@@ -4,9 +4,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QWidget
 
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.tool_events import ToolCall, ToolResult
-from roomkit_ui.widgets.chat_view import ChatView
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.tool_events import ToolCall, ToolResult
+from roomkit_assistant.widgets.chat_view import ChatView
 
 
 def test_tool_details_are_keyboard_accessible_and_keep_literal_output(qtbot):
@@ -80,7 +80,7 @@ def test_clearing_chat_releases_embedded_app_resources(qtbot):
 def test_a_row_drops_its_fade_before_it_hosts_a_web_view(qtbot, monkeypatch):
     """A web view renders through a QQuickWidget, which Qt does not support
     under a graphics effect; an MCP tool's app arrives while its row fades in."""
-    from roomkit_ui.widgets import mcp_app_widget
+    from roomkit_assistant.widgets import mcp_app_widget
 
     effects = []
 

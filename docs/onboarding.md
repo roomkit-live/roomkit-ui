@@ -19,11 +19,11 @@ Goal: productive in under 30 minutes. Deeper context:
 ## Setup
 
 ```bash
-git clone https://github.com/roomkit-live/roomkit-ui.git
-cd roomkit-ui
+git clone https://github.com/roomkit-live/roomkit-assistant.git
+cd roomkit-assistant
 uv sync --extra dev          # core + every backend in `all` + ruff/mypy/bandit/pytest/pyinstaller
-uv run python -m roomkit_ui  # launch the app
-uv run roomkit-ui --doctor   # which optional backends this environment carries
+uv run python -m roomkit_assistant  # launch the app
+uv run roomkit-assistant --doctor   # which optional backends this environment carries
 ```
 
 The core already includes WebRTC echo cancellation (`roomkit[webrtc-aec]`). `all` leaves

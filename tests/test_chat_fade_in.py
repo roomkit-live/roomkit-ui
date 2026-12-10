@@ -2,7 +2,7 @@
 
 from PySide6.QtWidgets import QApplication
 
-from roomkit_ui.widgets.chat_view import ChatView
+from roomkit_assistant.widgets.chat_view import ChatView
 
 
 def test_new_bubble_starts_transparent_and_lands_opaque(qapp):

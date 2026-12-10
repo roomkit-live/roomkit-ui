@@ -10,7 +10,7 @@ import pytest
 from roomkit import VoiceChannel
 from roomkit.voice.backends import MockVoiceBackend
 
-from roomkit_ui.tts.elevenlabs import create
+from roomkit_assistant.tts.elevenlabs import create
 
 
 def _provider(**settings):

@@ -9,7 +9,7 @@ activation events — that ordering is the whole value of the format.
 import base64
 import json
 
-from roomkit_ui.aec_dump import AECDumpRecorder
+from roomkit_assistant.aec_dump import AECDumpRecorder
 
 
 class _Frame:
@@ -86,7 +86,7 @@ def test_passthrough_and_interleaved_record(tmp_path):
 
 
 def test_event_cap_stops_recording_not_audio(tmp_path, monkeypatch):
-    import roomkit_ui.aec_dump as mod
+    import roomkit_assistant.aec_dump as mod
 
     monkeypatch.setattr(mod, "_MAX_EVENTS", 3)
     rec = AECDumpRecorder(_InnerAEC(), tmp_path)

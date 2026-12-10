@@ -3,13 +3,13 @@
 import pytest
 import shiboken6
 
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.stt_sessions import dictation_language
-from roomkit_ui.widgets.settings.conversation_page import ConversationPage
-from roomkit_ui.widgets.settings.dictation_page import _DictationPage
-from roomkit_ui.widgets.settings.general_page import _GeneralPage
-from roomkit_ui.widgets.settings.page_registry import PAGE_SPECS
-from roomkit_ui.widgets.settings.panel import SettingsPanel
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.stt_sessions import dictation_language
+from roomkit_assistant.widgets.settings.conversation_page import ConversationPage
+from roomkit_assistant.widgets.settings.dictation_page import _DictationPage
+from roomkit_assistant.widgets.settings.general_page import _GeneralPage
+from roomkit_assistant.widgets.settings.page_registry import PAGE_SPECS
+from roomkit_assistant.widgets.settings.panel import SettingsPanel
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""Tests for persistent conversation memory (roomkit_ui.memory)."""
+"""Tests for persistent conversation memory (roomkit_assistant.memory)."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from roomkit_ui import memory
-from roomkit_ui.memory import (
+from roomkit_assistant import memory
+from roomkit_assistant.memory import (
     build_store,
     ensure_room,
     memory_active,
@@ -188,8 +188,8 @@ async def test_a_message_typed_with_images_is_recapped_and_recalled():
     own, and its words were left out of the recap and of the search results."""
     from roomkit.models import CompositeContent, MediaContent, TextContent
 
-    from roomkit_ui.image_messages import message_content
-    from roomkit_ui.images import ImageAttachment
+    from roomkit_assistant.image_messages import message_content
+    from roomkit_assistant.images import ImageAttachment
 
     with_text = _event("", "user")
     with_text.content = CompositeContent(
@@ -321,7 +321,7 @@ async def test_the_voices_of_an_earlier_session_are_not_this_ones_people(tmp_pat
     from roomkit import RoomKit
     from roomkit.store import SQLiteStore
 
-    from roomkit_ui.voice_participants import VoiceParticipants
+    from roomkit_assistant.voice_participants import VoiceParticipants
 
     before = RoomKit(store=SQLiteStore(tmp_path / "m.db"))
     await ensure_room(before, ROOM_ID, channels=("voice", "ai"))
@@ -383,7 +383,7 @@ def test_the_store_is_declared_this_apps_own(caplog, monkeypatch, tmp_path):
     # processes; one desktop app owns this one.
     from roomkit import RoomKit
 
-    from roomkit_ui import memory
+    from roomkit_assistant import memory
 
     monkeypatch.setattr(memory, "conversations_db_path", lambda: tmp_path / "c.db")
     store = memory.build_store({"conversation_memory": True})
@@ -402,7 +402,7 @@ def _stored_at(event_id: str, when: datetime) -> SimpleNamespace:
 
 
 async def test_the_session_window_leaves_the_last_sessions_turns_out():
-    from roomkit_ui.memory import session_window
+    from roomkit_assistant.memory import session_window
 
     started = datetime(2026, 10, 11, 20, 46, tzinfo=UTC)
     before = _stored_at("old", datetime(2026, 10, 11, 20, 39, tzinfo=UTC))
@@ -417,7 +417,7 @@ async def test_the_session_window_leaves_the_last_sessions_turns_out():
 
 
 async def test_the_session_window_keeps_roomkits_last_n():
-    from roomkit_ui.memory import session_window
+    from roomkit_assistant.memory import session_window
 
     started = datetime(2026, 10, 11, tzinfo=UTC)
     events = [_stored_at(str(i), datetime(2026, 10, 11, 1, i, tzinfo=UTC)) for i in range(5)]

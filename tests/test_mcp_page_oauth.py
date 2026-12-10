@@ -7,8 +7,8 @@ import asyncio
 import shiboken6
 from oauth_server import AuthServer
 
-import roomkit_ui.mcp_auth as mcp_auth
-from roomkit_ui.widgets.settings.mcp_page import _MCPPage
+import roomkit_assistant.mcp_auth as mcp_auth
+from roomkit_assistant.widgets.settings.mcp_page import _MCPPage
 
 
 async def test_an_oauth_flow_ending_after_settings_closed_leaves_the_page_alone(

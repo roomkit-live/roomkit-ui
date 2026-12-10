@@ -2,14 +2,14 @@
 
 import pytest
 
-from roomkit_ui.realtime_providers import (
+from roomkit_assistant.realtime_providers import (
     _deepgram_listen_stage,
     build_provider_config,
     build_realtime_provider,
     deepgram_half_duplex,
     realtime_sample_rate,
 )
-from roomkit_ui.session_models import _config as built_config
+from roomkit_assistant.session_models import _config as built_config
 
 # -- sample rate ------------------------------------------------------------
 
@@ -121,7 +121,7 @@ def test_half_duplex_is_deepgram_only_and_defaults_off():
 
 
 def test_transport_profile_deepgram_mirrors_the_example():
-    from roomkit_ui.realtime_providers import transport_audio_profile
+    from roomkit_assistant.realtime_providers import transport_audio_profile
 
     aec = object()
     transport_aec, denoiser, prebuffer = transport_audio_profile("deepgram", aec, 24000)
@@ -131,7 +131,7 @@ def test_transport_profile_deepgram_mirrors_the_example():
 
 
 def test_transport_profile_gemini_keeps_pipeline_aec():
-    from roomkit_ui.realtime_providers import transport_audio_profile
+    from roomkit_assistant.realtime_providers import transport_audio_profile
 
     transport_aec, denoiser, prebuffer = transport_audio_profile("gemini", object(), 24000)
     assert transport_aec is None
@@ -142,7 +142,7 @@ def test_transport_profile_gemini_keeps_pipeline_aec():
 def test_transport_profile_deepgram_without_aec_keeps_the_aura_prebuffer():
     # Half-duplex or aec_mode=none drops the AEC recipe, not Aura's bursty
     # delivery: the playback prebuffer stays at 240 ms.
-    from roomkit_ui.realtime_providers import transport_audio_profile
+    from roomkit_assistant.realtime_providers import transport_audio_profile
 
     assert transport_audio_profile("deepgram", None, 24000) == (None, None, 240)
 

@@ -8,9 +8,9 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QWidget
 
-from roomkit_ui.widgets import camera_dialog
-from roomkit_ui.widgets.camera_dialog import CameraDialog
-from roomkit_ui.widgets.image_attachments import ImageAttachments
+from roomkit_assistant.widgets import camera_dialog
+from roomkit_assistant.widgets.camera_dialog import CameraDialog
+from roomkit_assistant.widgets.image_attachments import ImageAttachments
 
 
 class _FakeCamera(QObject):
@@ -30,7 +30,9 @@ class _FakeImageCapture(QObject):
 
 @pytest.fixture(autouse=True)
 def local_camera(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.widgets.camera_process.needs_camera_process", lambda: False)
+    monkeypatch.setattr(
+        "roomkit_assistant.widgets.camera_process.needs_camera_process", lambda: False
+    )
 
 
 def test_capture_is_reviewed_before_use_and_camera_stops(qtbot, monkeypatch):

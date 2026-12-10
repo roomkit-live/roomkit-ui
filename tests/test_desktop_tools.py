@@ -10,11 +10,11 @@ import pytest
 import roomkit_tools
 from roomkit.providers.ai import AIImagePart, AITextPart
 
-from roomkit_ui import desktop_tools
-from roomkit_ui.desktop_tools import DESKTOP_TOOL_NAMES
-from roomkit_ui.engine import Engine
-from roomkit_ui.stt_engine import STTEngine
-from roomkit_ui.toolset import SESSION_TOOLS, ToolSet
+from roomkit_assistant import desktop_tools
+from roomkit_assistant.desktop_tools import DESKTOP_TOOL_NAMES
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.stt_engine import STTEngine
+from roomkit_assistant.toolset import SESSION_TOOLS, ToolSet
 
 
 @pytest.fixture

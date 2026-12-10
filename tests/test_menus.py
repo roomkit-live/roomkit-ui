@@ -5,9 +5,9 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QLineEdit, QMenu, QPlainTextEdit
 
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.widgets.menus import menu_action
-from roomkit_ui.widgets.settings.style import settings_colors, settings_stylesheet
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.widgets.menus import menu_action
+from roomkit_assistant.widgets.settings.style import settings_colors, settings_stylesheet
 
 
 @pytest.mark.parametrize("editor_type", [QLineEdit, QPlainTextEdit])

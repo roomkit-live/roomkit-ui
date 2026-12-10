@@ -12,9 +12,9 @@ from test_engine_text import SETTINGS, TestProvider
 from test_engine_text import setup_text as setup_text
 from test_text_conversation import configure, until
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.toolset import ToolSet
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.toolset import ToolSet
+from roomkit_assistant.widgets.main_window import MainWindow
 
 DICE = {
     "name": "roll_dice",
@@ -101,7 +101,7 @@ async def test_app_remains_interactive_between_turns_and_closes_on_new_thread(
     setup_text,
     delayed,
 ):
-    from roomkit_ui.widgets import mcp_app_widget
+    from roomkit_assistant.widgets import mcp_app_widget
 
     configure(monkeypatch, SETTINGS)
     monkeypatch.setattr(mcp_app_widget, "MCPAppWidget", DiceWidget)
@@ -163,7 +163,7 @@ async def test_app_remains_interactive_between_turns_and_closes_on_new_thread(
 async def test_real_stdio_server_survives_followup_and_app_calls(
     setup_text, tmp_path, monkeypatch
 ):
-    from roomkit_ui.engine_vc import VoiceChannelMixin
+    from roomkit_assistant.engine_vc import VoiceChannelMixin
 
     server = tmp_path / "dice.py"
     server.write_text("""

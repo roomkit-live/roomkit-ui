@@ -12,16 +12,16 @@ import asyncio
 import pytest
 import shiboken6
 
-import roomkit_ui.skill_git as skill_git
-import roomkit_ui.skill_manager as skill_manager
-import roomkit_ui.skill_well_known as skill_well_known
-import roomkit_ui.widgets.settings.skills.marketplace as marketplace_mod
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.skills_sh_client import SkillsShSkill
-from roomkit_ui.widgets.settings.recordings_page import _HAS_MULTIMEDIA, RecordingsPage
-from roomkit_ui.widgets.settings.skills import _SkillsPage
-from roomkit_ui.widgets.settings.skills.marketplace import MarketplaceTab
-from roomkit_ui.widgets.settings.speakers_page import _SpeakersPage
+import roomkit_assistant.skill_git as skill_git
+import roomkit_assistant.skill_manager as skill_manager
+import roomkit_assistant.skill_well_known as skill_well_known
+import roomkit_assistant.widgets.settings.skills.marketplace as marketplace_mod
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.skills_sh_client import SkillsShSkill
+from roomkit_assistant.widgets.settings.recordings_page import _HAS_MULTIMEDIA, RecordingsPage
+from roomkit_assistant.widgets.settings.skills import _SkillsPage
+from roomkit_assistant.widgets.settings.skills.marketplace import MarketplaceTab
+from roomkit_assistant.widgets.settings.speakers_page import _SpeakersPage
 
 SKILL = SkillsShSkill(
     id="acme/skills/pdf", skill_id="pdf", name="PDF", source="acme/skills", installs=3
@@ -63,8 +63,8 @@ async def test_a_clone_finishing_after_the_dialog_closed_is_dropped(qapp, monkey
 
 
 async def test_a_voice_test_finishing_after_the_dialog_closed_is_dropped(qapp, monkeypatch):
-    import roomkit_ui.enrollment as enrollment
-    import roomkit_ui.speaker_manager as speaker_manager
+    import roomkit_assistant.enrollment as enrollment
+    import roomkit_assistant.speaker_manager as speaker_manager
 
     page = _SpeakersPage(dict(_DEFAULTS))
     page._get_model_path = lambda: "speaker.onnx"
@@ -103,8 +103,8 @@ async def test_a_well_known_skill_installed_after_the_dialog_closed_is_still_reg
     # later used to leave the skill on disk with no source pointing at it.
     import json
 
-    from roomkit_ui.settings import load_setting
-    from roomkit_ui.skills_sh_client import SkillsShClient
+    from roomkit_assistant.settings import load_setting
+    from roomkit_assistant.skills_sh_client import SkillsShClient
 
     skill = SkillsShSkill(id="docs.example/pdf", skill_id="pdf", name="PDF", source="docs.example")
     page = _SkillsPage(dict(_DEFAULTS))

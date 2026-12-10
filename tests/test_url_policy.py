@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-import roomkit_ui.url_policy as url_policy
-from roomkit_ui.url_policy import (
+import roomkit_assistant.url_policy as url_policy
+from roomkit_assistant.url_policy import (
     host_is_public,
     is_local_or_private_host,
     is_public_http_url,

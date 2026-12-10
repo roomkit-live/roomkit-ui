@@ -8,8 +8,8 @@ connect on every failure, and a wrong payload silently drops live tools.
 
 import pytest
 
-from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-from roomkit_ui.toolset import ToolSet, reachable_mcp_tools, tool_summaries
+from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.toolset import ToolSet, reachable_mcp_tools, tool_summaries
 
 BUILTIN = [{"name": "get_current_time", "description": "Get the current local time."}]
 CLI = [{"name": "gh", "description": "GitHub CLI"}]

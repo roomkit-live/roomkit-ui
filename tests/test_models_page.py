@@ -7,11 +7,11 @@ import asyncio
 import pytest
 import shiboken6
 
-from roomkit_ui import model_manager as models
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.widgets.settings import models_page
-from roomkit_ui.widgets.settings.model_jobs import ModelDownloads
-from roomkit_ui.widgets.settings.model_library import LibraryModel, ModelGroup, model_groups
+from roomkit_assistant import model_manager as models
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.widgets.settings import models_page
+from roomkit_assistant.widgets.settings.model_jobs import ModelDownloads
+from roomkit_assistant.widgets.settings.model_library import LibraryModel, ModelGroup, model_groups
 
 
 async def _drain(done, timeout=5.0):

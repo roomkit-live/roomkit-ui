@@ -6,12 +6,12 @@ from PySide6.QtCore import QPoint, QSettings, QSize, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel
 
-import roomkit_ui.widgets.settings.panel as panel_mod
-from roomkit_ui import features
-from roomkit_ui.settings import _SECRET_KEYS, load_settings, save_settings
-from roomkit_ui.widgets.settings.page_registry import PAGE_SPECS
-from roomkit_ui.widgets.settings.panel import SettingsPanel
-from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS
+import roomkit_assistant.widgets.settings.panel as panel_mod
+from roomkit_assistant import features
+from roomkit_assistant.settings import _SECRET_KEYS, load_settings, save_settings
+from roomkit_assistant.widgets.settings.page_registry import PAGE_SPECS
+from roomkit_assistant.widgets.settings.panel import SettingsPanel
+from roomkit_assistant.widgets.settings.voice_setup import VC_TTS_PROVIDERS
 
 
 @pytest.fixture
@@ -137,7 +137,7 @@ def test_general_fits_the_minimum_window_width(panel, qapp):
 
 
 def test_theme_choices_apply_immediately_from_the_keyboard(panel, qapp):
-    from roomkit_ui.theme import get_stylesheet
+    from roomkit_assistant.theme import get_stylesheet
 
     panel.show()
     light = panel.page("general").theme_picker.options["light"]
@@ -156,7 +156,7 @@ def test_theme_choices_apply_immediately_from_the_keyboard(panel, qapp):
 def test_live_theme_keeps_pending_edits_and_existing_widgets(panel, qapp):
     from PySide6.QtGui import QPalette
 
-    from roomkit_ui.widgets.settings.style import settings_colors
+    from roomkit_assistant.widgets.settings.style import settings_colors
 
     panel.show()
     prompt = panel.page("conversation").prompt
@@ -284,7 +284,7 @@ def test_search_for_thinking_with_openai_says_where_it_applies(open_panel, qapp)
 
 
 def test_search_expands_advanced_voice_detection_when_available(open_panel, monkeypatch, qapp):
-    import roomkit_ui.model_manager as models
+    import roomkit_assistant.model_manager as models
 
     monkeypatch.setattr(models, "is_vad_model_downloaded", lambda _: True)
     save_settings({"vc_vad_model": models.VAD_MODELS[0].id})
@@ -438,7 +438,7 @@ def test_every_setting_has_only_one_owner(panel):
             assert setting not in owners, f"{setting}: {owners.get(setting)} and {key}"
             assert not setting.startswith(("_rt_", "_vc_", "_dict_"))
             owners[setting] = key
-    from roomkit_ui.settings import _SECRET_KEYS
+    from roomkit_assistant.settings import _SECRET_KEYS
 
     assert all(owners[key] == "providers" for key in _SECRET_KEYS)
     assert owners["recording_enabled"] == "privacy"
@@ -447,7 +447,7 @@ def test_every_setting_has_only_one_owner(panel):
 
 
 def test_untouched_keys_survive_a_save(open_panel):
-    from roomkit_ui.settings import _SECRET_KEYS
+    from roomkit_assistant.settings import _SECRET_KEYS
 
     saved = {key: f"test-{key}" for key in _SECRET_KEYS}
     save_settings(saved)
@@ -615,10 +615,10 @@ def test_new_personality_can_be_selected_and_saved_without_leaving_conversation(
 
 def test_temporarily_missing_devices_and_models_are_not_cleared(open_panel, monkeypatch):
     monkeypatch.setattr(
-        "roomkit_ui.widgets.settings.audio_page._list_audio_devices", lambda: ([], [])
+        "roomkit_assistant.widgets.settings.audio_page._list_audio_devices", lambda: ([], [])
     )
-    monkeypatch.setattr("roomkit_ui.model_manager.is_vad_model_downloaded", lambda _: False)
-    monkeypatch.setattr("roomkit_ui.model_manager.is_smart_turn_downloaded", lambda: False)
+    monkeypatch.setattr("roomkit_assistant.model_manager.is_vad_model_downloaded", lambda _: False)
+    monkeypatch.setattr("roomkit_assistant.model_manager.is_smart_turn_downloaded", lambda: False)
     saved = {
         "input_device": 123,
         "output_device": 456,
@@ -641,7 +641,7 @@ def test_temporarily_missing_devices_and_models_are_not_cleared(open_panel, monk
 @pytest.fixture
 def all_models_downloaded(monkeypatch):
     """Pretend every local STT model is on disk."""
-    import roomkit_ui.model_manager as model_manager
+    import roomkit_assistant.model_manager as model_manager
 
     monkeypatch.setattr(model_manager, "is_model_downloaded", lambda _id: True)
     return model_manager
@@ -880,7 +880,7 @@ def test_pipeline_summary_follows_all_three_provider_choices(panel):
 
 
 def test_mode_navigation_and_live_theme_preserve_pending_conversation_edits(panel, qapp):
-    from roomkit_ui.theme_live import apply_theme
+    from roomkit_assistant.theme_live import apply_theme
 
     panel.show()
     panel._sidebar.select_page("conversation")
@@ -922,7 +922,7 @@ def test_conversation_cards_fit_minimum_window_width(panel, qapp):
 
 
 def test_mode_cards_preserve_missing_local_models_until_replaced(open_panel, monkeypatch):
-    import roomkit_ui.model_manager as models
+    import roomkit_assistant.model_manager as models
 
     monkeypatch.setattr(models, "is_model_downloaded", lambda _id: False)
     save_settings({"vc_stt_model": "missing-stt"})
@@ -961,7 +961,7 @@ def test_provider_management_keeps_one_editor_open_and_masks_collapsed_keys(pane
 
 
 def test_provider_component_and_key_status_are_distinct(panel, monkeypatch):
-    import roomkit_ui.widgets.settings.providers_page as providers_mod
+    import roomkit_assistant.widgets.settings.providers_page as providers_mod
 
     page = panel.page("providers")
     monkeypatch.setattr(providers_mod, "unavailable_reason", lambda _: None)

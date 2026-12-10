@@ -5,14 +5,14 @@ import shiboken6
 from roomkit.providers.ai import AITool
 from vc_harness import StreamingInputTTS, open_session, until
 
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.toolset import (
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.toolset import (
     DEFAULT_TOOL_SEARCH_THRESHOLD,
     DEFAULT_TOOL_SEARCH_TOKENS,
     DEFAULT_TOOL_SEARCH_WINDOW_PCT,
     tool_search_options,
 )
-from roomkit_ui.widgets.settings.integrations_page import IntegrationsPage
+from roomkit_assistant.widgets.settings.integrations_page import IntegrationsPage
 
 _TOOLS = [
     AITool(
@@ -188,10 +188,10 @@ def test_only_the_thresholds_a_mode_uses_are_editable(qapp, mode, count, budget)
 async def test_a_realtime_session_runs_the_chosen_mode(qapp, mode, searches):
     from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 
-    from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-    from roomkit_ui.engine import Engine
-    from roomkit_ui.engine_realtime import _RealtimeMedia
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+    from roomkit_assistant.engine import Engine
+    from roomkit_assistant.engine_realtime import _RealtimeMedia
+    from roomkit_assistant.toolset import ToolSet
 
     def build():
         return _RealtimeMedia(
@@ -224,8 +224,8 @@ async def test_a_realtime_session_runs_the_chosen_mode(qapp, mode, searches):
 async def test_a_voice_channel_session_runs_the_chosen_thresholds(qapp, monkeypatch):
     from roomkit.providers.ai import MockAIProvider
 
-    from roomkit_ui.engine import Engine
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.engine import Engine
+    from roomkit_assistant.toolset import ToolSet
 
     engine = Engine()
 
@@ -251,8 +251,8 @@ async def test_a_voice_channel_session_runs_the_chosen_thresholds(qapp, monkeypa
 async def test_a_voice_channel_on_a_local_model_does_not_search(qapp, monkeypatch, llm, searches):
     from roomkit.providers.ai import MockAIProvider
 
-    from roomkit_ui.engine import Engine
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.engine import Engine
+    from roomkit_assistant.toolset import ToolSet
 
     engine = Engine()
 
@@ -277,8 +277,8 @@ async def test_a_guessed_call_to_a_hidden_mcp_tool_is_shown_its_schema():
     from roomkit.models import ChannelCategory, InboundMessage, TextContent
     from roomkit.providers.ai import AIResponse, AIToolCall, AIToolResultPart, MockAIProvider
 
-    from roomkit_ui.mcp_manager import MCPManager
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.mcp_manager import MCPManager
+    from roomkit_assistant.toolset import ToolSet
 
     class HoldsTools(MockAIProvider):
         supports_deferred_tools = True  # as Claude does

@@ -15,9 +15,9 @@ from roomkit.providers.ai import MockAIProvider
 from roomkit.speaking import SpeakDecision
 from vc_harness import StreamingInputTTS, open_session, until
 
-from roomkit_ui import vc_agent
-from roomkit_ui.agent_hooks import register_agent_hooks
-from roomkit_ui.vc_agent import agent_name, build_vc_agent
+from roomkit_assistant import vc_agent
+from roomkit_assistant.agent_hooks import register_agent_hooks
+from roomkit_assistant.vc_agent import agent_name, build_vc_agent
 
 
 def _build(settings: dict, provider=None):
@@ -86,7 +86,7 @@ def test_the_assistant_is_called_assistant_unless_named():
 async def test_an_unfinished_turn_gets_no_answer_or_technical_chat_line(qapp, caplog):
     # The real policy on scripted judgments: the classifier hears an
     # unfinished sentence: the assistant stays quiet without a technical chat row.
-    caplog.set_level(logging.INFO, logger="roomkit_ui.agent_hooks")
+    caplog.set_level(logging.INFO, logger="roomkit_assistant.agent_hooks")
     classifier = MockClassifier({"unfinished": 0.9})
     vc = await open_session(
         tts=StreamingInputTTS(),
@@ -141,7 +141,7 @@ class _HookKit:
 
 
 async def test_repeated_decisions_stay_in_logs(caplog):
-    from roomkit_ui.engine_state import EngineState
+    from roomkit_assistant.engine_state import EngineState
 
     kit, said = _HookKit(), []
     engine = SimpleNamespace(
@@ -161,7 +161,7 @@ async def test_repeated_decisions_stay_in_logs(caplog):
 
 
 def test_the_agent_tab_saves_its_choices(qapp):
-    from roomkit_ui.widgets.settings.vc_agent_fields import VCAgentPage
+    from roomkit_assistant.widgets.settings.vc_agent_fields import VCAgentPage
 
     page = VCAgentPage(
         {"vc_speak_policy": "jev", "typesafe_api_key": "ts", "vc_agent_name": "Nova"}
@@ -185,7 +185,7 @@ def test_the_agent_tab_saves_its_choices(qapp):
 def test_the_session_drawer_lists_the_agent(qtbot):
     from PySide6.QtWidgets import QLabel, QWidget
 
-    from roomkit_ui.widgets.session_drawer import SessionDrawer
+    from roomkit_assistant.widgets.session_drawer import SessionDrawer
 
     surface = QWidget()
     qtbot.addWidget(surface)
@@ -258,7 +258,7 @@ async def test_a_quiet_turn_is_thought_about_and_logged(qapp, caplog):
         },
     )
     register_agent_hooks(vc.kit, vc.engine)
-    caplog.set_level("INFO", logger="roomkit_ui.agent_hooks")
+    caplog.set_level("INFO", logger="roomkit_assistant.agent_hooks")
 
     await vc.speak()
     await until(lambda: "Thought (" in caplog.text)
@@ -270,7 +270,7 @@ async def test_a_quiet_turn_is_thought_about_and_logged(qapp, caplog):
 
 
 def test_thinking_waits_for_a_speaking_decision_in_the_tab(qapp):
-    from roomkit_ui.widgets.settings.vc_agent_fields import VCAgentPage
+    from roomkit_assistant.widgets.settings.vc_agent_fields import VCAgentPage
 
     page = VCAgentPage({"vc_speak_policy": "off", "vc_thinker": True})
     assert not page.thinker.isEnabled()
@@ -304,13 +304,13 @@ def test_background_work_needs_a_model_given_tools():
     ],
 )
 def test_the_chat_says_how_background_work_ended(metadata, line):
-    from roomkit_ui.agent_hooks import task_ended_notice
+    from roomkit_assistant.agent_hooks import task_ended_notice
 
     assert task_ended_notice(SimpleNamespace(metadata=metadata)) == line
 
 
 def test_a_long_task_is_shortened_in_the_chat():
-    from roomkit_ui.agent_hooks import task_started_notice
+    from roomkit_assistant.agent_hooks import task_started_notice
 
     line = task_started_notice(SimpleNamespace(metadata={"task_input": "word " * 60}))
 
@@ -326,8 +326,8 @@ async def test_a_background_task_works_with_the_session_tools_and_comes_back():
     from roomkit.channels import AIChannel
     from roomkit.providers.sms import MockSMSProvider
 
-    from roomkit_ui.engine_state import EngineState
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.engine_state import EngineState
+    from roomkit_assistant.toolset import ToolSet
 
     tools = ToolSet(
         builtin=[
@@ -369,7 +369,7 @@ async def test_a_background_task_works_with_the_session_tools_and_comes_back():
 
 
 def test_the_agent_tab_saves_background_work(qapp):
-    from roomkit_ui.widgets.settings.vc_agent_fields import VCAgentPage
+    from roomkit_assistant.widgets.settings.vc_agent_fields import VCAgentPage
 
     page = VCAgentPage({"vc_background": True})
 
@@ -390,12 +390,12 @@ def made(monkeypatch):
         created.append((settings, role, provider))
         return provider
 
-    monkeypatch.setattr("roomkit_ui.providers.llamacpp.create", create)
+    monkeypatch.setattr("roomkit_assistant.providers.llamacpp.create", create)
     return created
 
 
 def test_tasks_run_on_the_llamacpp_model_set_for_them(made):
-    from roomkit_ui.settings import _DEFAULTS
+    from roomkit_assistant.settings import _DEFAULTS
 
     agent, notices = _build(
         {
@@ -422,7 +422,7 @@ def test_tasks_run_on_the_llamacpp_model_set_for_them(made):
 
 async def test_closing_the_agent_closes_the_tasks_model(made):
     # Since roomkit 0.115 the worker's AIChannel leaves its provider open.
-    from roomkit_ui.settings import _DEFAULTS
+    from roomkit_assistant.settings import _DEFAULTS
 
     agent, _ = _build(
         {
@@ -454,8 +454,8 @@ def test_otherwise_the_conversation_model_is_its_own_worker(made):
 
 
 def test_tasks_run_on_a_cloud_model_at_its_own_reasoning():
-    from roomkit_ui.engine_vc_helpers import reasoning_options
-    from roomkit_ui.providers import llm_settings
+    from roomkit_assistant.engine_vc_helpers import reasoning_options
+    from roomkit_assistant.providers import llm_settings
 
     settings = {
         "vc_background": True,
@@ -493,12 +493,12 @@ def test_a_cloud_model_without_its_key_leaves_the_tasks_on_the_conversation_mode
 
 
 def test_a_model_that_cannot_run_leaves_the_tasks_on_the_conversation_model(monkeypatch):
-    from roomkit_ui.features import FeatureUnavailableError
+    from roomkit_assistant.features import FeatureUnavailableError
 
     def create(_settings, *, role):
         raise FeatureUnavailableError("llama.cpp is not installed.", "llamacpp")
 
-    monkeypatch.setattr("roomkit_ui.providers.llamacpp.create", create)
+    monkeypatch.setattr("roomkit_assistant.providers.llamacpp.create", create)
     agent, notices = _build({"vc_background": True, "vc_background_model": "llamacpp"})
 
     assert agent.background
@@ -515,7 +515,7 @@ def test_a_gguf_is_named_by_its_file():
 
 
 def test_the_agent_tab_sets_the_tasks_model(qapp):
-    from roomkit_ui.widgets.settings.vc_agent_fields import VCAgentPage
+    from roomkit_assistant.widgets.settings.vc_agent_fields import VCAgentPage
 
     page = VCAgentPage(
         {
@@ -548,8 +548,8 @@ def test_the_agent_tab_sets_the_tasks_model(qapp):
 
 
 def test_the_agent_tab_offers_every_llm_for_the_tasks(qapp):
-    from roomkit_ui.providers import LLM_PROVIDERS
-    from roomkit_ui.widgets.settings.vc_agent_fields import VCAgentPage
+    from roomkit_assistant.providers import LLM_PROVIDERS
+    from roomkit_assistant.widgets.settings.vc_agent_fields import VCAgentPage
 
     page = VCAgentPage(
         {
@@ -581,10 +581,10 @@ async def test_a_task_runs_on_its_own_model_with_the_session_tools(qapp, monkeyp
     from roomkit.providers.sms import MockSMSProvider
     from vc_harness import FakeEngine
 
-    from roomkit_ui.engine import Engine
-    from roomkit_ui.hooks import register_vc_hooks
-    from roomkit_ui.settings import _DEFAULTS
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.engine import Engine
+    from roomkit_assistant.hooks import register_vc_hooks
+    from roomkit_assistant.settings import _DEFAULTS
+    from roomkit_assistant.toolset import ToolSet
 
     class Worker(MockAIProvider):
         started = False
@@ -602,7 +602,7 @@ async def test_a_task_runs_on_its_own_model_with_the_session_tools(qapp, monkeyp
     conversation = MockAIProvider(
         ai_responses=[AIResponse(content="You have three.", usage={"input_tokens": 7})]
     )
-    monkeypatch.setattr("roomkit_ui.providers.llamacpp.create", lambda _s, *, role: worker)
+    monkeypatch.setattr("roomkit_assistant.providers.llamacpp.create", lambda _s, *, role: worker)
     engine = Engine()
 
     async def tools(_settings, _provider):
@@ -670,9 +670,9 @@ async def test_a_spoken_turn_is_offered_background_work_beside_tool_search(
     from roomkit.models import InboundMessage
     from roomkit.providers.sms import MockSMSProvider
 
-    from roomkit_ui.engine import Engine
-    from roomkit_ui.settings import _DEFAULTS
-    from roomkit_ui.toolset import ToolSet
+    from roomkit_assistant.engine import Engine
+    from roomkit_assistant.settings import _DEFAULTS
+    from roomkit_assistant.toolset import ToolSet
 
     many = [
         {"name": f"tool_{i}", "description": "Does one thing. " * 30, "parameters": {}}
@@ -696,7 +696,7 @@ async def test_a_spoken_turn_is_offered_background_work_beside_tool_search(
     kit = RoomKit()
     kit.register_channel(SMSChannel("sms", provider=MockSMSProvider()))
     kit.register_channel(ai)
-    with caplog.at_level(logging.INFO, logger="roomkit_ui.vc_agent"):
+    with caplog.at_level(logging.INFO, logger="roomkit_assistant.vc_agent"):
         engine._vc_agent.setup_background(kit, ai)
     await kit.create_room(room_id="main")
     await kit.attach_channel("main", "sms")
@@ -731,11 +731,11 @@ async def test_the_tasks_model_loads_while_the_session_opens_and_says_if_it_cann
 
 
 def test_the_session_details_list_the_tasks_model(monkeypatch):
-    from roomkit_ui.session_models import voice_channel_models
+    from roomkit_assistant.session_models import voice_channel_models
 
     gguf = "/private/models/Ornith-Q8_0.gguf"
     monkeypatch.setattr(
-        "roomkit_ui.providers.llamacpp.create",
+        "roomkit_assistant.providers.llamacpp.create",
         lambda _settings, *, role: SimpleNamespace(model_name=gguf),
     )
     settings = {
@@ -807,8 +807,8 @@ def test_what_the_deciding_model_is_asked_is_roomkits_own():
 
 
 def test_the_agent_tab_shows_what_it_is_asked_with_the_role_typed(qapp, monkeypatch):
-    from roomkit_ui.widgets.settings import vc_agent_fields
-    from roomkit_ui.widgets.settings.vc_agent_fields import VCAgentPage
+    from roomkit_assistant.widgets.settings import vc_agent_fields
+    from roomkit_assistant.widgets.settings.vc_agent_fields import VCAgentPage
 
     shown: list[str] = []
     monkeypatch.setattr(

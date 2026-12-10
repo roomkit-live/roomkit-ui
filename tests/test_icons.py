@@ -4,7 +4,7 @@ from PySide6.QtCore import QByteArray, QRectF
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
-from roomkit_ui.icons import _PATHS, _SVG_TEMPLATE
+from roomkit_assistant.icons import _PATHS, _SVG_TEMPLATE
 
 
 def _drawn_box(name: str, size: int = 240) -> tuple[float, float, float, float]:

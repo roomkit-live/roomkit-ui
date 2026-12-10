@@ -286,7 +286,7 @@ their ordinary tool row and text result. Private conversations keep the HTML in 
   install through explicit git sources, while well-known results are downloaded over
   https into local skill folders after index/path validation.
 - **edge-ai-models (GitHub)**: model distribution repo; downloads resolve Git LFS pointers to S3 URLs. Hugging Face serves the Smart Turn model, pinned to a commit and a SHA-256; sherpa-onnx's releases serve the wake word model, pinned to a SHA-256.
-- **Update check**: PyPI's JSON (`/pypi/roomkit-ui/json`) for a Python install, GitHub's latest release for the built app; at most once a day, with an ETag, a 10 s timeout and no other data than the app's version in the User-Agent. Off in About.
+- **Update check**: PyPI's JSON (`/pypi/roomkit-assistant/json`) for a Python install, GitHub's latest release for the built app; at most once a day, with an ETag, a 10 s timeout and no other data than the app's version in the User-Agent. Off in About.
 
 ## Infrastructure & deployment
 

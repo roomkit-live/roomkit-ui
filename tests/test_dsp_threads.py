@@ -21,7 +21,7 @@ from roomkit.voice.realtime import MockRealtimeProvider, MockRealtimeTransport
 from roomkit.voice.tts import MockTTSProvider
 from vc_harness import open_session, until, utterance
 
-from roomkit_ui.engine_audio import DSP_THREADS
+from roomkit_assistant.engine_audio import DSP_THREADS
 
 
 class _ThreadNotingVAD(MockVADProvider):

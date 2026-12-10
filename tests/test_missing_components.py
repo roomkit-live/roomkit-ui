@@ -10,10 +10,14 @@ import logging
 
 import pytest
 
-from roomkit_ui import features
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_audio import build_denoiser, notify_missing_denoiser, setup_diarization
-from roomkit_ui.features import FeatureUnavailableError, require
+from roomkit_assistant import features
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_audio import (
+    build_denoiser,
+    notify_missing_denoiser,
+    setup_diarization,
+)
+from roomkit_assistant.features import FeatureUnavailableError, require
 
 
 @pytest.fixture
@@ -128,7 +132,7 @@ def test_a_denoiser_that_loaded_is_not_reported(missing):
 
 
 def test_diarization_without_sherpa_onnx_is_left_out_and_said(qapp, missing, monkeypatch):
-    from roomkit_ui import model_manager
+    from roomkit_assistant import model_manager
 
     missing("local-voice")
     monkeypatch.setattr(model_manager, "is_speaker_model_downloaded", lambda _id: True)
@@ -148,8 +152,8 @@ def test_diarization_without_sherpa_onnx_is_left_out_and_said(qapp, missing, mon
 
 
 def test_a_turnless_stt_falls_back_to_the_energy_vad_without_sherpa_onnx(missing, monkeypatch):
-    from roomkit_ui import model_manager
-    from roomkit_ui.vc_stt import build_turn_vad
+    from roomkit_assistant import model_manager
+    from roomkit_assistant.vc_stt import build_turn_vad
 
     missing("local-voice")
     monkeypatch.setattr(model_manager, "is_vad_model_downloaded", lambda _id: True)
@@ -160,17 +164,17 @@ def test_a_turnless_stt_falls_back_to_the_energy_vad_without_sherpa_onnx(missing
 
 
 def test_without_pynput_the_hotkeys_say_so_once_and_start_nothing(qapp, missing, caplog):
-    from roomkit_ui import hotkey
+    from roomkit_assistant import hotkey
 
     missing("hotkey")
     hotkey._unavailable_logged = False
     listeners = [hotkey.HotkeyListener("<cmd_r>"), hotkey.HotkeyListener("<ctrl>+<shift>+a")]
 
-    with caplog.at_level(logging.INFO, logger="roomkit_ui.hotkey"):
+    with caplog.at_level(logging.INFO, logger="roomkit_assistant.hotkey"):
         for listener in listeners * 2:  # both listeners, started, then reloaded
             listener.start()
 
-    said = [r for r in caplog.records if r.name == "roomkit_ui.hotkey"]
+    said = [r for r in caplog.records if r.name == "roomkit_assistant.hotkey"]
     assert len(said) == 1
     assert said[0].levelno == logging.INFO
     assert said[0].getMessage() == (

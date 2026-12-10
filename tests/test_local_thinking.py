@@ -15,9 +15,9 @@ import roomkit.providers.vllm as vllm
 import shiboken6
 from roomkit.providers.ai import AIContext, AIMessage
 
-from roomkit_ui.providers import local
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings.voice_setup import VoiceSetup
+from roomkit_assistant.providers import local
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings.voice_setup import VoiceSetup
 
 _OLLAMA = "http://localhost:11434/v1"
 _VLLM = "http://gpu-box:8000/v1"

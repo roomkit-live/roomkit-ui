@@ -20,10 +20,10 @@ from roomkit.voice.pipeline import AudioPipelineConfig
 from roomkit.voice.stt import STTProvider
 from vc_harness import FakeEngine, TokenAI, until
 
-from roomkit_ui.engine_vc import VoiceChannelMixin, _build_voice_channel
-from roomkit_ui.hooks import register_vc_hooks
-from roomkit_ui.session_models import _config as built_config
-from roomkit_ui.speaker_naming import (
+from roomkit_assistant.engine_vc import VoiceChannelMixin, _build_voice_channel
+from roomkit_assistant.hooks import register_vc_hooks
+from roomkit_assistant.session_models import _config as built_config
+from roomkit_assistant.speaker_naming import (
     PRIMARY_UNKNOWN_NOTICE,
     RECLAIM_NOTICE,
     RESTART_NOTICE,
@@ -32,8 +32,8 @@ from roomkit_ui.speaker_naming import (
     start_notices,
     with_speaker_note,
 )
-from roomkit_ui.speaker_roster import SpeakerRoster, label_key
-from roomkit_ui.vc_stt import build_meta_stt, labels_speakers
+from roomkit_assistant.speaker_roster import SpeakerRoster, label_key
+from roomkit_assistant.vc_stt import build_meta_stt, labels_speakers
 
 _FRAME = AudioFrame(data=b"\x01\x00" * 1600)  # one STT buffer flush
 _PRIMARY = {
@@ -426,8 +426,8 @@ def test_the_note_says_which_voice_is_the_user():
 def test_the_users_name_is_yours_else_the_primary_profiles(monkeypatch):
     from types import SimpleNamespace
 
-    from roomkit_ui import speaker_manager
-    from roomkit_ui.speaker_naming import user_name
+    from roomkit_assistant import speaker_manager
+    from roomkit_assistant.speaker_naming import user_name
 
     monkeypatch.setattr(speaker_manager, "get_primary_speaker", lambda: None)
     assert user_name({}) == "User"

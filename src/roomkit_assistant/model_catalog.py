@@ -1,0 +1,415 @@
+"""Catalog of downloadable local models and their on-disk locations."""
+
+from __future__ import annotations
+
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from roomkit_assistant.paths import data_dir
+
+
+@dataclass(frozen=True)
+class ReleaseArchive:
+    """A model sherpa-onnx publishes as a .tar.bz2 release asset with one top
+    folder, held to the size and sha256 GitHub publishes for it."""
+
+    url: str
+    sha256: str
+    size: int
+    folder: str
+
+
+@dataclass(frozen=True)
+class STTModel:
+    id: str
+    name: str
+    type: str  # "offline" or "streaming"
+    size: str
+    files: tuple[str, ...]
+    # Silence fed to a streaming transducer after the audio ends; None keeps
+    # roomkit's 0.66 s.  Kroko needs 1.5: with less it dropped the last words
+    # ("demain à ne", "the lights" for "the lights in the kitchen").
+    tail_padding_s: float | None = None
+    # Downloaded from a sherpa-onnx release rather than edge-ai-models.
+    archive: ReleaseArchive | None = None
+    # A multilingual streaming transducer told its language on each stream
+    # (roomkit's stream_language): the spoken language, else "auto".
+    takes_language: bool = False
+
+
+STT_MODELS: list[STTModel] = [
+    STTModel(
+        id="whisper-small",
+        name="Whisper Small",
+        type="offline",
+        size="~357 MB",
+        files=("encoder.int8.onnx", "decoder.int8.onnx", "tokens.txt"),
+    ),
+    STTModel(
+        id="parakeet-offline",
+        name="Parakeet",
+        type="offline",
+        size="~640 MB",
+        files=(
+            "encoder.int8.onnx",
+            "decoder.int8.onnx",
+            "joiner.int8.onnx",
+            "tokens.txt",
+        ),
+    ),
+    STTModel(
+        id="kroko-streaming-fr",
+        name="Kroko Streaming (FR)",
+        type="streaming",
+        size="~147 MB",
+        files=(
+            "encoder.int8.onnx",
+            "decoder.int8.onnx",
+            "joiner.int8.onnx",
+            "tokens.txt",
+        ),
+        tail_padding_s=1.5,
+    ),
+    STTModel(
+        id="kroko-streaming-en",
+        name="Kroko Streaming (EN)",
+        type="streaming",
+        size="~154 MB",
+        files=(
+            "encoder.int8.onnx",
+            "decoder.int8.onnx",
+            "joiner.int8.onnx",
+            "tokens.txt",
+        ),
+        tail_padding_s=1.5,
+    ),
+    STTModel(
+        id="nemotron-streaming",
+        name="Nemotron 3.5 Streaming (multilingual)",
+        type="streaming",
+        size="~475 MB",
+        files=(
+            "encoder.int8.onnx",
+            "decoder.int8.onnx",
+            "joiner.int8.onnx",
+            "tokens.txt",
+        ),
+        # NVIDIA's 35-language streaming model, sherpa-onnx's int8 export with
+        # 560 ms chunks; told the spoken language, else it detects it ("auto").
+        takes_language=True,
+        archive=ReleaseArchive(
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
+            "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2",
+            "c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a",
+            475_271_763,
+            "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
+        ),
+    ),
+    STTModel(
+        id="zipformer-streaming",
+        name="Zipformer Streaming",
+        type="streaming",
+        size="~122 MB",
+        files=(
+            "encoder-epoch-29-avg-9-with-averaged-model.int8.onnx",
+            "decoder-epoch-29-avg-9-with-averaged-model.int8.onnx",
+            "joiner-epoch-29-avg-9-with-averaged-model.int8.onnx",
+            "tokens.txt",
+        ),
+    ),
+]
+
+_MODELS_BY_ID: dict[str, STTModel] = {m.id: m for m in STT_MODELS}
+
+
+def get_models_dir() -> Path:
+    """Return (and create) the local models storage directory."""
+    p = data_dir() / "models"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def model_path(model_id: str) -> Path:
+    """Return the directory for a specific model."""
+    return get_models_dir() / model_id / "v1"
+
+
+def is_model_downloaded(model_id: str) -> bool:
+    """Check whether all expected files exist for a model."""
+    m = _MODELS_BY_ID.get(model_id)
+    if m is None:
+        return False
+    d = model_path(model_id)
+    return all((d / f).is_file() for f in m.files)
+
+
+def delete_model(model_id: str) -> None:
+    """Remove a downloaded model's directory."""
+    d = get_models_dir() / model_id
+    if d.exists():
+        shutil.rmtree(d)
+
+
+# ---------------------------------------------------------------------------
+# GTCRN denoiser model (direct GitHub release asset, no LFS)
+# ---------------------------------------------------------------------------
+
+GTCRN_MODEL_ID = "gtcrn-denoiser"
+GTCRN_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx"
+# The sha256 sherpa-onnx publishes in that release's checksum.txt (GitHub
+# computes no digest for assets that old), checked against the file itself.
+GTCRN_SHA256 = "e77603ac0c23dac3227dd2d7135b3a585cbee2679048aecfa886657d3ae1b534"
+GTCRN_SIZE = "~2 MB"
+_GTCRN_FILENAME = "gtcrn_simple.onnx"
+
+
+def gtcrn_model_path() -> Path:
+    """Return the path to the GTCRN ONNX model file."""
+    return get_models_dir() / GTCRN_MODEL_ID / _GTCRN_FILENAME
+
+
+def is_gtcrn_downloaded() -> bool:
+    """Check whether the GTCRN model file exists."""
+    return gtcrn_model_path().is_file()
+
+
+def delete_gtcrn() -> None:
+    """Remove the GTCRN model directory."""
+    d = get_models_dir() / GTCRN_MODEL_ID
+    if d.exists():
+        shutil.rmtree(d)
+
+
+# ---------------------------------------------------------------------------
+# DPDFNet denoiser model (the same sherpa-onnx release as GTCRN)
+# ---------------------------------------------------------------------------
+
+DPDFNET_MODEL_ID = "dpdfnet2-denoiser"
+DPDFNET_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2.onnx"
+# The sha256 GitHub publishes for the asset, checked against the file itself.
+# dpdfnet2 is the 16 kHz model: the Voice Channel's input rate.
+DPDFNET_SHA256 = "ce35d6025fc71df0ef10d1540e1b7916837bbfe5f6896deb744508d2cad487a9"
+DPDFNET_SIZE = "~10 MB"
+_DPDFNET_FILENAME = "dpdfnet2.onnx"
+
+
+def dpdfnet_model_path() -> Path:
+    """Return the path to the DPDFNet ONNX model file."""
+    return get_models_dir() / DPDFNET_MODEL_ID / _DPDFNET_FILENAME
+
+
+def is_dpdfnet_downloaded() -> bool:
+    """Check whether the DPDFNet model file exists."""
+    return dpdfnet_model_path().is_file()
+
+
+def delete_dpdfnet() -> None:
+    """Remove the DPDFNet model directory."""
+    d = get_models_dir() / DPDFNET_MODEL_ID
+    if d.exists():
+        shutil.rmtree(d)
+
+
+# ---------------------------------------------------------------------------
+# Wake word model (Kroko's French streaming recognizer)
+# ---------------------------------------------------------------------------
+# Not the Kroko that dictation offers (kroko-streaming-fr): RoomKit's wake word
+# detector is made for, and was measured on, these weights.
+
+WAKEWORD_MODEL_ID = "wakeword-kroko-fr"
+WAKEWORD_MODEL_SIZE = "~57 MB"
+# The sha256 roomkit pins for the same archive (roomkit.local_models).
+WAKEWORD_ARCHIVE = ReleaseArchive(
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
+    "sherpa-onnx-streaming-zipformer-fr-kroko-2025-08-06.tar.bz2",
+    "e6ffd3dc43725cd6c8137b05c739f15607d0df946b9b90eb141e10059efca024",
+    57_220_361,
+    "sherpa-onnx-streaming-zipformer-fr-kroko-2025-08-06",
+)
+_WAKEWORD_FILES = ("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt")
+
+
+def wakeword_model_path() -> Path:
+    """The folder of the wake word model's files."""
+    return get_models_dir() / WAKEWORD_MODEL_ID / "v1"
+
+
+def is_wakeword_model_downloaded() -> bool:
+    return all((wakeword_model_path() / name).is_file() for name in _WAKEWORD_FILES)
+
+
+def delete_wakeword_model() -> None:
+    d = get_models_dir() / WAKEWORD_MODEL_ID
+    if d.exists():
+        shutil.rmtree(d)
+
+
+# ---------------------------------------------------------------------------
+# VAD models (Silero / TEN via sherpa-onnx)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class VADModel:
+    id: str
+    name: str
+    type: str  # "silero" or "ten" (maps to SherpaOnnxVADConfig.model_type)
+    size: str
+    onnx_file: str
+
+
+VAD_MODELS: list[VADModel] = [
+    VADModel(
+        "ten-vad",
+        "TEN VAD",
+        "ten",
+        "~126 KB",
+        "ten-vad.int8.onnx",
+    ),
+    VADModel(
+        "silero-vad",
+        "Silero VAD",
+        "silero",
+        "~2.2 MB",
+        "silero_vad.onnx",
+    ),
+]
+
+_VAD_MODELS_BY_ID: dict[str, VADModel] = {m.id: m for m in VAD_MODELS}
+
+# Map edge-ai-models repo paths for each VAD model
+_VAD_REPO_PATHS: dict[str, str] = {
+    "ten-vad": "vad/ten/v1/ten-vad.int8.onnx",
+    "silero-vad": "vad/silero/v1/silero_vad.onnx",
+}
+
+
+def vad_model_path(model_id: str) -> Path:
+    """Return the directory for a specific VAD model."""
+    return get_models_dir() / "vad" / model_id / "v1"
+
+
+def is_vad_model_downloaded(model_id: str) -> bool:
+    """Check whether the VAD model ONNX file exists."""
+    m = _VAD_MODELS_BY_ID.get(model_id)
+    if m is None:
+        return False
+    return (vad_model_path(model_id) / m.onnx_file).is_file()
+
+
+def delete_vad_model(model_id: str) -> None:
+    """Remove a downloaded VAD model's directory."""
+    d = get_models_dir() / "vad" / model_id
+    if d.exists():
+        shutil.rmtree(d)
+
+
+# ---------------------------------------------------------------------------
+# Smart Turn model (pipecat-ai/smart-turn ONNX)
+# ---------------------------------------------------------------------------
+
+SMART_TURN_MODEL_ID = "smart-turn-v3"
+# Pinned to a commit, with the sha256 the Hub publishes for that file (its
+# LFS oid, from /api/models/.../paths-info), so the download is checked
+# against more than a HEAD Content-Length.
+SMART_TURN_URL = (
+    "https://huggingface.co/pipecat-ai/smart-turn-v3/resolve/"
+    "f766f81d3cfdf7737ac64aad813d91bbfd56bf93/smart-turn-v3.2-cpu.onnx"
+)
+SMART_TURN_SHA256 = "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f"
+SMART_TURN_SIZE = "~8 MB"
+_SMART_TURN_FILENAME = "smart-turn-v3.2-cpu.onnx"
+
+
+def smart_turn_model_path() -> Path:
+    """Return the path to the smart-turn ONNX model file."""
+    return get_models_dir() / SMART_TURN_MODEL_ID / _SMART_TURN_FILENAME
+
+
+def is_smart_turn_downloaded() -> bool:
+    """Check whether the smart-turn model file exists."""
+    return smart_turn_model_path().is_file()
+
+
+def delete_smart_turn() -> None:
+    """Remove the smart-turn model directory."""
+    d = get_models_dir() / SMART_TURN_MODEL_ID
+    if d.exists():
+        shutil.rmtree(d)
+
+
+# ---------------------------------------------------------------------------
+# Speaker embedding models (for diarization)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SpeakerModel:
+    id: str
+    name: str
+    size: str
+    onnx_file: str
+
+
+SPEAKER_MODELS: list[SpeakerModel] = [
+    SpeakerModel(
+        "nemo-titanet-large",
+        "NeMo TitaNet Large",
+        "~90 MB",
+        "nemo_en_titanet_large.onnx",
+    ),
+    SpeakerModel(
+        "wespeaker-resnet34-lm",
+        "WeSpeaker ResNet34-LM (VoxCeleb)",
+        "~26 MB",
+        "wespeaker_en_voxceleb_resnet34_LM.onnx",
+    ),
+    SpeakerModel(
+        "3dspeaker-campplus-voxceleb",
+        "3D-Speaker CAM++ (VoxCeleb)",
+        "~28 MB",
+        "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+    ),
+]
+
+_SPEAKER_MODELS_BY_ID: dict[str, SpeakerModel] = {m.id: m for m in SPEAKER_MODELS}
+
+_SPEAKER_BASE = (
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models"
+)
+_SPEAKER_ASSET_URLS: dict[str, str] = {
+    "nemo-titanet-large": f"{_SPEAKER_BASE}/nemo_en_titanet_large.onnx",
+    "wespeaker-resnet34-lm": f"{_SPEAKER_BASE}/wespeaker_en_voxceleb_resnet34_LM.onnx",
+    "3dspeaker-campplus-voxceleb": (
+        f"{_SPEAKER_BASE}/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx"
+    ),
+}
+# From that release's checksum.txt, checked against the files themselves.
+_SPEAKER_ASSET_SHA256: dict[str, str] = {
+    "nemo-titanet-large": "d51abcf31717ef28162f26acb9d44dd4127c3d44c9b8624f699f3425daca8e77",
+    "wespeaker-resnet34-lm": "e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012",
+    "3dspeaker-campplus-voxceleb": (
+        "357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b"
+    ),
+}
+
+
+def speaker_model_path(model_id: str) -> Path:
+    """Return the directory for a specific speaker embedding model."""
+    return get_models_dir() / "speaker" / model_id / "v1"
+
+
+def is_speaker_model_downloaded(model_id: str) -> bool:
+    """Check whether the speaker embedding model ONNX file exists."""
+    m = _SPEAKER_MODELS_BY_ID.get(model_id)
+    if m is None:
+        return False
+    return (speaker_model_path(model_id) / m.onnx_file).is_file()
+
+
+def delete_speaker_model(model_id: str) -> None:
+    """Remove a downloaded speaker embedding model's directory."""
+    d = get_models_dir() / "speaker" / model_id
+    if d.exists():
+        shutil.rmtree(d)

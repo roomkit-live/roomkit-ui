@@ -5,9 +5,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.widgets.main_window import MainWindow
 
 
 @pytest.fixture

@@ -3,14 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "roomkit-ui"
+name = "roomkit-assistant"
 version = "0.5.0"
 description = "Voice Assistant — PySide6 desktop app wrapping roomkit"
 requires-python = ">=3.12"
 # The core is what it takes to open the window, capture the mic and talk to a
 # provider you have installed.  Every backend beyond that is an extra — see
-# `roomkit_ui/features.py`, which declares the same set and turns a missing one
-# into an install command in the UI instead of an ImportError.
+# `roomkit_assistant/features.py`, which declares the same set and turns a
+# missing one into an install command in the UI instead of an ImportError.
 #
 # PySide6-Essentials rather than PySide6: the full metapackage is ~1.2 GB, most
 # of it QtWebEngine, which only MCP Apps need.  See the `mcp-apps` extra.
@@ -90,14 +90,14 @@ smart-turn = ["roomkit[smart-turn]>=0.120.0"]
 
 # ── Desktop features ──────────────────────────────────────────────────────
 # Global hotkey + system-wide dictation. Needs a local STT model to transcribe.
-dictation = ["roomkit-ui[local-voice]", "pynput>=1.7"]
+dictation = ["roomkit-assistant[local-voice]", "pynput>=1.7"]
 # PySide6-Addons carries QtWebEngine (MCP App web UIs), QtWebChannel (the
 # JSON-RPC bridge) and QtMultimedia (notification sounds, audio-debug preview).
 mcp-apps = ["PySide6-Addons>=6.7"]
 # Still-photo capture from the composer; shares Qt Multimedia with desktop media.
 camera = ["PySide6-Addons>=6.7"]
 # Wake word: sherpa-onnx runs the recognizer that hears the phrase.
-wakeword = ["roomkit-ui[local-voice]"]
+wakeword = ["roomkit-assistant[local-voice]"]
 telemetry = [
     "opentelemetry-api>=1.20",
     "opentelemetry-sdk>=1.20",
@@ -106,29 +106,29 @@ telemetry = [
 
 # ── Aggregates ────────────────────────────────────────────────────────────
 cloud = [
-    "roomkit-ui[anthropic]",
-    "roomkit-ui[openai]",
-    "roomkit-ui[gemini]",
-    "roomkit-ui[deepgram]",
-    "roomkit-ui[elevenlabs]",
-    "roomkit-ui[gradium]",
-    "roomkit-ui[azure-speech]",
-    "roomkit-ui[meta-stt]",
-    "roomkit-ui[typesafe]",
+    "roomkit-assistant[anthropic]",
+    "roomkit-assistant[openai]",
+    "roomkit-assistant[gemini]",
+    "roomkit-assistant[deepgram]",
+    "roomkit-assistant[elevenlabs]",
+    "roomkit-assistant[gradium]",
+    "roomkit-assistant[azure-speech]",
+    "roomkit-assistant[meta-stt]",
+    "roomkit-assistant[typesafe]",
 ]
 all = [
-    "roomkit-ui[cloud]",
-    "roomkit-ui[local-voice]",
-    "roomkit-ui[dictation]",
-    "roomkit-ui[mcp-apps]",
-    "roomkit-ui[camera]",
-    "roomkit-ui[wakeword]",
-    "roomkit-ui[telemetry]",
-    "roomkit-ui[llamacpp]",
+    "roomkit-assistant[cloud]",
+    "roomkit-assistant[local-voice]",
+    "roomkit-assistant[dictation]",
+    "roomkit-assistant[mcp-apps]",
+    "roomkit-assistant[camera]",
+    "roomkit-assistant[wakeword]",
+    "roomkit-assistant[telemetry]",
+    "roomkit-assistant[llamacpp]",
 ]
 
 dev = [
-    "roomkit-ui[all]",
+    "roomkit-assistant[all]",
     # Smart Turn's tests build the real detector, which checks for it; the
     # smart-turn extra stays outside `all` (see above).
     "onnxruntime>=1.17",
@@ -142,7 +142,9 @@ dev = [
 ]
 
 [project.scripts]
-roomkit-ui = "roomkit_ui.app:main"
+roomkit-assistant = "roomkit_assistant.app:main"
+# The app's former command, kept while installs move to the new name.
+roomkit-ui = "roomkit_assistant.app:main"
 
 # TEMPORARY: roomkit-tools is not on PyPI yet.  Once it is, remove this table
 # (release.yml refuses to publish with it); the dependency stays >=0.2.0.
@@ -169,13 +171,13 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM"]
 ignore = ["SIM105"]  # try/except/pass used intentionally for Qt signal safety
 
 [tool.ruff.lint.isort]
-known-first-party = ["roomkit_ui"]
+known-first-party = ["roomkit_assistant"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/roomkit_ui/widgets/control_bar.py" = ["N802"]  # Qt paintEvent/enterEvent overrides
-"src/roomkit_ui/widgets/vu_meter.py" = ["N802"]
-"src/roomkit_ui/widgets/hotkey_button.py" = ["N802"]
-"src/roomkit_ui/widgets/main_window.py" = ["N802"]
+"src/roomkit_assistant/widgets/control_bar.py" = ["N802"]  # Qt paintEvent/enterEvent overrides
+"src/roomkit_assistant/widgets/vu_meter.py" = ["N802"]
+"src/roomkit_assistant/widgets/hotkey_button.py" = ["N802"]
+"src/roomkit_assistant/widgets/main_window.py" = ["N802"]
 
 # ── Mypy ──────────────────────────────────────────────────────────────────
 [tool.mypy]

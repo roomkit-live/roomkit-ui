@@ -3,9 +3,9 @@
 import pytest
 from PySide6.QtCore import QSettings
 
-from roomkit_ui.engine_vc_helpers import announce_llm_model
-from roomkit_ui.providers import create_ai_provider
-from roomkit_ui.settings import _DEFAULTS, load_settings, save_settings, take_model_notices
+from roomkit_assistant.engine_vc_helpers import announce_llm_model
+from roomkit_assistant.providers import create_ai_provider
+from roomkit_assistant.settings import _DEFAULTS, load_settings, save_settings, take_model_notices
 
 
 def _stored(key: str):
@@ -154,7 +154,7 @@ def test_the_old_openai_default_moves_to_gpt_6_luna_and_says_so_once():
 
 @pytest.mark.parametrize("removed", ["piper", "kokoro", "neutts"])
 def test_a_removed_local_voice_moves_to_pocket_and_says_so_once(removed):
-    from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS
+    from roomkit_assistant.widgets.settings.voice_setup import VC_TTS_PROVIDERS
 
     save_settings({"vc_tts_provider": removed})
 
@@ -178,8 +178,8 @@ def test_another_tts_pick_is_kept():
 async def test_a_voice_channel_start_says_it_before_a_provider_can_fail(qapp, monkeypatch):
     # Pocket TTS is not in the `all` extra: a start that cannot build it, or
     # any provider before it, must still say why the voice changed.
-    from roomkit_ui import features
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant import features
+    from roomkit_assistant.engine import Engine
 
     monkeypatch.setattr(features, "missing_modules", lambda key: ("absent",))
     save_settings({"vc_tts_provider": "piper"})

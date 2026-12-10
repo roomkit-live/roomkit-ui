@@ -4,7 +4,7 @@ import pytest
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFocusEvent
 
-from roomkit_ui.widgets.buttons import KeyboardButton
+from roomkit_assistant.widgets.buttons import KeyboardButton
 
 
 @pytest.mark.parametrize(

@@ -7,13 +7,13 @@ import pytest
 import shiboken6
 from PySide6.QtWidgets import QApplication, QComboBox, QVBoxLayout, QWidget
 
-from roomkit_ui import component_installer as ci
-from roomkit_ui import features
-from roomkit_ui.components import Installer, InstallPlan
-from roomkit_ui.widgets import install_offer
-from roomkit_ui.widgets.chat_view import ChatView
-from roomkit_ui.widgets.install_offer import InstallOffer
-from roomkit_ui.widgets.settings.feature_hints import offer_install, populate_provider_combo
+from roomkit_assistant import component_installer as ci
+from roomkit_assistant import features
+from roomkit_assistant.components import Installer, InstallPlan
+from roomkit_assistant.widgets import install_offer
+from roomkit_assistant.widgets.chat_view import ChatView
+from roomkit_assistant.widgets.install_offer import InstallOffer
+from roomkit_assistant.widgets.settings.feature_hints import offer_install, populate_provider_combo
 
 ENTRIES = [("Anthropic", "anthropic"), ("Google Gemini", "gemini")]
 FEATURE_MAP = {"anthropic": "anthropic", "gemini": "gemini"}

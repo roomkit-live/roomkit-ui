@@ -9,8 +9,8 @@ import logging
 import pytest
 import roomkit.voice.pipeline.denoiser as sherpa_denoiser
 
-from roomkit_ui import features, model_catalog
-from roomkit_ui.engine_audio import build_denoiser
+from roomkit_assistant import features, model_catalog
+from roomkit_assistant.engine_audio import build_denoiser
 
 
 def _onnx(**metadata: str) -> bytes:
@@ -68,7 +68,7 @@ def test_a_model_not_downloaded_leaves_the_session_without_a_denoiser(
 
 @pytest.mark.parametrize("mode", ["gtcrn", "dpdfnet"])
 def test_audio_settings_keep_the_chosen_denoiser(qapp, mode):
-    from roomkit_ui.widgets.settings.audio_processing import AudioSettings
+    from roomkit_assistant.widgets.settings.audio_processing import AudioSettings
 
     page = AudioSettings({"denoise": mode}, ([], []))
 

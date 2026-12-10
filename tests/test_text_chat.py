@@ -2,12 +2,12 @@
 
 import pytest
 
-from roomkit_ui.text_chat import text_chat_unavailable
+from roomkit_assistant.text_chat import text_chat_unavailable
 
 
 @pytest.fixture(autouse=True)
 def installed(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.text_chat.is_available", lambda _feature: True)
+    monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _feature: True)
 
 
 @pytest.mark.parametrize(
@@ -61,7 +61,7 @@ def test_llamacpp_default_and_local_model_path(tmp_path):
 
 
 def test_missing_backend_does_not_claim_to_be_ready(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.text_chat.is_available", lambda _feature: False)
+    monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _feature: False)
     assert "Install" in text_chat_unavailable({"anthropic_api_key": "test-only"})
     assert text_chat_unavailable({"vc_llm_provider": "unknown"})
 
@@ -80,7 +80,7 @@ def test_typed_messages_on_a_model_of_their_own_need_its_key():
 
 
 def test_the_text_chat_tab_sets_the_model_of_typed_messages(qapp):
-    from roomkit_ui.widgets.settings.text_chat_setup import TextChatSetup
+    from roomkit_assistant.widgets.settings.text_chat_setup import TextChatSetup
 
     page = TextChatSetup({"vc_local_model": "qwen3:8b", "text_anthropic_model": "x"})
     llm = page.llm
@@ -107,7 +107,7 @@ def test_the_text_chat_tab_sets_the_model_of_typed_messages(qapp):
 def test_a_field_edited_on_another_provider_is_saved_too(qapp):
     # Only the chosen provider's fields were read: a model typed for the local
     # server, then Claude chosen, was lost when Settings closed.
-    from roomkit_ui.widgets.settings.text_chat_setup import TextChatSetup
+    from roomkit_assistant.widgets.settings.text_chat_setup import TextChatSetup
 
     page = TextChatSetup({"vc_anthropic_model": "claude-opus-5-5", "text_gemini_model": "kept"})
     page.llm.fields["local_model"].setText("qwen3:8b")

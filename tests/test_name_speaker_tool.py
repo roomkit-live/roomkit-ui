@@ -7,9 +7,9 @@ only, and a voice the user named stays as named.
 import pytest
 from roomkit import ToolRefusedError
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.speaker_naming import NAME_SPEAKER_TOOL
-from roomkit_ui.speaker_roster import SpeakerRoster
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.speaker_naming import NAME_SPEAKER_TOOL
+from roomkit_assistant.speaker_roster import SpeakerRoster
 
 
 @pytest.fixture

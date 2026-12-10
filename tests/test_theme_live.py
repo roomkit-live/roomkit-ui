@@ -3,9 +3,9 @@
 import shiboken6
 from PySide6.QtWidgets import QLabel
 
-from roomkit_ui.theme import get_colors
-from roomkit_ui.theme_live import apply_theme, themed_style
-from roomkit_ui.widgets.chat_bubble import ChatBubble
+from roomkit_assistant.theme import get_colors
+from roomkit_assistant.theme_live import apply_theme, themed_style
+from roomkit_assistant.widgets.chat_bubble import ChatBubble
 
 
 def test_a_replaced_binding_only_renders_the_current_style(qapp):

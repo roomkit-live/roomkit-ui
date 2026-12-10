@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QDialog, QMessageBox, QWidget
 
-from roomkit_ui.widgets.dialogs import open_dialog
+from roomkit_assistant.widgets.dialogs import open_dialog
 
 
 @pytest.fixture
@@ -35,8 +35,8 @@ def test_a_question_is_never_the_systems_own_alert(parent):
 
 
 def test_the_larger_view_of_an_image_is_no_sheet(parent):
-    from roomkit_ui.images import ImageAttachment
-    from roomkit_ui.widgets.image_attachments import show_image
+    from roomkit_assistant.images import ImageAttachment
+    from roomkit_assistant.widgets.image_attachments import show_image
 
     picture = QImage(8, 8, QImage.Format_RGB32)
     picture.fill(Qt.red)
@@ -49,7 +49,7 @@ def test_the_larger_view_of_an_image_is_no_sheet(parent):
 async def test_a_skills_question_is_no_sheet(parent):
     from test_mcp_skills import _approval
 
-    from roomkit_ui.widgets.skill_approval_dialog import show_skill_approval
+    from roomkit_assistant.widgets.skill_approval_dialog import show_skill_approval
 
     box = show_skill_approval(parent, _approval())
 
@@ -57,7 +57,7 @@ async def test_a_skills_question_is_no_sheet(parent):
 
 
 def test_the_camera_is_no_sheet(parent, monkeypatch):
-    camera_dialog = pytest.importorskip("roomkit_ui.widgets.camera_dialog")
+    camera_dialog = pytest.importorskip("roomkit_assistant.widgets.camera_dialog")
     if not camera_dialog.HAS_CAMERA:
         pytest.skip("no Qt camera here")
     monkeypatch.setattr(camera_dialog.CameraDialog, "_request_access", lambda _self: None)

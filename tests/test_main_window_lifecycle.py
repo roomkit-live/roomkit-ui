@@ -9,11 +9,11 @@ from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtWidgets import QLabel
 from shiboken6 import isValid
 
-import roomkit_ui.widgets.main_window as main_window_mod
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.tool_events import ToolCall, ToolResult
-from roomkit_ui.widgets.main_window import MainWindow
-from roomkit_ui.widgets.settings import SettingsPanel
+import roomkit_assistant.widgets.main_window as main_window_mod
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.tool_events import ToolCall, ToolResult
+from roomkit_assistant.widgets.main_window import MainWindow
+from roomkit_assistant.widgets.settings import SettingsPanel
 
 
 def _flush_deletes() -> None:

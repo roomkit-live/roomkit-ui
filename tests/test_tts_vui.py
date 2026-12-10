@@ -7,14 +7,14 @@ import pytest
 import shiboken6
 from roomkit.voice.tts import vui as roomkit_vui
 
-from roomkit_ui import audio_tags, components, engine_vc, features
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_vc_helpers import build_tts_filter, tts_context
-from roomkit_ui.features import Feature
-from roomkit_ui.session_models import _config as built_config
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.tts import is_cached_tts, vui
-from roomkit_ui.widgets.settings.voice_setup import VC_TTS_PROVIDERS, VoiceSetup
+from roomkit_assistant import audio_tags, components, engine_vc, features
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_vc_helpers import build_tts_filter, tts_context
+from roomkit_assistant.features import Feature
+from roomkit_assistant.session_models import _config as built_config
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.tts import is_cached_tts, vui
+from roomkit_assistant.widgets.settings.voice_setup import VC_TTS_PROVIDERS, VoiceSetup
 
 _VUI = {"vc_tts_provider": "vui"}
 
@@ -165,7 +165,7 @@ def test_a_python_vui_does_not_run_on_is_said_and_never_installed(monkeypatch):
     assert reason is not None and reason.startswith("Vui needs Python older than 3.0;")
     assert plan.how is components.Installer.NONE
     assert plan.note.startswith("It needs Python older than 3.0;")
-    assert "roomkit-ui[vui]" not in features.format_report()
+    assert "roomkit-assistant[vui]" not in features.format_report()
 
 
 def test_a_python_vui_runs_on_offers_the_install(monkeypatch):

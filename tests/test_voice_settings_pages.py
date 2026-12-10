@@ -7,16 +7,16 @@ import pytest
 import shiboken6
 from PySide6.QtWidgets import QComboBox
 
-from roomkit_ui import model_catalog, model_manager
-from roomkit_ui.settings import load_settings, save_settings
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.wakeword import phrase as wake_phrase
-from roomkit_ui.widgets.settings import wakeword_page
-from roomkit_ui.widgets.settings.dictation_page import _DictationPage
-from roomkit_ui.widgets.settings.model_jobs import ModelDownloads
-from roomkit_ui.widgets.settings.model_library import wakeword_model
-from roomkit_ui.widgets.settings.models_page import _ModelsPage
-from roomkit_ui.widgets.settings.panel import SettingsPanel
+from roomkit_assistant import model_catalog, model_manager
+from roomkit_assistant.settings import load_settings, save_settings
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.wakeword import phrase as wake_phrase
+from roomkit_assistant.widgets.settings import wakeword_page
+from roomkit_assistant.widgets.settings.dictation_page import _DictationPage
+from roomkit_assistant.widgets.settings.model_jobs import ModelDownloads
+from roomkit_assistant.widgets.settings.model_library import wakeword_model
+from roomkit_assistant.widgets.settings.models_page import _ModelsPage
+from roomkit_assistant.widgets.settings.panel import SettingsPanel
 
 
 @pytest.fixture

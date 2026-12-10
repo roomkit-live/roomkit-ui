@@ -23,7 +23,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 seen = []
 qInstallMessageHandler(lambda mode, ctx, msg: seen.append(msg))
 app = QApplication([])
-from roomkit_ui.widgets.mcp_app_widget import MCPAppWidget
+from roomkit_assistant.widgets.mcp_app_widget import MCPAppWidget
 
 holder = QWidget()
 widget = MCPAppWidget("tool", "server", holder)
@@ -71,12 +71,12 @@ app = QApplication([])
 app.setOrganizationName("RoomKitUI-Tests")
 app.setApplicationName("RoomKitUI-Tests")
 print('started', flush=True)
-from roomkit_ui.theme import get_stylesheet
-from roomkit_ui.widgets.menus import install_menu_style
+from roomkit_assistant.theme import get_stylesheet
+from roomkit_assistant.widgets.menus import install_menu_style
 app.setStyleSheet(get_stylesheet("dark"))
 install_menu_style(app)
-from roomkit_ui.widgets.chat_view import ChatView
-from roomkit_ui.widgets.mcp_app_server import get_http_server
+from roomkit_assistant.widgets.chat_view import ChatView
+from roomkit_assistant.widgets.mcp_app_server import get_http_server
 html = '''<!DOCTYPE html><html><body>Waiting<script>
 let notation = '';
 const ready = setInterval(() => parent.postMessage(

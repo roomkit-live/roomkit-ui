@@ -1,7 +1,7 @@
 """The Live surface reflects real session events without changing voice controls."""
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.widgets.main_window import MainWindow
 
 
 def test_microphone_mute_preserves_playback_activity(qtbot):

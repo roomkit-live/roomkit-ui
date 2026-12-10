@@ -2,8 +2,8 @@
 
 import asyncio
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.widgets.main_window import MainWindow
 
 
 async def test_model_loading_can_be_cancelled_without_covering_the_controls(qtbot, monkeypatch):

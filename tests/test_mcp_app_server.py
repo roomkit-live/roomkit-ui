@@ -6,7 +6,7 @@ import socket
 import threading
 import urllib.request
 
-from roomkit_ui.widgets.mcp_app_server import AppHTTPServer
+from roomkit_assistant.widgets.mcp_app_server import AppHTTPServer
 
 
 def test_an_idle_connection_does_not_hold_up_another_app():

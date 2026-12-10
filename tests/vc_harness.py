@@ -1,4 +1,4 @@
-"""A real voice-channel kit on roomkit's mocks, wired with roomkit-ui's VC hooks.
+"""A real voice-channel kit on roomkit's mocks, wired with roomkit-assistant's VC hooks.
 
 Speech is scripted (``MockVADProvider`` + ``MockSTTProvider``), the reply
 streams token by token from :class:`TokenAI`, and what the assistant says
@@ -27,8 +27,8 @@ from roomkit.voice.pipeline.vad import VADEvent, VADEventType
 from roomkit.voice.stt import MockSTTProvider
 from roomkit.voice.tts import TTSProvider
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.hooks import register_vc_hooks
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.hooks import register_vc_hooks
 
 
 class FakeEngine(QObject):

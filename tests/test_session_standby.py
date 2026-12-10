@@ -10,9 +10,9 @@ import sys
 
 import pytest
 
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.session_standby import SessionStandby
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.session_standby import SessionStandby
 
 # A real server, one line logged per start, whose tools are the words of a file.
 _SERVER = """

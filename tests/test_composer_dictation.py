@@ -12,12 +12,12 @@ from PySide6.QtWidgets import QApplication
 from roomkit.voice.capture import MockCaptureSource
 from roomkit.voice.stt import MockSTTProvider
 
-from roomkit_ui import stt_engine, stt_sessions
-from roomkit_ui.engine_audio import local_audio_backend
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.stt_engine import DictationState, STTEngine
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.widgets.main_window import MainWindow
+from roomkit_assistant import stt_engine, stt_sessions
+from roomkit_assistant.engine_audio import local_audio_backend
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.stt_engine import DictationState, STTEngine
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.widgets.main_window import MainWindow
 
 
 async def until(predicate):
@@ -36,8 +36,8 @@ def settings(monkeypatch):
         "stt_enabled": False,
     }
     for module in ("stt_engine", "widgets.main_window", "widgets.composer_dictation"):
-        monkeypatch.setattr(f"roomkit_ui.{module}.load_settings", lambda: dict(values))
-    monkeypatch.setattr("roomkit_ui.text_chat.is_available", lambda _: True)
+        monkeypatch.setattr(f"roomkit_assistant.{module}.load_settings", lambda: dict(values))
+    monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _: True)
     monkeypatch.setattr(stt_sessions, "unavailable_reason", lambda _: None)
     monkeypatch.delenv("STT_FAKE", raising=False)
     return values
@@ -358,7 +358,7 @@ async def test_cancel_while_startup_cleans_up_still_waits_for_the_microphone(win
 def test_a_session_s_states_do_not_read_the_keyring(window, settings, monkeypatch):
     # Each state of a session asked the OS keyring for every secret, on the UI
     # thread: six rounds for one typed message.
-    from roomkit_ui.engine_state import EngineState
+    from roomkit_assistant.engine_state import EngineState
 
     reads: list[int] = []
 
@@ -367,7 +367,7 @@ def test_a_session_s_states_do_not_read_the_keyring(window, settings, monkeypatc
         return dict(settings)
 
     for module in ("widgets.main_window", "widgets.composer_dictation"):
-        monkeypatch.setattr(f"roomkit_ui.{module}.load_settings", counted)
+        monkeypatch.setattr(f"roomkit_assistant.{module}.load_settings", counted)
     for state in (EngineState.CONNECTING, EngineState.READY, EngineState.IDLE):
         window._engine._set_state(state)
     assert reads == []

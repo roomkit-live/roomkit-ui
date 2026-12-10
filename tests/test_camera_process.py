@@ -8,9 +8,9 @@ from unittest.mock import Mock
 import pytest
 from PySide6.QtCore import QProcess
 
-from roomkit_ui.widgets import camera_process
-from roomkit_ui.widgets.camera_process import CameraProcess
-from roomkit_ui.widgets.image_attachments import ImageAttachments
+from roomkit_assistant.widgets import camera_process
+from roomkit_assistant.widgets.camera_process import CameraProcess
+from roomkit_assistant.widgets.image_attachments import ImageAttachments
 
 # Exercise the actual helper entrypoint and real CameraDialog review path. Block
 # secret/application imports instead of touching the user's Keychain or camera.
@@ -19,15 +19,15 @@ import sys
 class NoSecrets:
     def find_spec(self, fullname, *args):
         if fullname.split('.')[0] == 'keyring' or fullname in (
-            'roomkit_ui.settings', 'roomkit_ui.secret_store', 'roomkit_ui.app',
-            'roomkit_ui.engine',
+            'roomkit_assistant.settings', 'roomkit_assistant.secret_store',
+            'roomkit_assistant.app', 'roomkit_assistant.engine',
         ):
             raise RuntimeError('Camera must not import ' + fullname)
 sys.meta_path.insert(0, NoSecrets())
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QImage
-from roomkit_ui.widgets.camera_dialog import CameraDialog
-from roomkit_ui import camera_capture
+from roomkit_assistant.widgets.camera_dialog import CameraDialog
+from roomkit_assistant import camera_capture
 camera_capture.relaunch_camera_if_needed = lambda: None
 def ready(dialog):
     print('ready', file=sys.stderr, flush=True)
@@ -157,7 +157,7 @@ def test_only_source_mac_camera_needs_another_identity(
 
 
 def test_main_app_does_not_reexec_for_camera(monkeypatch):
-    from roomkit_ui import app, macos_app
+    from roomkit_assistant import app, macos_app
 
     class ApplicationReachedError(Exception):
         pass

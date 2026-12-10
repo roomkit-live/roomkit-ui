@@ -11,7 +11,7 @@ import wave
 from roomkit.voice import AudioFrame, VoiceSession
 from roomkit.voice.pipeline import AudioPipeline, AudioPipelineConfig
 
-from roomkit_ui.engine_audio import build_recorder
+from roomkit_assistant.engine_audio import build_recorder
 
 
 async def test_a_session_with_recording_enabled_writes_a_wav(tmp_path):
@@ -40,7 +40,7 @@ async def test_a_session_with_recording_enabled_writes_a_wav(tmp_path):
 
 
 def test_a_folder_typed_with_dot_dot_still_takes_the_recordings_and_debug_audio(tmp_path):
-    from roomkit_ui.engine_audio import build_debug_taps
+    from roomkit_assistant.engine_audio import build_debug_taps
 
     # roomkit refuses a folder written with ".." (0.109): the debug taps failed
     # the session's start, the recorder recorded nothing.

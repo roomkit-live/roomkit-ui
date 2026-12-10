@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from roomkit_ui.engine import Engine
+from roomkit_assistant.engine import Engine
 
 
 @pytest.fixture
@@ -88,7 +88,7 @@ def test_paths_in_tests_stay_in_the_empty_home():
     assert all(
         str(f).startswith(str(Path.home()))
         for f in __import__(
-            "roomkit_ui.file_tools", fromlist=["default_folders"]
+            "roomkit_assistant.file_tools", fromlist=["default_folders"]
         ).default_folders()
     )
 

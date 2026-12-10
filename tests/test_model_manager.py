@@ -6,7 +6,7 @@ import urllib.request
 
 import pytest
 
-from roomkit_ui.model_manager import _download_file, _resolve_lfs_pointer
+from roomkit_assistant.model_manager import _download_file, _resolve_lfs_pointer
 
 _POINTER = b"version https://git-lfs.github.com/spec/v1\noid sha256:0123abcd\nsize 12345\n"
 
@@ -94,13 +94,13 @@ def test_download_file_counts_bytes(tmp_path, served_bytes):
 def test_kroko_gets_the_trailing_silence_its_last_words_need(model_id, padding):
     """With roomkit's 0.66 s Kroko dropped the last words ("demain à ne");
     a model that declares nothing keeps roomkit's default."""
-    from roomkit_ui.model_manager import build_stt_config
+    from roomkit_assistant.model_manager import build_stt_config
 
     assert build_stt_config(model_id).tail_padding_s == padding
 
 
 def test_nemotron_streams_and_finds_its_language_itself():
-    from roomkit_ui.model_manager import build_stt_config, is_streaming_model
+    from roomkit_assistant.model_manager import build_stt_config, is_streaming_model
 
     config = build_stt_config("nemotron-streaming")
 
@@ -113,7 +113,7 @@ def test_nemotron_streams_and_finds_its_language_itself():
 def test_nemotron_is_told_the_spoken_language_and_only_nemotron_is():
     """Before: the spoken language never reached Nemotron, which detected it
     on every stream; a single-language transducer must be told none."""
-    from roomkit_ui.model_manager import build_stt_config
+    from roomkit_assistant.model_manager import build_stt_config
 
     assert build_stt_config("nemotron-streaming", "fr").stream_language == "fr"
     assert build_stt_config("kroko-streaming-fr", "fr").stream_language == ""

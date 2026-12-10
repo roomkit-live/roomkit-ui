@@ -5,9 +5,9 @@ import json
 import pytest
 from PySide6.QtCore import QSettings
 
-import roomkit_ui.settings as settings_mod
-from roomkit_ui.secret_store import SecretStore
-from roomkit_ui.settings import _DEFAULTS, load_settings, save_settings
+import roomkit_assistant.settings as settings_mod
+from roomkit_assistant.secret_store import SecretStore
+from roomkit_assistant.settings import _DEFAULTS, load_settings, save_settings
 
 
 class _FakeKeyring:

@@ -8,10 +8,10 @@ tags its voice performs, and the TTS filter lets them through.
 import pytest
 import shiboken6
 
-from roomkit_ui.audio_tags import audio_tags_note, performed_tags
-from roomkit_ui.engine_vc_helpers import build_tts_filter
-from roomkit_ui.settings import _DEFAULTS
-from roomkit_ui.widgets.settings.voice_setup import VoiceSetup
+from roomkit_assistant.audio_tags import audio_tags_note, performed_tags
+from roomkit_assistant.engine_vc_helpers import build_tts_filter
+from roomkit_assistant.settings import _DEFAULTS
+from roomkit_assistant.widgets.settings.voice_setup import VoiceSetup
 
 _GEMINI = {"vc_tts_provider": "gemini"}
 
@@ -61,7 +61,7 @@ def test_gemini_keeps_the_tags_it_performs():
 
 
 def test_the_note_joins_the_users_prompt_and_survives_an_attitude(qapp):
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     note = audio_tags_note({**_GEMINI, "vc_tts_audio_tags": True})
@@ -76,7 +76,7 @@ def test_the_note_joins_the_users_prompt_and_survives_an_attitude(qapp):
 async def test_a_voice_channel_start_puts_the_note_in_its_prompt(qapp, monkeypatch):
     """The prompt is composed before anything is built: the STT, built
     first, sees the note in it."""
-    from roomkit_ui.engine import Engine
+    from roomkit_assistant.engine import Engine
 
     engine = Engine()
     prompts = []

@@ -6,7 +6,7 @@ distribution installed, with the requirements its METADATA lists.
 
 import pytest
 
-from roomkit_ui.env_extras import installed_extras, kept_extras, normalize_name
+from roomkit_assistant.env_extras import installed_extras, kept_extras, normalize_name
 
 APP = (
     # the core
@@ -17,7 +17,7 @@ APP = (
     "roomkit[meta-stt]>=0.101; extra == 'meta-stt'",
     "roomkit[sherpa-onnx]>=0.101; extra == 'local-voice'",
     "sherpa-onnx-core>=1.13; extra == 'local-voice'",
-    "roomkit-ui[local-voice]; extra == 'dictation'",
+    "roomkit-assistant[local-voice]; extra == 'dictation'",
     "pynput>=1.7; extra == 'dictation'",
     "pyobjc>=10; sys_platform == 'darwin' and extra == 'dictation'",
     "roomkit[qwen-tts]>=0.101; extra == 'qwen3-tts'",
@@ -45,7 +45,7 @@ def _world(*installed: str, **requires: tuple[str, ...]):
     requirements, plus the app, roomkit and the core's own (httpx pulls in
     websockets, so meta-stt brings nothing the core does not)."""
     metadata = {
-        "roomkit-ui": APP,
+        "roomkit-assistant": APP,
         "roomkit": ROOMKIT,
         "httpx": ("websockets",),
         "websockets": (),

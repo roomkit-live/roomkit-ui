@@ -5,7 +5,7 @@ import ssl
 import certifi
 import pytest
 
-from roomkit_ui import ca_bundle, cli_exec
+from roomkit_assistant import ca_bundle, cli_exec
 
 
 def _paths(cafile=None, capath=None):

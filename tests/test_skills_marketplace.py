@@ -8,10 +8,10 @@ import pytest
 import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
 
-import roomkit_ui.widgets.settings.skills.marketplace as marketplace_mod
-from roomkit_ui.skills_sh_client import SkillsShSkill
-from roomkit_ui.widgets.settings.skills.marketplace import MarketplaceTab
-from roomkit_ui.widgets.settings.skills.widgets import SkillCard
+import roomkit_assistant.widgets.settings.skills.marketplace as marketplace_mod
+from roomkit_assistant.skills_sh_client import SkillsShSkill
+from roomkit_assistant.widgets.settings.skills.marketplace import MarketplaceTab
+from roomkit_assistant.widgets.settings.skills.widgets import SkillCard
 
 
 def _skill(name: str) -> SkillsShSkill:

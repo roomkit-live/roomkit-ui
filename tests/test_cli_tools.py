@@ -6,10 +6,10 @@ import pytest
 from roomkit import ToolFailedError, ToolRefusedError
 from roomkit.tools.result import is_unknown_tool_answer
 
-from roomkit_ui.cli_exec import ProcessRegistry, resolve_command, run_sync, truncate
-from roomkit_ui.cli_help import clear_help_cache, parse_subcommands, probe_help
-from roomkit_ui.cli_tools import OUTPUT_CAP, CliToolManager
-from roomkit_ui.env_config import invalid_env_lines, parse_env_block
+from roomkit_assistant.cli_exec import ProcessRegistry, resolve_command, run_sync, truncate
+from roomkit_assistant.cli_help import clear_help_cache, parse_subcommands, probe_help
+from roomkit_assistant.cli_tools import OUTPUT_CAP, CliToolManager
+from roomkit_assistant.env_config import invalid_env_lines, parse_env_block
 
 
 @pytest.fixture(autouse=True)
@@ -203,7 +203,7 @@ def test_run_sync_does_not_wait_on_a_grandchild_holding_the_pipe(monkeypatch):
     # After the kill, a grandchild outside it (a Windows .cmd shim's node.exe,
     # anything that left our process group) keeps stdout open: an unbounded
     # second communicate() waited for it forever.
-    monkeypatch.setattr("roomkit_ui.cli_exec._DRAIN_TIMEOUT", 0.5)
+    monkeypatch.setattr("roomkit_assistant.cli_exec._DRAIN_TIMEOUT", 0.5)
     script = (
         "import subprocess, sys, time;"
         "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(6)'],"
@@ -218,7 +218,7 @@ def test_run_sync_does_not_wait_on_a_grandchild_holding_the_pipe(monkeypatch):
 
 
 def test_a_command_that_prints_without_end_does_not_fill_the_memory(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.cli_exec.MAX_OUTPUT", 1000)
+    monkeypatch.setattr("roomkit_assistant.cli_exec.MAX_OUTPUT", 1000)
     script = "import sys\nwhile True: sys.stdout.write('y\\n' * 10000)"
     result = run_sync([sys.executable, "-c", script], timeout=1, registry=ProcessRegistry())
 
@@ -228,7 +228,7 @@ def test_a_command_that_prints_without_end_does_not_fill_the_memory(monkeypatch)
 
 
 def test_a_command_past_the_limit_still_runs_to_its_end(monkeypatch):
-    monkeypatch.setattr("roomkit_ui.cli_exec.MAX_OUTPUT", 10)
+    monkeypatch.setattr("roomkit_assistant.cli_exec.MAX_OUTPUT", 10)
     script = "import sys; sys.stdout.write('x' * 1_000_000); sys.stderr.write('done'); sys.exit(3)"
     result = run_sync([sys.executable, "-c", script], timeout=20, registry=ProcessRegistry())
 

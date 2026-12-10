@@ -8,8 +8,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from roomkit_ui import conversation_titles as titles
-from roomkit_ui.conversations import Conversation, ConversationStore
+from roomkit_assistant import conversation_titles as titles
+from roomkit_assistant.conversations import Conversation, ConversationStore
 
 
 def _entries():

@@ -2,7 +2,7 @@
 
 import shiboken6
 
-from roomkit_ui.widgets.chat_view import ChatView
+from roomkit_assistant.widgets.chat_view import ChatView
 
 
 def _speakers(chat: ChatView) -> list[str]:
@@ -86,7 +86,7 @@ def _answer(text: str | None):
 
 
 def test_the_dialog_returns_the_name_given_and_none_when_dismissed(qapp):
-    from roomkit_ui.widgets.voice_name_dialog import ask_voice_name
+    from roomkit_assistant.widgets.voice_name_dialog import ask_voice_name
 
     _answer("  Julie   Martin ")
     assert ask_voice_name(None, "Speaker B", "Speaker B", ["Sylvain"]) == "Julie Martin"
@@ -99,8 +99,8 @@ def test_the_dialog_returns_the_name_given_and_none_when_dismissed(qapp):
 def test_the_speakers_tab_keeps_your_name_and_the_first_voice(qapp, monkeypatch):
     from types import SimpleNamespace
 
-    from roomkit_ui import speaker_manager
-    from roomkit_ui.widgets.settings.speakers_muse import MuseSpeakersSection
+    from roomkit_assistant import speaker_manager
+    from roomkit_assistant.widgets.settings.speakers_muse import MuseSpeakersSection
 
     monkeypatch.setattr(
         speaker_manager, "get_primary_speaker", lambda: SimpleNamespace(name="Sylvain")

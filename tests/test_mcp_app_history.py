@@ -5,16 +5,16 @@ import json
 import pytest
 from PySide6.QtWidgets import QWidget
 
-from roomkit_ui.conversations import Conversation, ConversationStore, _decode_entries
-from roomkit_ui.mcp_app_bridge import MCPAppBridge
-from roomkit_ui.mcp_app_state import AppToolResults
-from roomkit_ui.tool_events import ToolCall, ToolResult
-from roomkit_ui.widgets.chat_view import ChatView
+from roomkit_assistant.conversations import Conversation, ConversationStore, _decode_entries
+from roomkit_assistant.mcp_app_bridge import MCPAppBridge
+from roomkit_assistant.mcp_app_state import AppToolResults
+from roomkit_assistant.tool_events import ToolCall, ToolResult
+from roomkit_assistant.widgets.chat_view import ChatView
 
 
 @pytest.fixture
 def apps(monkeypatch):
-    from roomkit_ui.widgets import mcp_app_widget
+    from roomkit_assistant.widgets import mcp_app_widget
 
     created = []
 
@@ -112,7 +112,7 @@ def test_missing_webengine_keeps_saved_html_for_a_later_reopen(qtbot, apps, monk
     qtbot.addWidget(chat)
     _roll(chat, "roll", 15)
     entries = chat.snapshot()
-    monkeypatch.setattr("roomkit_ui.widgets.mcp_app_widget.has_webengine", lambda: False)
+    monkeypatch.setattr("roomkit_assistant.widgets.mcp_app_widget.has_webengine", lambda: False)
     chat.restore(entries)
     assert chat.tool_call("roll")._app is None
     assert chat.tool_call("roll").result.text == '{"total": 15}'

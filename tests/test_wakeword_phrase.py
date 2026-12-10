@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 from roomkit.local_models import find_local_model
 
-from roomkit_ui import model_catalog
-from roomkit_ui.wakeword import phrase as wake_phrase
-from roomkit_ui.wakeword.controller import WakeWordNotReadyError, build_listener
-from roomkit_ui.widgets.settings.wakeword_page import _SENSITIVITY
+from roomkit_assistant import model_catalog
+from roomkit_assistant.wakeword import phrase as wake_phrase
+from roomkit_assistant.wakeword.controller import WakeWordNotReadyError, build_listener
+from roomkit_assistant.widgets.settings.wakeword_page import _SENSITIVITY
 
 
 @pytest.fixture

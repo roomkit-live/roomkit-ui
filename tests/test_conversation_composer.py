@@ -3,9 +3,9 @@
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.theme_live import apply_theme
-from roomkit_ui.widgets.conversation_composer import ConversationComposer
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.theme_live import apply_theme
+from roomkit_assistant.widgets.conversation_composer import ConversationComposer
 
 
 def test_text_is_unavailable_but_live_works_from_the_keyboard(qtbot):

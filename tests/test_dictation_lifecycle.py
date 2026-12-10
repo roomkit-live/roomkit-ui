@@ -15,8 +15,8 @@ import roomkit
 import roomkit.providers.openai as openai_realtime
 import roomkit.voice.backends as local_backend
 
-from roomkit_ui import stt_engine, stt_sessions
-from roomkit_ui.stt_engine import STTEngine
+from roomkit_assistant import stt_engine, stt_sessions
+from roomkit_assistant.stt_engine import STTEngine
 
 
 class World:
@@ -182,7 +182,7 @@ async def test_a_failed_start_drops_a_pending_press(world, engine, monkeypatch):
 async def test_openai_draft_commits_once_with_language_and_ignores_previous_callbacks(
     world, engine, monkeypatch
 ):
-    from roomkit_ui.stt_engine import DictationState
+    from roomkit_assistant.stt_engine import DictationState
 
     monkeypatch.setattr(
         stt_engine,

@@ -11,8 +11,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-import roomkit_ui.theme as theme_mod
-from roomkit_ui.widgets.settings.style import settings_colors, settings_stylesheet
+import roomkit_assistant.theme as theme_mod
+from roomkit_assistant.widgets.settings.style import settings_colors, settings_stylesheet
 
 
 def _dialog(monkeypatch, tmp_path, *widgets):

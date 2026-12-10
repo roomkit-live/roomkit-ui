@@ -1,7 +1,7 @@
 """A session being built can be cancelled from the ordinary conversation controls."""
 
-from roomkit_ui.engine_state import EngineState
-from roomkit_ui.widgets.conversation_composer import ConversationComposer
+from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.widgets.conversation_composer import ConversationComposer
 
 
 def _clicks(bar: ConversationComposer) -> list[str]:

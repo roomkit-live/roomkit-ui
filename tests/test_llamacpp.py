@@ -8,10 +8,10 @@ import httpx2
 import pytest
 from roomkit.providers.ai import AIContext, AIMessage
 
-from roomkit_ui.engine_vc_helpers import start_local_llm
-from roomkit_ui.providers import create_ai_provider, llm_settings
-from roomkit_ui.providers import llamacpp as factory
-from roomkit_ui.settings import _DEFAULTS
+from roomkit_assistant.engine_vc_helpers import start_local_llm
+from roomkit_assistant.providers import create_ai_provider, llm_settings
+from roomkit_assistant.providers import llamacpp as factory
+from roomkit_assistant.settings import _DEFAULTS
 
 
 class _FakeServer:
@@ -94,7 +94,7 @@ async def test_a_new_configuration_stops_the_old_server():
 
 
 def test_only_a_context_overflow_gets_its_own_message():
-    from roomkit_ui.providers.llamacpp import context_overflow
+    from roomkit_assistant.providers.llamacpp import context_overflow
 
     assert context_overflow("401 invalid key") is None
     message = context_overflow(
@@ -116,8 +116,8 @@ def test_the_session_history_is_held_to_the_servers_window():
 
     from roomkit.memory import BudgetAwareMemory
 
-    from roomkit_ui.engine_vc_helpers import local_window
-    from roomkit_ui.memory import session_window
+    from roomkit_assistant.engine_vc_helpers import local_window
+    from roomkit_assistant.memory import session_window
 
     # roomkit replays every earlier tool round whole (0.112): unbounded, a
     # session that calls tools can outgrow a 32k window.
@@ -279,8 +279,8 @@ async def test_other_providers_have_nothing_to_start():
 def test_the_settings_page_offers_llamacpp_with_its_fields(qapp):
     import shiboken6
 
-    from roomkit_ui.settings import _DEFAULTS
-    from roomkit_ui.widgets.settings.voice_setup import VC_LLM_PROVIDERS, VoiceSetup
+    from roomkit_assistant.settings import _DEFAULTS
+    from roomkit_assistant.widgets.settings.voice_setup import VC_LLM_PROVIDERS, VoiceSetup
 
     page = VoiceSetup(
         {

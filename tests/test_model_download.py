@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import roomkit_ui.model_catalog as catalog
-import roomkit_ui.model_download as md
+import roomkit_assistant.model_catalog as catalog
+import roomkit_assistant.model_download as md
 
 
 class _FakeResponse(io.BytesIO):

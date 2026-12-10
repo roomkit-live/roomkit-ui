@@ -11,15 +11,15 @@ import roomkit.voice.tts as roomkit_tts
 from roomkit import OpenAIClassifier
 from roomkit.providers.ai import MockAIProvider
 
-from roomkit_ui.realtime_providers import build_provider_config, build_realtime_provider
-from roomkit_ui.session_models import (
+from roomkit_assistant.realtime_providers import build_provider_config, build_realtime_provider
+from roomkit_assistant.session_models import (
     _config,
     built_with,
     realtime_models,
     voice_channel_models,
 )
-from roomkit_ui.vc_agent import VCAgent, build_vc_agent
-from roomkit_ui.vc_stt import CLOUD_STT_BUILDERS
+from roomkit_assistant.vc_agent import VCAgent, build_vc_agent
+from roomkit_assistant.vc_stt import CLOUD_STT_BUILDERS
 
 
 class _Backend:
@@ -102,7 +102,7 @@ def test_tts_models_and_voices_from_resolved_sdk_configs(name, expected, tmp_pat
     }
     # Qwen3-TTS loads its library as it is built; a test has none.
     monkeypatch.setattr(roomkit_tts, "Qwen3TTSProvider", _Backend)
-    provider, _rate = importlib.import_module(f"roomkit_ui.tts.{name}").create(settings)
+    provider, _rate = importlib.import_module(f"roomkit_assistant.tts.{name}").create(settings)
     part = _vc(settings, tts=provider)[2]
     assert part["model"] == expected
     assert "Voice · " in part["description"]

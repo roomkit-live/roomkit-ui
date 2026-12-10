@@ -7,18 +7,18 @@ import pytest
 import websockets
 from roomkit.voice.realtime import MockRealtimeTransport
 
-from roomkit_ui import live_backend
-from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-from roomkit_ui.desktop_tools import DESKTOP_TOOL_NAMES
-from roomkit_ui.engine import Engine
-from roomkit_ui.engine_realtime import _RealtimeMedia
-from roomkit_ui.file_tools import FILE_TOOL_NAMES
-from roomkit_ui.image_generation import GENERATE_IMAGE_TOOL
-from roomkit_ui.live_backend import BACKEND_INSTRUCTIONS, describe_tools
-from roomkit_ui.memory import RECALL_TOOL
-from roomkit_ui.realtime_providers import build_realtime_provider
-from roomkit_ui.toolset import ToolSet
-from roomkit_ui.web_tools import WEB_TOOL_NAMES
+from roomkit_assistant import live_backend
+from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.desktop_tools import DESKTOP_TOOL_NAMES
+from roomkit_assistant.engine import Engine
+from roomkit_assistant.engine_realtime import _RealtimeMedia
+from roomkit_assistant.file_tools import FILE_TOOL_NAMES
+from roomkit_assistant.image_generation import GENERATE_IMAGE_TOOL
+from roomkit_assistant.live_backend import BACKEND_INSTRUCTIONS, describe_tools
+from roomkit_assistant.memory import RECALL_TOOL
+from roomkit_assistant.realtime_providers import build_realtime_provider
+from roomkit_assistant.toolset import ToolSet
+from roomkit_assistant.web_tools import WEB_TOOL_NAMES
 
 
 def _tool(name: str, description: str = "x") -> dict:
@@ -91,8 +91,8 @@ def test_the_backend_hangs_up_without_asking():
 
 def test_thanks_before_a_request_is_not_a_goodbye():
     """ "C'est bon, on va redescendre" hung up about 1 time in 5."""
-    from roomkit_ui.builtin_tools import BUILTIN_TOOLS
-    from roomkit_ui.live_backend import _HANG_UP_WHEN
+    from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+    from roomkit_assistant.live_backend import _HANG_UP_WHEN
 
     (end,) = (t for t in BUILTIN_TOOLS if t["name"] == "end_conversation")
     for text in (BACKEND_INSTRUCTIONS, _HANG_UP_WHEN, end["description"]):
