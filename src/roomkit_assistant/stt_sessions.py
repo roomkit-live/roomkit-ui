@@ -65,7 +65,6 @@ class DictationSessionMixin:
     is the engine's to restore.
     """
 
-    _kit: Any
     _channel: Any
     _session: Any
     _provider: Any
@@ -90,11 +89,9 @@ class DictationSessionMixin:
             return False
 
         try:
-            from roomkit import RealtimeVoiceChannel, RoomKit
+            from roomkit import RealtimeVoiceChannel
             from roomkit.providers.openai import OpenAIRealtimeProvider
             from roomkit.voice.backends import LocalAudioBackend
-
-            self._kit = RoomKit()
 
             self._provider = OpenAIRealtimeProvider(
                 api_key=api_key,
@@ -129,10 +126,6 @@ class DictationSessionMixin:
                 transport=transport,
                 input_sample_rate=sample_rate,
             )
-            self._kit.register_channel(self._channel)
-
-            await self._kit.create_room(room_id="stt-room")
-            await self._kit.attach_channel("stt-room", "stt")
 
             self._session = await self._channel.start_session(
                 "stt-room",
@@ -347,18 +340,12 @@ class DictationSessionMixin:
         settings: dict,
     ) -> None:
         """Begin offline capture through a VoiceChannel with public flush_stt()."""
-        from roomkit import (
-            ChannelBinding,
-            ChannelType,
-            RoomKit,
-            VoiceChannel,
-        )
+        from roomkit import ChannelBinding, ChannelType, VoiceChannel
         from roomkit.voice.pipeline import AudioPipelineConfig
 
         self._local_provider = stt
         self._batch_mode = True
 
-        # The session is opened below, not by attach_channel (auto_connect).
         backend = self._dictation_backend(settings)
         self._local_backend = backend
 
@@ -371,18 +358,13 @@ class DictationSessionMixin:
         )
         self._channel = voice
 
-        kit = RoomKit()
-        self._kit = kit
-        kit.register_channel(voice)
-        await kit.create_room(room_id="stt-room")
-        await kit.attach_channel("stt-room", "stt")
-
-        # Connect backend, bind session, start listening.
-        self._local_session = await backend.connect("stt-room", "stt-user", "stt")
         binding = ChannelBinding(
             room_id="stt-room",
             channel_id="stt",
             channel_type=ChannelType.VOICE,
         )
-        voice.bind_session(self._local_session, "stt-room", binding)
+        # Install the callback loop before the audio device can deliver frames.
+        await voice.on_room_attached(binding.room_id, binding)
+        self._local_session = await backend.connect(binding.room_id, "stt-user", "stt")
+        voice.bind_session(self._local_session, binding.room_id, binding)
         await backend.start_listening(self._local_session)
