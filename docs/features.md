@@ -400,6 +400,24 @@ enrolled with this model) it answers no one, and the chat says why.
   Data fetched by the page itself is saved too, so views such as the dice tray
   can retrieve their original display data when reopened.
 
+### Desktop events (experimental)
+
+While a Live session runs, what happens on the desktop reaches the assistant
+as a reported event: it judges whether the user needs to know, says so after
+the speech under way, and acts only on their yes. Two sources, each on only
+with its environment variable:
+
+- `ROOMKIT_DOWNLOADS_DIR=<folder>`: each file that finishes downloading there
+  (a browser's partial files and placeholders are waited out), with its path,
+  which the file tools take: "the report finished, file it in Documents?".
+- `ROOMKIT_EVENTS_DIR=<folder>`: each file that appears there; a small text
+  file's text stands in for a notification (`echo "…" > <folder>/note.txt`).
+  A name starting `urgent-` is a high-priority event, `fyi-` a low one, shown
+  in the chat and read by no agent.
+
+Each event shows in the chat as "Desktop event: …". Typed conversations take
+none.
+
 ### Images the assistant draws (Settings → Conversation → Images)
 
 Off by default. Picked a provider (OpenAI, Google Gemini, xAI Grok or Meta Muse) and

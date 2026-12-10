@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout
 
 from roomkit_assistant.call_mode import CallRelay
 from roomkit_assistant.component_installer import busy_reason
+from roomkit_assistant.desktop_events import DesktopEvents
 from roomkit_assistant.engine import Engine
 from roomkit_assistant.engine_state import EngineState
 from roomkit_assistant.providers.llamacpp import release_unused
@@ -57,6 +58,8 @@ class MainWindow(QMainWindow):
 
         self._engine = Engine(self)
         self._stt = STTEngine(self)
+        # Desktop events to the live session (ROOMKIT_EVENTS_DIR, ROOMKIT_DOWNLOADS_DIR).
+        self.desktop_events = DesktopEvents(self._engine)
         # Join a call: the user's voice in the call, sessions or not, while a call records
         # from roomkit microphone; polled, so joining or leaving the call is noticed.
         self._call_relay = CallRelay()
@@ -672,6 +675,7 @@ class MainWindow(QMainWindow):
             and self._engine.state != EngineState.STOPPING
         ):
             self._request_task.cancel()
+        await self.desktop_events.stop()
         await self._engine.shutdown()
         self._history.save()  # the last words of the session that just ended
         self._history.close()
