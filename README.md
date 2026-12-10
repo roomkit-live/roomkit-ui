@@ -107,6 +107,12 @@ xattr -cr "roomkit assistant.app"
 
 ## Features
 
+- **Join a call** (Apple silicon, macOS 14.2+) — both Live voice modes can hear you and the
+  other participants and speak into the call. Install the
+  [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.1.0/README.md#installing-the-driver)
+  once, enable **Settings → Audio & voice → Join a call**, and choose **RoomKit Microphone**
+  in Zoom, Meet or Teams. Start **Live** while the call is using that microphone. Wear
+  headphones and allow system audio recording when macOS asks.
 - **Text and images** — streaming replies, an input that grows to eight lines, image files, camera capture, clipboard paste and drag-and-drop; review attachments before sending
 - **Dictate a message** — speak into the input, edit the transcript, then send when ready
 - **Two conversation modes** — Speech-to-Speech (realtime) or Voice Channel (STT → LLM → TTS)

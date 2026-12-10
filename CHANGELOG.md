@@ -23,6 +23,9 @@ Each released section is the source for that version's GitHub release notes.
   Dictation pastes through the same tools.
 
 ### Changed
+- Apple silicon installs now include the RoomKit Devices call backend. Install the
+  RoomKit Microphone system driver once to use **Settings → Audio & voice → Join a call**
+  with either Live voice mode on macOS 14.2 or later.
 - **RoomKit UI is now roomkit assistant** — the app shows the name "roomkit assistant" and
   writes the brand in lowercase. The package is `roomkit-assistant` on PyPI, its command
   `roomkit-assistant` (`roomkit-ui` still starts it for now), the module

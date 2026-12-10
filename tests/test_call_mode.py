@@ -20,6 +20,11 @@ CHROME_HELPER = process("com.google.Chrome.helper", "Google Chrome Helper", "com
 ZOOM = process("us.zoom.xos", "zoom.us")
 
 
+@pytest.fixture(autouse=True)
+def supported_mac(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(call_mode, "mac_ver", lambda: ("14.2", ("", "", ""), "arm64"))
+
+
 @pytest.fixture
 def devices(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     """A fake roomkit_devices: installed driver, granted permission, Chrome in a call."""
@@ -90,15 +95,24 @@ ON = {"join_call": True}
 def test_without_roomkit_devices_says_how_to_get_it(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "roomkit_devices", None)
     reason = call_mode.unavailable_reason()
-    assert reason is not None and "--with-editable ../roomkit-devices" in reason
+    assert reason is not None and "uv sync" in reason
     assert call_mode.call_apps() == [] and not call_mode.in_call()
     assert call_mode.find_call(ON) == []  # a conversation here
+
+
+@pytest.mark.parametrize(("system", "machine"), [("", ""), ("14.1", "arm64"), ("15.0", "x86_64")])
+def test_unsupported_platform_keeps_call_mode_off(
+    devices: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, system: str, machine: str
+) -> None:
+    monkeypatch.setattr(call_mode, "mac_ver", lambda: (system, ("", "", ""), machine))
+    assert "macOS 14.2" in (call_mode.unavailable_reason() or "")
+    assert call_mode.find_call(ON) == []
 
 
 def test_without_the_driver_says_how_to_install_it(devices: SimpleNamespace) -> None:
     devices.installed = False
     reason = call_mode.unavailable_reason()
-    assert reason is not None and "driver.sh install" in reason
+    assert reason is not None and "driver.sh install" in reason and "releases/tag/v0.1.0" in reason
     assert call_mode.find_call(ON) == []
 
 

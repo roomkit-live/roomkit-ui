@@ -1,9 +1,7 @@
 """Join a call: a session hears the call and speaks into roomkit microphone.
 
-roomkit-devices provides the backend (``roomkit_devices.call.CallAudioBackend``) and the
-roomkit microphone driver. It is no dependency of the app yet: a run overlays the checkout
-next door (``uv run --no-sync --with-editable ../roomkit-devices …``), so everything here
-imports it lazily and says why the mode is unavailable without it.
+The Apple silicon install includes the roomkit-devices backend. RoomKit Microphone's
+system driver is installed separately. Device imports stay lazy on every platform.
 
 The setting (``join_call``) turns the feature on; then nothing is to pick or switch. The
 call is whichever app records from roomkit microphone (the user picks it as the microphone in
@@ -18,6 +16,7 @@ the assistant, so the session runs without echo cancellation.
 from __future__ import annotations
 
 import logging
+from platform import mac_ver
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -30,17 +29,21 @@ def join_call(settings: dict) -> bool:
 
 def unavailable_reason() -> str | None:
     """Why a call cannot be joined on this install, ``None`` when it can."""
+    version, _, machine = mac_ver()
+    if machine != "arm64" or not version or tuple(map(int, version.split(".")[:2])) < (14, 2):
+        return "Joining a call requires an Apple silicon Mac running macOS 14.2 or later."
     try:
         import roomkit_devices as rd
     except ImportError:
         return (
-            "Joining a call needs roomkit-devices: start the app with "
-            "--with-editable ../roomkit-devices."
+            "Joining a call needs roomkit-devices. Reinstall roomkit assistant, "
+            "or run uv sync from an assistant checkout."
         )
     if not rd.virtual_microphone_installed():
         return (
-            "Joining a call needs roomkit microphone: install its driver "
-            "(roomkit-devices: scripts/driver.sh install)."
+            "To install RoomKit Microphone, download Source code from "
+            "github.com/roomkit-live/roomkit-devices/releases/tag/v0.1.0 and run "
+            "./scripts/driver.sh install in the extracted folder."
         )
     return None
 

@@ -18,6 +18,7 @@ dependencies = [
     "PySide6-Essentials>=6.7",
     "qasync>=0.27",
     "roomkit[local-audio,webrtc-aec]>=0.120.0",
+    "roomkit-devices[call]==0.1.0 ; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "mcp>=2.0",
     "markdown-it-py[linkify]>=3.0",
     "httpx>=0.27",
@@ -146,14 +147,16 @@ roomkit-assistant = "roomkit_assistant.app:main"
 # The app's former command, kept while installs move to the new name.
 roomkit-ui = "roomkit_assistant.app:main"
 
-# TEMPORARY: roomkit-tools is not on PyPI yet.  Once it is, remove this table
-# (release.yml refuses to publish with it); the dependency stays >=0.2.0.
+# Release to PyPI once all pinned sources below are available there. The release
+# workflow checks this because pip consumers do not read uv source overrides.
 [tool.uv.sources]
 # Unreleased commits until their next releases: roomkit's Responses API, bearer
 # token source and provider tool limit; roomkit-auth's Python bindings.
 roomkit = { git = "https://github.com/roomkit-live/roomkit", rev = "3c24723447e30d422ff725594bef14ca06231833" }
 roomkit-auth = { git = "https://github.com/roomkit-live/roomkit-auth", rev = "44c4e55da5c922b429238c41bf784863f96e7368" }
 roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "a754cd9cb95af1226be4655c0ab4b1506e5507c2" }
+# The macOS binding is distributed as a prebuilt GitHub release wheel.
+roomkit-devices = { url = "https://github.com/roomkit-live/roomkit-devices/releases/download/v0.1.0/roomkit_devices-0.1.0-cp312-abi3-macosx_11_0_arm64.whl" }
 
 [tool.uv]
 # qwen-tts pins transformers==4.57.3, Smart Turn wants >=5.5 — the two extras
@@ -213,7 +216,7 @@ ignore_missing_imports = true
 module = ["huggingface_hub", "huggingface_hub.*"]
 ignore_missing_imports = true
 
-# Join a call: roomkit-devices is overlaid with --with-editable, no dependency yet
+# The binding is installed only on Apple silicon macOS.
 [[tool.mypy.overrides]]
 module = ["roomkit_devices", "roomkit_devices.*"]
 ignore_missing_imports = true
