@@ -207,7 +207,7 @@ jobs:
             "Add :NSMicrophoneUsageDescription string 'roomkit assistant needs microphone access for voice conversations.'" \
             "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c \
-            "Add :NSCameraUsageDescription string 'roomkit assistant uses your camera to take a photo you can attach to a message.'" \
+            "Add :NSCameraUsageDescription string 'roomkit assistant uses your camera to take a photo you attach to a message, or one you ask the assistant to take.'" \
             "$PLIST" 2>/dev/null || true
 
           # PyInstaller leaves the identifier unset and the version at 0.0.0.

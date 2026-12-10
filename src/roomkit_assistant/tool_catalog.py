@@ -53,6 +53,8 @@ CATALOG: tuple[ToolEntry, ...] = (
         "Draw an image or change one (Images tab).",
     ),
     ToolEntry("screen_capture", "Desktop", "Screen", "Look at the screen."),
+    ToolEntry("camera_list", "Desktop", "Cameras", "The cameras a photo can be taken with."),
+    ToolEntry("camera_capture", "Desktop", "Photo", "Take a photo with the camera."),
     ToolEntry("active_window", "Desktop", "Window in front", "Name the window in front."),
     ToolEntry("selected_text", "Desktop", "Selection", "Read the selected text."),
     ToolEntry("clipboard_read", "Desktop", "Read the clipboard", "What was copied."),

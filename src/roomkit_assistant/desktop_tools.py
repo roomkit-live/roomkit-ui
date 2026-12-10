@@ -1,7 +1,8 @@
 """The desktop tools (roomkit-tools): what the assistant does beside the user on
-this computer — look at the screen, read and write the clipboard, paste where the
-user types, name the window in front and read its selection, set the volume and
-press the media keys, run timers, list and open applications.
+this computer — look at the screen, take a photo with the camera, read and write
+the clipboard, paste where the user types, name the window in front and read its
+selection, set the volume and press the media keys, run timers, list and open
+applications.
 
 One ``LocalDesktop`` serves the app: the timers it runs ring after the session
 that started them, while the app runs. roomkit-tools finds what this desktop
@@ -22,6 +23,8 @@ if TYPE_CHECKING:
 # Every desktop tool, in the order the model reads them.
 DESKTOP_TOOL_NAMES = (
     "screen_capture",
+    "camera_list",
+    "camera_capture",
     "active_window",
     "selected_text",
     "clipboard_read",
@@ -51,6 +54,8 @@ def _kinds() -> tuple[tuple[Any, Any], ...]:
 
     return (
         (rt.ScreenCapture, rt.ScreenCaptureTool),
+        (rt.CameraList, rt.CameraListTool),
+        (rt.CameraCapture, rt.CameraCaptureTool),
         (rt.ActiveWindow, rt.ActiveWindowTool),
         (rt.SelectedText, rt.SelectedTextTool),
         (rt.ClipboardRead, rt.ClipboardReadTool),
@@ -89,7 +94,8 @@ def serves(name: str) -> bool:
 
 
 async def call_desktop_tool(name: str, arguments: dict[str, Any]) -> str | list[Any]:
-    """Run desktop tool *name*: its text, or its text and the screen's image."""
+    """Run desktop tool *name*: its text, or its text and the image a screen
+    capture or a photo took."""
     output: str | list[Any] = await _adapters()[name].handler(name, arguments)
     return output
 

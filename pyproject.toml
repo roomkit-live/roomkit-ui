@@ -153,7 +153,7 @@ roomkit-ui = "roomkit_assistant.app:main"
 # token source and provider tool limit; roomkit-auth's Python bindings.
 roomkit = { git = "https://github.com/roomkit-live/roomkit", rev = "3c24723447e30d422ff725594bef14ca06231833" }
 roomkit-auth = { git = "https://github.com/roomkit-live/roomkit-auth", rev = "44c4e55da5c922b429238c41bf784863f96e7368" }
-roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "c36b76aedb3305f451e1a194d74ac995316d2858" }
+roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "a754cd9cb95af1226be4655c0ab4b1506e5507c2" }
 
 [tool.uv]
 # qwen-tts pins transformers==4.57.3, Smart Turn wants >=5.5 — the two extras

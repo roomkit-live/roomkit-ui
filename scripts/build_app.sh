@@ -98,7 +98,7 @@ if [ -f "$APP_PLIST" ]; then
         "Add :NSMicrophoneUsageDescription string 'roomkit assistant needs microphone access for voice conversations.'" \
         "$APP_PLIST" 2>/dev/null || true
     /usr/libexec/PlistBuddy -c \
-        "Add :NSCameraUsageDescription string 'roomkit assistant uses your camera to take a photo you can attach to a message.'" \
+        "Add :NSCameraUsageDescription string 'roomkit assistant uses your camera to take a photo you attach to a message, or one you ask the assistant to take.'" \
         "$APP_PLIST" 2>/dev/null || true
     echo "==> Patched Info.plist (bundle ID, mic and camera permissions)"
 

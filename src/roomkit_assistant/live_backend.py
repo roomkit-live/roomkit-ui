@@ -54,6 +54,10 @@ _BUILTIN_LINES: tuple[tuple[frozenset[str], str], ...] = (
         "The screen: look at it, name the window in front, read the selected text.",
     ),
     (
+        frozenset({"camera_list", "camera_capture"}),
+        "The camera: list the cameras, take a photo when the user asks for one.",
+    ),
+    (
         frozenset({"clipboard_read", "clipboard_write", "clipboard_paste"}),
         "Clipboard: read it, copy text, paste text into the field the user is typing in.",
     ),

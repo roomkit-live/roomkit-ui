@@ -3771,7 +3771,7 @@ requires-dist = [
     { name = "roomkit-assistant", extras = ["typesafe"], marker = "extra == 'cloud'" },
     { name = "roomkit-assistant", extras = ["wakeword"], marker = "extra == 'all'" },
     { name = "roomkit-auth", marker = "extra == 'openai'", git = "https://github.com/roomkit-live/roomkit-auth?rev=44c4e55da5c922b429238c41bf784863f96e7368" },
-    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=c36b76aedb3305f451e1a194d74ac995316d2858" },
+    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=a754cd9cb95af1226be4655c0ab4b1506e5507c2" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
     { name = "sherpa-onnx", marker = "extra == 'local-voice'", specifier = ">=2.0.4" },
     { name = "sherpa-onnx-core", marker = "extra == 'local-voice'", specifier = ">=2.0.4" },
@@ -3786,7 +3786,7 @@ source = { git = "https://github.com/roomkit-live/roomkit-auth?rev=44c4e55da5c92
 [[package]]
 name = "roomkit-tools"
 version = "0.2.0"
-source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=c36b76aedb3305f451e1a194d74ac995316d2858#c36b76aedb3305f451e1a194d74ac995316d2858" }
+source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=a754cd9cb95af1226be4655c0ab4b1506e5507c2#a754cd9cb95af1226be4655c0ab4b1506e5507c2" }
 
 [[package]]
 name = "rpds-py"

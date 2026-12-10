@@ -117,7 +117,7 @@ src/roomkit_assistant/
 ├── stt_sessions.py      # Dictation session bring-up per provider — mixin
 ├── dictation_stream.py  # Finite STT stream over public roomkit capture/provider APIs
 ├── hotkey.py            # Global hotkey (NSEvent on macOS, pynput fallback)
-├── desktop_tools.py     # roomkit-tools' desktop tools (screen, clipboard + paste, window in front, selection, volume, media keys, timers, apps): one LocalDesktop per app, declared when served
+├── desktop_tools.py     # roomkit-tools' desktop tools (screen, camera photo, clipboard + paste, window in front, selection, volume, media keys, timers, apps): one LocalDesktop per app, declared when served
 ├── file_tools.py        # roomkit-tools' list/read/pdf_read on one Workspace per session: home closed, each chosen folder a root
 ├── web_tools.py         # roomkit-tools' web_search (Exa, or OpenAI with the Providers key) and web_fetch — not session tools
 ├── tool_catalog.py      # Every app tool's switch for Integrations → Tools; `disabled_tools` keeps the names turned off — leaf

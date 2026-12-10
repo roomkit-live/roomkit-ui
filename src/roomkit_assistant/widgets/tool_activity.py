@@ -36,6 +36,8 @@ _TITLES = {
     "list_attitudes": "Available personalities",
     "set_attitude": "Change personality",
     "screen_capture": "Look at the screen",
+    "camera_list": "Cameras",
+    "camera_capture": "Take a photo",
     "active_window": "Window in front",
     "selected_text": "Read the selection",
     "clipboard_read": "Read the clipboard",
