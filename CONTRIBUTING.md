@@ -1,6 +1,6 @@
-# Contributing to RoomKit UI
+# Contributing to roomkit assistant
 
-Thank you for your interest in contributing to RoomKit UI, a desktop voice
+Thank you for your interest in contributing to roomkit assistant, a desktop voice
 assistant built on [roomkit](https://github.com/roomkit-live/roomkit).
 
 ## Development setup

@@ -2,7 +2,7 @@
 
 The realtime path forgot skills entirely (the VC path loads them, the
 channel supports them), so the agent in a realtime session truthfully
-told the user it had no way to activate skills. RoomKit and the channel
+told the user it had no way to activate skills. roomkit and the channel
 class are injected parameters, so fakes capture the constructor call.
 """
 

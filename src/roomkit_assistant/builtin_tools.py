@@ -24,7 +24,7 @@ BUILTIN_TOOLS: list[dict] = [
     {
         "type": "function",
         "name": "get_roomkit_info",
-        "description": "Get information about RoomKit and RoomKit UI.",
+        "description": "Get information about roomkit and roomkit assistant.",
         "parameters": {"type": "object", "properties": {}},
     },
     {
@@ -117,15 +117,16 @@ def handle_builtin_tool(name: str) -> str | None:
         return json.dumps(
             {
                 "roomkit": (
-                    "RoomKit is an open-source Python framework for building "
+                    "roomkit is an open-source Python framework for building "
                     "real-time voice AI applications. It provides a high-level API "
                     "for managing voice sessions with AI providers like Google Gemini "
                     "and OpenAI Realtime, handling audio input/output, echo cancellation, "
                     "noise suppression, and tool calling via the Model Context Protocol (MCP). "
-                    "RoomKit is designed to be provider-agnostic and extensible."
+                    "roomkit is designed to be provider-agnostic and extensible."
                 ),
                 "roomkit_assistant": (
-                    "RoomKit UI is a desktop voice assistant built with RoomKit and PySide6 (Qt). "
+                    "roomkit assistant is a desktop voice assistant built with roomkit and "
+                    "PySide6 (Qt). "
                     "It lets you have real-time voice conversations with AI, configure multiple "
                     "AI providers, connect MCP servers to give the assistant external tools, "
                     "and includes a system-wide speech-to-text dictation feature. "

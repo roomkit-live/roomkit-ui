@@ -180,7 +180,7 @@ class _HubResult(QWidget):
         self.info = info
         self.sizes_btn.hide()
         if not info.quants:
-            self.show_error("This repository lists no GGUF file RoomKit can check.")
+            self.show_error("This repository lists no GGUF file roomkit assistant can check.")
             return
         page = self._page
         self.quants.blockSignals(True)
@@ -276,7 +276,7 @@ class LLMLibrary(QWidget):
         self.search_section = SettingsSection(
             "Search Hugging Face",
             "Models llama.cpp runs, most downloaded first. Anyone can publish there: a "
-            "model may not call tools well, or may need a newer llama.cpp than RoomKit's.",
+            "model may not call tools well, or may need a newer llama.cpp than roomkit's.",
         )
         box = QWidget()
         form = QVBoxLayout(box)

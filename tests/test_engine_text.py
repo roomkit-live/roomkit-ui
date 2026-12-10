@@ -1,4 +1,4 @@
-"""Real RoomKit text routing and streaming, with an in-process test provider."""
+"""Real roomkit text routing and streaming, with an in-process test provider."""
 
 import asyncio
 import json

@@ -43,7 +43,7 @@ _BUILTIN_LINES: tuple[tuple[frozenset[str], str], ...] = (
     ),
     (
         frozenset({"get_current_date", "get_current_time", "get_roomkit_info"}),
-        "Date, time and information about RoomKit.",
+        "Date, time and information about roomkit.",
     ),
     (
         frozenset({"list_attitudes", "set_attitude"}),

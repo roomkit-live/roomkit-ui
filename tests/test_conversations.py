@@ -74,7 +74,7 @@ async def test_catalogue_coexists_with_roomkit_and_legacy_import_is_idempotent()
     store = ConversationStore()
     current = Conversation()
     current.update([message("New conversation")])
-    store.save(current)  # UI table can be created before RoomKit's schema.
+    store.save(current)  # UI table can be created before roomkit's schema.
     kit = RoomKit(store=memory.build_store({"conversation_memory": True}))
     await memory.ensure_room(kit, "main", channels=())
     await _append(kit, "main", "Our earlier discussion")

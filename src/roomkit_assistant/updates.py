@@ -1,4 +1,4 @@
-"""Is a newer RoomKit UI out, and how does this install take it?
+"""Is a newer roomkit assistant out, and how does this install take it?
 
 The check reads one public endpoint: PyPI's JSON for a Python install (what
 pip, pipx and uv install), the latest GitHub release for a built app (what the
@@ -60,7 +60,7 @@ _BUILT = frozenset({InstallKind.FROZEN, InstallKind.HOMEBREW})
 _RELEASE = re.compile(r"v?(\d+)\.(\d+)(?:\.(\d+))?")
 _PRE_RELEASE = re.compile(r"[-_.]?(a|b|c|rc|alpha|beta|pre|preview|dev)\d*", re.IGNORECASE)
 _WINDOWS_NOTE = (
-    "Quit RoomKit UI first, then run it in PowerShell: Windows keeps the app's files "
+    "Quit roomkit assistant first, then run it in PowerShell: Windows keeps the app's files "
     "locked while it runs."
 )
 
@@ -170,7 +170,7 @@ def _homebrew_plan() -> InstallPlan:
     return InstallPlan(
         Installer.COMMAND,
         command=f"brew upgrade --cask {DISTRIBUTION}",
-        note="Installed with Homebrew: run it in a terminal. It quits RoomKit UI first.",
+        note="Installed with Homebrew: run it in a terminal. It quits roomkit assistant first.",
     )
 
 

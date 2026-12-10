@@ -2,11 +2,11 @@
 
 > _Generated: 2026-06-11 — updated 2026-10-12 for roomkit 0.99.0 — re-run /project-review to update_
 
-RoomKit UI is a desktop assistant for text, images and Live voice. A PySide6 (Qt 6) GUI and an
+roomkit assistant is a desktop assistant for text, images and Live voice. A PySide6 (Qt 6) GUI and an
 asyncio engine share one thread through [qasync](https://github.com/CabbageDevelopment/qasync),
 which drives the Qt event loop and the asyncio event loop as one. All voice, AI, and
-audio-pipeline work is delegated to the [RoomKit](https://github.com/roomkit-live/roomkit)
-framework; the app's job is wiring RoomKit's async events into Qt signals and back.
+audio-pipeline work is delegated to the [roomkit](https://github.com/roomkit-live/roomkit)
+framework; the app's job is wiring roomkit's async events into Qt signals and back.
 On macOS, camera capture runs in an isolated helper with its own permission declaration;
 MCP stdio servers and local model servers also run as child processes.
 
@@ -44,8 +44,8 @@ graph TB
         E --- WD
     end
 
-    subgraph RoomKit["roomkit framework"]
-        RK[RoomKit kit]
+    subgraph roomkit["roomkit framework"]
+        RK[roomkit kit]
         VCH[VoiceChannel + AIChannel<br/>STT → LLM → TTS]
         RVC[RealtimeVoiceChannel<br/>speech-to-speech]
         LAB[LocalAudioBackend<br/>mic + speaker]
@@ -91,13 +91,13 @@ graph TB
 | **Engine mixins** | `engine_vc.py`, `engine_realtime.py`, `engine_tools.py`, `engine_callbacks.py` | Mode-specific session builders, tool dispatch, provider→Qt callbacks. Mixins hold no state — all attributes live on `Engine` |
 | **Session builders** | `engine_vc_helpers.py`, `vc_stt.py`, `realtime_providers.py`, `live_backend.py`, `engine_audio.py` | Stateless builders: VC STT (and the turn VAD a turnless one needs)/LLM/barge-in/TTS filter/Smart Turn; realtime provider configs and per-provider audio wiring; what GPT-Live is told of its backend's tools; AEC/denoiser/VAD/diarization/recorder pipelines |
 | **Tools** | `toolset.py`, `builtin_tools.py`, `cli_tools.py`, `cli_exec.py`, `cli_help.py` | Tool grouping by source, channel options, built-ins, CLI tools seeded from `--help` |
-| **Hooks** | `hooks.py` | RoomKit hook registration: transcriptions, audio levels, per-utterance speaker (VC), primary-speaker gating (VC), turn and voice errors |
+| **Hooks** | `hooks.py` | roomkit hook registration: transcriptions, audio levels, per-utterance speaker (VC), primary-speaker gating (VC), turn and voice errors |
 | **VC agent** | `vc_agent.py`, `agent_hooks.py`, `widgets/settings/vc_agent_fields.py` | The Voice Channel agent's speak policy, thinker and background work, built from the Agent tab; their chat lines and the running-task count |
 | **Watchdog** | `watchdog.py` | Detects unanswered speech (8 s, 90 s when tools are pending) and nudges the model |
 | **Session standby** | `session_standby.py` | While the wake word is on, connects the next session's MCP servers ahead and loads the libraries it needs |
 | **Session ending** | `session_ending.py` | Has roomkit's voice channel end a session the wake phrase opened once it has gone quiet (never mid-tool-call, while a background task runs or while the assistant speaks) or hung up by the model, then closes the engine's and says why |
 | **Cleanup** | `cleanup.py` | Purge of orphaned qasync/anyio timers and of the FD notifiers a session registered (prevents 100 % CPU) |
-| **Conversations** | `conversations.py`, `memory.py`, `widgets/conversation_history.py` | One RoomKit room per thread, local catalogue and transcript snapshots, selected-thread recap, recall across threads, sliding history panel |
+| **Conversations** | `conversations.py`, `memory.py`, `widgets/conversation_history.py` | One roomkit room per thread, local catalogue and transcript snapshots, selected-thread recap, recall across threads, sliding history panel |
 | **Navigation panels** | `widgets/sliding_panel.py`, `widgets/conversation_drawer.py`, `widgets/session_drawer.py`, `session_models.py` | Shared branded shell, animation and focus restoration; history or current session details over the unchanged transcript layout. Session signals carry the active models by role (resolved STT/LLM/TTS, decision, thinker, Realtime stages), tools, skills, usage and personality. Model metadata reads only named safe fields from SDK configurations; hangup clears the panel. |
 | **Wake word** | `wakeword/` | Shared microphone lifetime, when to listen; roomkit recognizes the typed French phrase with a local streaming model |
 | **Dictation** | `stt_engine.py`, `stt_sessions.py`, `dictation_stream.py`, `hotkey.py`, `desktop_tools.py`, `front_app.py`, `tray.py` | Composer or global hotkey → STT recording (OpenAI/local/Deepgram) → draft insertion or paste into the focused app |
@@ -120,7 +120,7 @@ installed feature: the Text chat tab's (`text_llm_provider`), or Think · LLM's
 prepares the selected conversation and snapshots earlier context before appending the
 new user message. `Engine.start(..., text=...)` dispatches to `engine_text.py`:
 `AIChannel` plus a `WebSocketChannel` whose delivery callbacks run in-process (no server
-or network socket for the UI transport). The selected thread owns its RoomKit kit,
+or network socket for the UI transport). The selected thread owns its roomkit kit,
 provider and tool sources across requests. On reply completion it becomes **READY**:
 the composer accepts another message, and MCP Apps can finish loading or call their
 server. The AI's session window retains subsequent turns and tool results without
@@ -141,7 +141,7 @@ cancelled handles and retries of retired scopes with no living tasks are removed
 `images.py` normalizes local files, clipboard rasters and camera frames into bounded
 `ImageAttachment` values. Drafts and `ChatBubble` snapshots share this representation;
 the normal conversation store persists its inline bytes only for persistent threads.
-`image_messages.py` builds RoomKit `CompositeContent` with text and `MediaContent`
+`image_messages.py` builds roomkit `CompositeContent` with text and `MediaContent`
 data URLs. `ImageSessionWindow` also supplies up to four earlier images when reopening
 a thread, alongside its fenced transcript. Provider vision capability is checked before
 inbound processing, so a text-only provider cannot silently discard current images.
@@ -189,12 +189,12 @@ packaged builds keep the dialog in process.
    CLI tools, MCP. If a realtime
    provider refuses the session config, the start is retried without MCP tools, on freshly
    built media.
-5. RoomKit hooks (`hooks.py`) and provider callbacks (`engine_callbacks.py`) translate framework events into Qt signals: `transcription`, `mic_audio_level`, `speaker_audio_level`, `speaker_identified`, `state_changed`, `error_occurred`, session notices and usage. Tool dispatch emits `tool_started` / `tool_finished` with an invocation ID (`tool_events.py`), so each activity row receives its own outcome.
+5. roomkit hooks (`hooks.py`) and provider callbacks (`engine_callbacks.py`) translate framework events into Qt signals: `transcription`, `mic_audio_level`, `speaker_audio_level`, `speaker_identified`, `state_changed`, `error_occurred`, session notices and usage. Tool dispatch emits `tool_started` / `tool_finished` with an invocation ID (`tool_events.py`), so each activity row receives its own outcome.
 6. `Engine.stop()` publishes STOPPING, cancels a start still in flight, then runs the ordered teardown (`engine.py:_cleanup`): cancel owned tasks → end the voice session → close the session's own STT/TTS (cached models stay) → `kit.close()` (or close the backends directly when no kit exists yet) → close the VC agent's parts, then the LLM provider (roomkit 0.115 leaves it open) → close MCP and CLI children → forget the session → yield to the loop, then purge stale timers and the FDs the session registered. A failed start runs the same teardown before reporting ERROR.
 
 ### Dictation
 
-Global hotkey (NSEvent on macOS, pynput elsewhere) → `STTEngine` records through a short-lived RoomKit session → final transcription → clipboard copy + paste keystroke into whatever app has focus, through roomkit-tools' `clipboard_paste` (`desktop_tools.paste`: AppleScript on macOS; xdotool on X11; on Wayland the RemoteDesktop portal — GNOME and KDE, the desktop asks once and a restore token skips the question after — or wtype on Sway/Hyprland; Win32 on Windows). A press during a start or a stop is replayed once the transition settles.
+Global hotkey (NSEvent on macOS, pynput elsewhere) → `STTEngine` records through a short-lived roomkit session → final transcription → clipboard copy + paste keystroke into whatever app has focus, through roomkit-tools' `clipboard_paste` (`desktop_tools.paste`: AppleScript on macOS; xdotool on X11; on Wayland the RemoteDesktop portal — GNOME and KDE, the desktop asks once and a restore token skips the question after — or wtype on Sway/Hyprland; Win32 on Windows). A press during a start or a stop is replayed once the transition settles.
 
 The composer uses the same `STTEngine`, owned by `MainWindow`, through
 `widgets/composer_dictation.py`. `start_input()` claims its destination synchronously;
@@ -204,8 +204,8 @@ until the engine returns to IDLE **after** microphone cleanup. Cancellation supp
 pending result and waits for teardown, including during startup; window/app close drains
 it. Wake word suspension follows `busy_changed`, through final transcription and cleanup.
 For drafts, OpenAI disables server VAD and commits once after stopping capture, with the
-dictation language passed in RoomKit's provider configuration. Local streaming models and
-Deepgram use `DictationStream` for both destinations: RoomKit's `LocalAudioBackend` feeds
+dictation language passed in roomkit's provider configuration. Local streaming models and
+Deepgram use `DictationStream` for both destinations: roomkit's `LocalAudioBackend` feeds
 `STTProvider.transcribe_stream()` during capture. Stop drains captured frames then sends
 EOF to finalize the last words without waiting for silence. The bounded queue reports
 overflow instead of dropping speech. Offline models keep `VoiceChannel.flush_stt()`.
@@ -223,7 +223,7 @@ While enabled, `WakeWordController` keeps a shared roomkit `LocalMicSource` runn
 ### Conversation memory
 
 With **Remember conversations** on (default), each conversation has its own durable
-RoomKit room. `Engine.start(conversation_id=..., resume_context=...)` either resumes
+roomkit room. `Engine.start(conversation_id=..., resume_context=...)` either resumes
 that room or generates a new ID. Live calls within a thread share a room; unrelated
 threads never share context. Both modes receive a fenced recap of the selected thread
 only in `Engine._session_prompt` (user prompt, recap, attitude). The Voice Channel's
@@ -238,18 +238,18 @@ reused text session keeps it), and names each hit by its conversation's title. W
 nothing matches, it lists the five most recent other conversations, marked as not
 matches. Recap and recall give times on the computer's clock with their UTC offset.
 
-`ConversationStore` owns the `ui_conversations` table alongside RoomKit's tables in
+`ConversationStore` owns the `ui_conversations` table alongside roomkit's tables in
 `conversations.db`. It saves titles, their source (fallback/generated/manual), timestamps
 and display snapshots atomically, without
-changing RoomKit's schema or version. Snapshots retain interrupted text, speaker names
+changing roomkit's schema or version. Snapshots retain interrupted text, speaker names
 and tool outcomes, including the HTML of loaded MCP Apps. Replay recreates their
 sandboxed views and delivers the saved input and result, with server tool calls disabled.
 `ConversationHistory` autosaves changes and flushes on hangup, navigation and close.
-It imports the former `main` room as **Earlier history** through RoomKit's
+It imports the former `main` room as **Earlier history** through roomkit's
 `get_conversation()` (messages only, unlike `get_timeline()`). `ui_migrations` records
 the import version: earlier snapshots containing lifecycle/system events are repaired
 once, preserving subsequent Live exchanges, tool results and all source events.
-With history saving off, both the catalogue and new RoomKit events stay in memory;
+With history saving off, both the catalogue and new roomkit events stay in memory;
 private continuations leave the saved thread unchanged. The drawer opens over the whole
 conversation surface and traps focus within it; switching threads requires Live to end.
 It displays 30 recent threads by default and searches the full catalogue by title.
@@ -302,7 +302,7 @@ match the project version (see [technical.md — Testing](technical.md#testing-s
 ## Security architecture
 
 - **API keys, OAuth tokens, MCP OAuth client secrets, the header values of MCP HTTP servers, and secret-looking env values of MCP servers and CLI tools** are stored via `SecretStore` (`settings_secrets.py`): OS keyring first, with a QSettings fallback when no keyring backend is usable or a write was refused. MCP OAuth tokens are bound to the server URL they were issued for and dropped if it changes.
-- **MCP stdio servers** are launched as subprocesses from user-entered commands (list form, no shell). The SDK inherits only a small default environment; RoomKit UI passes only explicitly configured env values (plus a search `PATH`), with secret-like values removed from plaintext settings.
+- **MCP stdio servers** are launched as subprocesses from user-entered commands (list form, no shell). The SDK inherits only a small default environment; roomkit assistant passes only explicitly configured env values (plus a search `PATH`), with secret-like values removed from plaintext settings.
 - **CLI tools** run a declared binary with arguments the model chooses, with the user's permissions, without asking; the settings page says so. No shell is involved.
 - **Skills are arbitrary code/instructions** loaded from git repos or local folders. skills.sh is used for discovery; GitHub-backed marketplace results become explicit Git sources (git runs bounded in time, without prompts, isolated from any inherited `GIT_DIR`), and well-known marketplace results become local sources fetched over https only, under byte caps. v0.2 `skill-md` well-known artifacts are checked against their SHA-256 digest, but legacy `files[]` well-known sources do not provide signatures — installation is still the trust decision.
 - **MCP App HTML** runs inside QWebEngineView with the same-origin policy on (never `--disable-web-security`) and a request filter: a request or an opened link must target a public host — every address the name resolves to globally routable, numeric IPv4 forms parsed as a browser does (`url_policy.py`). App-initiated tool calls are limited to the owning MCP server.

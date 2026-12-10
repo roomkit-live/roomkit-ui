@@ -48,21 +48,21 @@ def prepare_app(python: Path, bundle: Path) -> Path:
     source = python.resolve()
     stat = source.stat()
     contents = bundle / "Contents"
-    executable = contents / "MacOS" / "RoomKit UI"
+    executable = contents / "MacOS" / "roomkit assistant"
     info_path = contents / "Info.plist"
     info = {
         "CFBundleExecutable": executable.name,
-        "CFBundleName": "RoomKit UI",
-        "CFBundleDisplayName": "RoomKit UI",
+        "CFBundleName": "roomkit assistant",
+        "CFBundleDisplayName": "roomkit assistant",
         "CFBundleIdentifier": "com.roomkit.assistant.development",
         "CFBundlePackageType": "APPL",
         "CFBundleVersion": "1",
         "NSHighResolutionCapable": True,
         "NSCameraUsageDescription": (
-            "RoomKit UI uses your camera to take a photo you can attach to a message."
+            "roomkit assistant uses your camera to take a photo you can attach to a message."
         ),
         "NSMicrophoneUsageDescription": (
-            "RoomKit UI needs microphone access for voice conversations."
+            "roomkit assistant needs microphone access for voice conversations."
         ),
         "RoomKitPythonPath": str(source),
         "RoomKitPythonMtime": stat.st_mtime_ns,
@@ -103,7 +103,7 @@ def relaunch_camera_if_needed() -> None:
         raise RuntimeError("The camera launcher is missing its macOS usage description.")
     python = Path(sys.executable).absolute()
     key = hashlib.sha256(os.fsencode(python)).hexdigest()[:12]
-    bundle = data_dir() / "cache" / "macos-app" / key / "RoomKit UI.app"
+    bundle = data_dir() / "cache" / "macos-app" / key / "roomkit assistant.app"
     try:
         executable = prepare_app(python, bundle)
         env = dict(os.environ, __PYVENV_LAUNCHER__=str(python))
@@ -133,5 +133,5 @@ def relaunch_camera_if_needed() -> None:
         )
     except (OSError, subprocess.SubprocessError):
         raise RuntimeError(
-            "Could not start the camera. Try again or use the packaged RoomKit UI app."
+            "Could not start the camera. Try again or use the packaged roomkit assistant app."
         ) from None

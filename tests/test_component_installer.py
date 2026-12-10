@@ -119,7 +119,7 @@ def test_a_component_needing_a_restart_says_so(runner, qtbot):
     with qtbot.waitSignal(runner.finished, timeout=10000) as done:
         runner.install(component_of("mcp-apps"))
 
-    assert done.args[2].endswith("restart RoomKit UI to use it.")
+    assert done.args[2].endswith("restart roomkit assistant to use it.")
 
 
 def test_a_restart_starts_the_same_command_once_this_one_quit(monkeypatch):
@@ -211,7 +211,7 @@ def test_no_session_starts_while_the_app_updates(runner, qtbot, monkeypatch):
 
     assert starts == [] and window._request_task is None
     assert window._controls._input.toPlainText() == "Bonjour"
-    assert len(told) == 2 and all("RoomKit UI is updating" in line for line in told)
+    assert len(told) == 2 and all("roomkit assistant is updating" in line for line in told)
 
 
 # -- the Components tab -----------------------------------------------------------------
@@ -237,7 +237,9 @@ def test_the_tab_installs_and_shows_the_install_running_then_done(runner, qtbot,
             assert page._cancel.isVisibleTo(page)
 
         assert "Collecting anthropic" in page._log.toPlainText()
-        assert page._progress.text() == "Google Gemini is installed: restart RoomKit UI to use it."
+        assert page._progress.text() == (
+            "Google Gemini is installed: restart roomkit assistant to use it."
+        )
         assert page._restart.isVisibleTo(page)  # still not importable: a restart helps
     finally:
         shiboken6.delete(page)
@@ -286,7 +288,7 @@ def test_reopening_after_install_keeps_the_outcome_and_restart_action(runner, qt
         runner.install(component_of("gemini"))
     page = components_page._ComponentsPage({})
     try:
-        assert "restart RoomKit UI" in page._progress.text()
+        assert "restart roomkit assistant" in page._progress.text()
         assert page._restart.isVisibleTo(page)
         assert not page._cancel.isVisibleTo(page)
         assert page._log.toPlainText()

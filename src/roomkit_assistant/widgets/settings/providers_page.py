@@ -97,8 +97,8 @@ _UNPROTECTED = (
     "settings file, until the keychain works again."
 )
 _REFUSED = (
-    "The keychain did not let RoomKit UI read some keys, so they show as empty here. "
-    "They are kept: restart RoomKit UI and allow access when macOS asks."
+    "The keychain did not let roomkit assistant read some keys, so they show as empty here. "
+    "They are kept: restart roomkit assistant and allow access when macOS asks."
 )
 
 
@@ -189,7 +189,7 @@ class ProvidersPage(QWidget):
         self.llamacpp = CatalogRow(icon="cube")
         self.llamacpp.set_summary(
             "llama.cpp",
-            "Run a GGUF model through RoomKit's managed server. Download one in "
+            "Run a GGUF model through roomkit's managed server. Download one in "
             "Models & components → LLMs.",
             "",
         )

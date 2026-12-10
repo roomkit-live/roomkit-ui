@@ -244,7 +244,7 @@ cannot overwrite. Renaming does not reorder recent activity. Private threads kee
 their titles in memory too. (`conversation_titles.py`)
 
 **⋯ → Delete…** or the **Delete** key (Backspace on a Mac keyboard) removes a thread
-after a confirmation, Cancel by default: its snapshot, RoomKit's room for it (every
+after a confirmation, Cancel by default: its snapshot, roomkit's room for it (every
 event and the search index `recall_conversations` reads) and the rooms its background
 tasks ran in, then compacts the database so the deleted text does not linger in its
 free pages. Deleting the open thread empties the chat. A text session waiting for the
@@ -274,7 +274,7 @@ on a tap, not when the modifier is part of a chord. (`stt_engine.py`, `hotkey.py
 `desktop_tools.py`, through roomkit-tools)
 
 On macOS, automatic paste uses System Events and may need permission in Privacy &
-Security → Accessibility and Automation → System Events for RoomKit UI (or the terminal
+Security → Accessibility and Automation → System Events for roomkit assistant (or the terminal
 launching a checkout). If the paste is refused or times out after copying, the transcript
 remains on the clipboard for manual ⌘V. The app reports this and does not retry the
 keystroke automatically, because a timeout does not prove that nothing was inserted.
@@ -327,7 +327,7 @@ enrolled with this model) it answers no one, and the chat says why.
   (working, done, failed or stopped). Click a row to inspect its input and result;
   details are selectable plain text, with a bounded preview for large outputs.
   Interactive MCP output shares the same row. Repeated calls keep separate results.
-- **Built-in tools** (on unless turned off in Settings → Integrations → Tools): date/time, RoomKit info, attitudes (list, set),
+- **Built-in tools** (on unless turned off in Settings → Integrations → Tools): date/time, roomkit info, attitudes (list, set),
   end-conversation (only on an explicit goodbye), and `recall_conversations` when memory
   is on. (`builtin_tools.py`, `engine_tools.py`)
 - **Desktop tools** (roomkit-tools, those this desktop serves): look at the screen
@@ -390,7 +390,7 @@ enrolled with this model) it answers no one, and the chat says why.
   the chat (QWebEngineView + JSON-RPC bridge) and can call tools back through the app;
   they cannot reach local or LAN services. (`mcp_app_bridge.py`, `widgets/mcp_app_widget.py`)
   Their pages and original results now reopen with saved conversations, including
-  after restarting RoomKit. History viewing needs no MCP connection and does not
+  after restarting roomkit assistant. History viewing needs no MCP connection and does not
   repeat the tool call. Server actions remain available during the active session;
   historical output stays readable after it ends.
   Data fetched by the page itself is saved too, so views such as the dice tray

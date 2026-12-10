@@ -150,7 +150,7 @@ async def test_the_update_runs_on_the_installer_and_offers_a_restart(service, qt
     assert done.args == [
         ci.UPDATE,
         True,
-        "RoomKit UI 0.4.0 is installed: restart RoomKit UI to use it.",
+        "roomkit assistant 0.4.0 is installed: restart roomkit assistant to use it.",
     ]
     assert ci.installer().last_result is None  # the Components page's stays its own
 
@@ -189,7 +189,7 @@ def test_about_offers_a_newer_release_with_its_notes(service, monkeypatch):
     monkeypatch.setattr(update_check.updates, "update_plan", lambda kind: plan)
     page = about_page._AboutPage({})
     try:
-        assert page.update_status.text() == "RoomKit UI 0.4.0 is available."
+        assert page.update_status.text() == "roomkit assistant 0.4.0 is available."
         assert page.update_button.isVisibleTo(page)
         assert page.update_button.text() == "Update"
         assert page.release_notes.isVisibleTo(page)
@@ -202,7 +202,7 @@ def test_about_says_up_to_date_after_a_check(service):
     save_settings({"update_checked_at": str(int(NOW)), "update_latest": "0.3.1"})
     page = about_page._AboutPage({})
     try:
-        assert page.update_status.text() == "RoomKit UI is up to date."
+        assert page.update_status.text() == "roomkit assistant is up to date."
         assert not page.update_button.isVisibleTo(page)
         assert page.check_now.isVisibleTo(page)
     finally:
@@ -228,7 +228,7 @@ def test_the_notice_offers_the_release_and_a_dismiss_keeps_it_quiet(service, com
     notice = UpdateNotice()
     try:
         assert not notice.isHidden()
-        assert notice._label.text() == "RoomKit UI 0.4.0 is available."
+        assert notice._label.text() == "roomkit assistant 0.4.0 is available."
         assert notice._update.text() == "Copy command"
 
         notice._dismiss.click()

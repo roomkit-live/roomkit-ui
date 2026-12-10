@@ -103,8 +103,8 @@ class CameraDialog(QDialog):
             if not camera_usage_declared():
                 logger.warning("Camera request unavailable: missing NSCameraUsageDescription")
                 self._unavailable(
-                    "Camera access could not be requested. Restart RoomKit UI to use its "
-                    "macOS launcher. If this continues, use the packaged RoomKit UI app."
+                    "Camera access could not be requested. Restart roomkit assistant to use its "
+                    "macOS launcher. If this continues, use the packaged roomkit assistant app."
                 )
                 return
             app.requestPermission(permission, self, self._permission_ready)

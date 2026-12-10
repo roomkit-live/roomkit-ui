@@ -73,7 +73,7 @@ class AudioCapturePage(QWidget):
         checks = QVBoxLayout(self.stage_fields)
         checks.setContentsMargins(0, 0, 0, 0)
         self.stage_checks = {}
-        # Retain stages saved by a newer RoomKit version instead of silently dropping them.
+        # Retain stages saved by a newer roomkit version instead of silently dropping them.
         entries = [*STAGES, *((s, s) for s in saved if s != "all" and s not in dict(STAGES))]
         for key, title in entries:
             check = QCheckBox(title)
@@ -114,7 +114,7 @@ class AudioCapturePage(QWidget):
         self.stage_fields.setVisible(custom)
         empty = custom and not any(check.isChecked() for check in self.stage_checks.values())
         if empty:
-            # RoomKit interprets an empty list as ALL stages, so disable capture explicitly.
+            # roomkit interprets an empty list as ALL stages, so disable capture explicitly.
             self.enabled.setChecked(False)
         self.enabled.setEnabled(not empty)
         self.feedback.set_status(

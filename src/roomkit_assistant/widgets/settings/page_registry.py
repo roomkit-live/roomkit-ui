@@ -208,7 +208,7 @@ PAGE_SPECS = (
             ),
             SearchTarget(
                 "Join a call",
-                "call meeting Zoom Meet Teams appel réunion RoomKit Microphone",
+                "call meeting Zoom Meet Teams appel réunion roomkit microphone",
                 "processing.join_call",
                 (("tabs", 0),),
             ),
@@ -564,7 +564,7 @@ PAGE_SPECS = (
         "information-circle",
         _AboutPage,
         search=(
-            SearchTarget("About RoomKit", "credits à propos version", "copy_info"),
+            SearchTarget("About roomkit assistant", "credits à propos version", "copy_info"),
             SearchTarget(
                 "Check for updates automatically",
                 "update upgrade new version mise à jour nouvelle version",

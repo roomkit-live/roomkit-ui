@@ -1,4 +1,4 @@
-"""When to look for a newer RoomKit UI, and the update that follows.
+"""When to look for a newer roomkit assistant, and the update that follows.
 
 One object for the app (:func:`update_service`), like the installer: the
 About page and the notice on the home screen follow it.  It checks shortly

@@ -52,7 +52,7 @@ def text_chat_unavailable(settings: dict) -> str:
 
 
 def image_chat_unavailable(settings: dict) -> str:
-    """Use RoomKit's model metadata without opening a provider or making a request."""
+    """Use roomkit's model metadata without opening a provider or making a request."""
     if reason := text_chat_unavailable(settings):
         return reason
     settings = llm_settings(settings, "text")

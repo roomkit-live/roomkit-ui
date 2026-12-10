@@ -46,7 +46,7 @@ def desktop() -> LocalDesktop:
 
 
 def _kinds() -> tuple[tuple[Any, Any], ...]:
-    """Each desktop tool's RoomKit adapter and roomkit-tools type."""
+    """Each desktop tool's roomkit adapter and roomkit-tools type."""
     import roomkit_tools as rt
 
     return (
@@ -68,7 +68,7 @@ def _kinds() -> tuple[tuple[Any, Any], ...]:
 
 @functools.cache
 def _adapters() -> dict[str, Any]:
-    """The RoomKit adapter of each tool this desktop serves, by name."""
+    """The roomkit adapter of each tool this desktop serves, by name."""
     served: dict[str, Any] = {}
     for adapter, tool_type in _kinds():
         tool = tool_type(desktop())

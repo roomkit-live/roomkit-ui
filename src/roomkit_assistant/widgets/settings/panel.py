@@ -33,7 +33,7 @@ class SettingsPanel(QDialog):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("settingsPanel")
-        self.setWindowTitle("Settings — RoomKit")
+        self.setWindowTitle("Settings — roomkit assistant")
         self.setModal(True)
         self._restore_size()
         self._settings = load_settings()

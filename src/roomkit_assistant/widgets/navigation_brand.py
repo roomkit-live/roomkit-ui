@@ -1,4 +1,4 @@
-"""Shared RoomKit wordmark for native navigation panels."""
+"""Shared roomkit wordmark for native navigation panels."""
 
 from pathlib import Path
 

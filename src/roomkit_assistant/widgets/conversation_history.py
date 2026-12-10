@@ -97,7 +97,7 @@ class ConversationHistory(QObject):
             self.window._chat.clear()
         else:
             self.current.persistent &= bool(settings.get("conversation_memory", True))
-        # A private continuation stays private, including RoomKit's own events.
+        # A private continuation stays private, including roomkit's own events.
         settings["conversation_memory"] = self.current.persistent
         self._title_settings = dict(settings)
         self._title_role = "text" if typed else "conversation"

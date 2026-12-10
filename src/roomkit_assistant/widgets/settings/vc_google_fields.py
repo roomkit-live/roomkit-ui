@@ -55,7 +55,7 @@ class GeminiSpeechFields:
             "Google's live recogniser, its only streaming one today. Another id can be typed."
         )
         self.vocabulary = QLineEdit(self._settings.get("gemini_stt_vocabulary", ""))
-        self.vocabulary.setPlaceholderText("RoomKit, Tremblay (optional)")
+        self.vocabulary.setPlaceholderText("roomkit, Tremblay (optional)")
         self.vocabulary.setToolTip(
             "Comma-separated names and terms the recogniser gets wrong: product names, "
             "people, places. Google reports the best results under about 100."

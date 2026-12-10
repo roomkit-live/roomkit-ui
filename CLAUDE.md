@@ -1,4 +1,4 @@
-# RoomKit UI
+# roomkit assistant
 
 PySide6 + qasync desktop voice assistant wrapping the `roomkit` framework.
 
@@ -22,7 +22,7 @@ uv run bandit -r src/ -c pyproject.toml  # Security scan
 To try a roomkit change before its release, `--with-editable` overlays the checkout
 next door (`../roomkit`) for one command. Use `--no-sync` to preserve optional backends
 and custom wheels in the existing environment; this does not update the project's
-dependency declaration. Omit `--with-editable` to use the installed RoomKit version.
+dependency declaration. Omit `--with-editable` to use the installed roomkit version.
 
 ```bash
 uv run --no-sync --with-editable ../roomkit python -m roomkit_assistant
@@ -62,7 +62,7 @@ src/roomkit_assistant/
 ├── engine_text.py       # Typed turns: AIChannel + in-process delivery, streaming, no audio — mixin
 ├── text_chat.py         # Local composer readiness check for the configured conversation LLM
 ├── images.py            # Bounded image import/normalization and self-contained attachments
-├── image_messages.py    # RoomKit CompositeContent and recent image context when resuming
+├── image_messages.py    # roomkit CompositeContent and recent image context when resuming
 ├── image_generation.py  # Images the assistant draws: providers, generate_image tool, drawing → chat image
 ├── engine_vc.py         # Voice Channel start (STT → LLM → TTS) — mixin
 ├── engine_vc_helpers.py # Stateless VC builders: barge-in, TTS filter, Smart Turn, local LLM
@@ -79,19 +79,19 @@ src/roomkit_assistant/
 ├── realtime_providers.py # Realtime builders + config (Gemini, OpenAI, GPT-Live, Deepgram, ElevenLabs, xAI), transport_audio_profile
 ├── live_backend.py      # GPT-Live: the backend's prompt, and what the live model (no tools) is told of them — a new built-in needs its line
 ├── engine_audio.py      # Pipeline builders: AEC, denoiser, VAD, diarization, recorder, DSP_THREADS, shared-mic rate
-├── call_mode.py         # Join a call: the app recording from RoomKit Microphone, CallAudioBackend, CallRelay
+├── call_mode.py         # Join a call: the app recording from roomkit Microphone, CallAudioBackend, CallRelay
 ├── engine_callbacks.py  # Realtime provider callbacks → Qt signals — mixin
 ├── engine_tools.py      # Tool dispatch (engine built-ins → built-ins → CLI → MCP), attitudes, desktop tools — mixin
 ├── tool_events.py       # ToolCall / ToolResult, matched by invocation ID — leaf
 ├── toolset.py           # Tool grouping (builtin/cli/mcp), channel_options(), reachable_mcp_tools — leaf
 ├── builtin_tools.py     # Built-in tools (always available)
-├── hooks.py             # RoomKit hook registration for UI events (VC + realtime)
+├── hooks.py             # roomkit hook registration for UI events (VC + realtime)
 ├── watchdog.py          # Unanswered-speech detector (8 s) + model nudge
 ├── session_standby.py   # The next session's MCP servers, connected ahead while the wake word is on (Engine.keep_ready)
 ├── session_ending.py    # A session that ends by itself: roomkit's session_ending option (wake-word sessions only), then the engine's stop
 ├── cleanup.py           # qasync timer/FD cleanup after MCP disconnect, registered_fds()
 ├── memory.py            # Room-scoped SQLite store, fenced resume context, recall_conversations tool
-├── conversations.py     # Local catalogue + display snapshots + last session's details; one RoomKit room per thread
+├── conversations.py     # Local catalogue + display snapshots + last session's details; one roomkit room per thread
 ├── conversation_titles.py # Bounded title summary through the configured text provider
 ├── aec_dump.py          # AEC dump for roomkit's offline bench (ROOMKIT_AEC_DUMP=<dir>, realtime only)
 ├── cli_tools.py         # CLI tool manager: schema build + dispatch (mirrors MCPManager)
@@ -109,7 +109,7 @@ src/roomkit_assistant/
 ├── paths.py             # The one data dir per platform + the one-time macOS move off ~/.local/share
 ├── stt_engine.py        # Dictation lifecycle (DictationState) + paste (desktop_tools.paste)
 ├── stt_sessions.py      # Dictation session bring-up per provider — mixin
-├── dictation_stream.py  # Finite STT stream over public RoomKit capture/provider APIs
+├── dictation_stream.py  # Finite STT stream over public roomkit capture/provider APIs
 ├── hotkey.py            # Global hotkey (NSEvent on macOS, pynput fallback)
 ├── desktop_tools.py     # roomkit-tools' desktop tools (screen, clipboard + paste, window in front, selection, volume, media keys, timers, apps): one LocalDesktop per app, declared when served
 ├── file_tools.py        # roomkit-tools' list/read/pdf_read on one Workspace per session: home closed, each chosen folder a root
@@ -146,7 +146,7 @@ src/roomkit_assistant/
     ├── conversation_home.py # Compact welcome, violet background + history header
     ├── conversation_history.py # Thread selection, autosave, titles and legacy import
     ├── conversation_drawer.py # Full-width sliding thread list, search and New conversation
-    ├── navigation_brand.py # Shared RoomKit wordmark for Settings and conversation navigation
+    ├── navigation_brand.py # Shared roomkit wordmark for Settings and conversation navigation
     ├── sliding_panel.py   # Shared panel shell, animation, focus and theme; one overlay at a time
     ├── conversation_composer.py # Text send/stop + Live / cancel / end / mute
     ├── composer_dictation.py # Shared STTEngine → draft at cursor, no clipboard or automatic send
@@ -247,13 +247,13 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 - MCP HTTP auth fields compile to the existing secret `Authorization` header via `mcp_http_auth.HTTPAuthentication`; do not add duplicate plaintext credential fields. Legacy headers populate explicit auth methods. None removes manual Authorization and its secret; OAuth owns Authorization and keeps only additional headers.
 
 ### Session lifecycle
-- `MainWindow._stt` is shared by the composer and global dictation. `start_input()` fixes the destination before scheduling capture; only `draft_ready` goes to the composer, never the `text_ready` paste/log path. Keep `busy` true through final transcription AND device cleanup; it gates sending/navigation/Live and wake word. Cancel suppresses pending text, including during startup; app shutdown awaits cleanup. Draft OpenAI sessions commit manually (VAD off, language in provider_config). Local streaming models and Deepgram use `DictationStream` over public RoomKit capture/provider APIs: Stop drains captured frames then sends EOF, without waiting for silence. Offline models use `VoiceChannel.flush_stt()`. Warm local models before capture; reuse the streaming model across completed dictations with unchanged settings, but create a fresh decoder stream each time. Invalidate the cache after cancellation because native decoding may still be running; await native warmup before finishing a cancelled start. Never read/restore frontmost application focus for a draft.
+- `MainWindow._stt` is shared by the composer and global dictation. `start_input()` fixes the destination before scheduling capture; only `draft_ready` goes to the composer, never the `text_ready` paste/log path. Keep `busy` true through final transcription AND device cleanup; it gates sending/navigation/Live and wake word. Cancel suppresses pending text, including during startup; app shutdown awaits cleanup. Draft OpenAI sessions commit manually (VAD off, language in provider_config). Local streaming models and Deepgram use `DictationStream` over public roomkit capture/provider APIs: Stop drains captured frames then sends EOF, without waiting for silence. Offline models use `VoiceChannel.flush_stt()`. Warm local models before capture; reuse the streaming model across completed dictations with unchanged settings, but create a fresh decoder stream each time. Invalidate the cache after cancellation because native decoding may still be running; await native warmup before finishing a cancelled start. Never read/restore frontmost application focus for a draft.
 - One microphone session per voice channel, the app's own: roomkit's `LocalAudioBackend` declares `auto_connect`, so `attach_channel` would join a session and start the mic before the app opens its own (`_listen`: replay mark, mute before the first frame). Build every local backend a `VoiceChannel` uses with `engine_audio.local_audio_backend()` (it opts out) — two sessions mean every sentence heard, answered and spoken twice
 - qasync installs no async generator hooks: `app.install_asyncgen_hooks()` does, right after the loop is created. Without them a generator left with `break` (roomkit's continuous STT, to drop an echo) is closed by the GC, its `finally` cannot await, and a streaming STT's websocket stays open
 - `start()` claims CONNECTING before its first await and runs the start as its own task (`_start_task`); `stop()` publishes STOPPING, cancels that task and tears down once it has unwound. A failed start goes STOPPING → cleanup → ERROR (`_fail_start`). A stop before the kit exists closes the transport/backend itself (`_close_unowned_backends`)
 - Typed turns and background tasks may run on a model of their own (Text chat tab, Agent tab → Tasks run on): read a role's model through `providers.llm_settings(settings, role)`, never `vc_llm_provider` directly — it names the provider, puts the role's fields (`text_*`, `vc_background_*`) over Think · LLM's, and gives it its own reasoning (empty: the model's default, never Think · LLM's, set for spoken replies). Readiness (`text_chat_unavailable`), the start and the factory's llama.cpp `role=` all go through it Every place an LLM is chosen builds `llm_fields.LLMFields` (provider, model, reasoning, local/llama.cpp fields): a field added to one place goes in the component, never beside it
 - Images shared while Live (the composer's image button, file or camera) never become a draft: `images_shared` → `Engine.share_images`. Voice Channel: the user's turn, `process_inbound` on the "voice" channel as "local-user" (VoiceChannel.handle_inbound keeps the content), read by a model that sees. Realtime: `RealtimeVoiceChannel.inject_image`, silent but for the last. `_live_images_reason` (set at start: `supports_vision`, or the provider overrides `inject_image`) greys the button with the reason
-- Text reply completion returns READY with the kit, provider and MCP Apps connected. The same thread/config reuses them and RoomKit's current-session memory; `cancel_response()` cancels only generation. `stop()` owns full teardown on navigation, Settings, Live or window close. A late MCP App resource belongs to the session, not the turn; it may arrive in READY, but never in a replacement session.
+- Text reply completion returns READY with the kit, provider and MCP Apps connected. The same thread/config reuses them and roomkit's current-session memory; `cancel_response()` cancels only generation. `stop()` owns full teardown on navigation, Settings, Live or window close. A late MCP App resource belongs to the session, not the turn; it may arrive in READY, but never in a replacement session.
 - Teardown order in `Engine._cleanup` is load-bearing (TTS before `kit.close()`, the VC agent then the LLM provider after it, MCP after them, two loop yields before the FD pass); each step is a named method saying why
 - Quitting: `main()` runs `_shutdown` (`MainWindow.shutdown` → `Engine.shutdown`, then dictation, 20 s each) in a second run of the loop, then `relaunch_if_asked()` last. Nothing that must happen once goes on `aboutToQuit`: Qt emits it at the end of each run. `_close` sets `_Application.closing` first: a second quit (Ctrl+C again, Cmd+Q, the tray) would stop that run, and every task of the session being closed would fail
 - A window closed to the tray comes back (`showEvent`): `_closed` is not the end of the app
@@ -324,7 +324,7 @@ Every AI backend lives behind an extra declared in `pyproject.toml` AND mirrored
 - Cached local TTS (`tts._CACHED`): a factory built from more than (provider, device) declares `cache_fields(settings)` in its `tts/` module (`tts_cache_fields`; Pocket does), or a changed voice keeps the old instance. Qwen3 adds its reference clip in `engine_vc._tts_cache_key`
 - Notification sounds (`sounds.py`) play through sounddevice, never QtMultimedia's `QSoundEffect`: its `play()` holds the GIL down into CoreAudio, which waits for the output device's lock while a session's PortAudio callback holds that lock and waits for the GIL. The session-start sound plays once the session's streams run, and froze the whole app (sounddevice releases the GIL in PortAudio calls). The same goes for any other call into the audio system from the Qt thread
 - Recording sets `storage_encrypted_at_rest=True`: roomkit's only switch for plain WAVs, recorded as a storage choice — not a claim about the disk. The UI says the files are unencrypted
-- Join a call (`call_mode.py`, setting `join_call`): the switch turns the feature on, then nothing is to pick or switch. The call is the app recording from RoomKit Microphone (roomkit-devices' `list_virtual_microphone_apps`, a helper folded into its app), looked up at each Live start (`Engine._find_call`): found, the session joins it; none, Live is a conversation here as usual — never an error, the user must not switch the setting by hand. A call macOS will not let the app hear (audio capture denied) fails the start. A joined session builds roomkit-devices' `CallAudioBackend` instead of `LocalAudioBackend`: the assistant hears the call app and the mic, mixed, and speaks into RoomKit Microphone and the session's output (`monitor`: the user hears it too, cut with the call's). The user's voice reaches the call through `CallRelay` (MainWindow's, polled every second): open while the switch is on and a call records from RoomKit Microphone, session or not, closed otherwise so the mic is not held. RoomKit Microphone carries the sum of everything played into it, so a joined session relays nothing (`passthrough=False`) unless the relay could not open; `_find_call` polls the relay first. The mic button mutes the user for the assistant only (it still hears the call); the call button (`call_mute_toggled`, shown only in a joined session) mutes the user in the call only, and is reset when the session ends. RoomKit Microphone is no microphone for the app (it would hear itself): device lists leave out `virtual_microphone_name()`, the name read from the device, never a copy. A joined session runs with `aec_mode` "none" and the backend reports `NATIVE_AEC` (no half-duplex, no post-reply drain window): right in headphones; on speakers the mic hears the assistant (the notice asks for headphones). roomkit-devices is no dependency: runs overlay it (`uv run --no-sync --with-editable ../roomkit-devices python -m roomkit_assistant`) and imports stay lazy
+- Join a call (`call_mode.py`, setting `join_call`): the switch turns the feature on, then nothing is to pick or switch. The call is the app recording from roomkit Microphone (roomkit-devices' `list_virtual_microphone_apps`, a helper folded into its app), looked up at each Live start (`Engine._find_call`): found, the session joins it; none, Live is a conversation here as usual — never an error, the user must not switch the setting by hand. A call macOS will not let the app hear (audio capture denied) fails the start. A joined session builds roomkit-devices' `CallAudioBackend` instead of `LocalAudioBackend`: the assistant hears the call app and the mic, mixed, and speaks into roomkit Microphone and the session's output (`monitor`: the user hears it too, cut with the call's). The user's voice reaches the call through `CallRelay` (MainWindow's, polled every second): open while the switch is on and a call records from roomkit Microphone, session or not, closed otherwise so the mic is not held. roomkit Microphone carries the sum of everything played into it, so a joined session relays nothing (`passthrough=False`) unless the relay could not open; `_find_call` polls the relay first. The mic button mutes the user for the assistant only (it still hears the call); the call button (`call_mute_toggled`, shown only in a joined session) mutes the user in the call only, and is reset when the session ends. roomkit Microphone is no microphone for the app (it would hear itself): device lists leave out `virtual_microphone_name()`, the name read from the device, never a copy. A joined session runs with `aec_mode` "none" and the backend reports `NATIVE_AEC` (no half-duplex, no post-reply drain window): right in headphones; on speakers the mic hears the assistant (the notice asks for headphones). roomkit-devices is no dependency: runs overlay it (`uv run --no-sync --with-editable ../roomkit-devices python -m roomkit_assistant`) and imports stay lazy
 
 ### Wake word
 - The shared mic source runs only while the wake word is enabled; otherwise the engine's capture source is cleared and sessions open the device themselves. `wakeword/controller.py` owns that lifetime

@@ -1,4 +1,4 @@
-"""Bounded, self-contained images shared by drafts, history and RoomKit."""
+"""Bounded, self-contained images shared by drafts, history and roomkit."""
 
 from __future__ import annotations
 

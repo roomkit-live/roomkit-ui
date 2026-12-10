@@ -45,7 +45,7 @@ def _list_audio_devices() -> tuple[list[tuple[int, str]], list[tuple[int, str]]]
         import sounddevice as sd
 
         devices = sd.query_devices()
-        # The assistant speaks into RoomKit Microphone: listening to it, it hears itself.
+        # The assistant speaks into roomkit microphone: listening to it, it hears itself.
         virtual = virtual_microphone_name()
         inputs: list[tuple[int, str]] = []
         outputs: list[tuple[int, str]] = []
@@ -207,16 +207,16 @@ class AudioSettings(QWidget):
         self.refresh_models(settings.get("vc_vad_model", ""), settings.get("vc_turn_detector", ""))
 
     def _add_call_row(self, section: SettingsSection, settings: dict) -> None:
-        """Join a call: the app recording from RoomKit Microphone, when one does. Stays
+        """Join a call: the app recording from roomkit microphone, when one does. Stays
         switchable off when the mode is unavailable."""
         self.join_call = SettingsToggle("Join a call", bool(settings.get("join_call")))
         reason = unavailable_reason()
         self.join_call.setEnabled(reason is None or self.join_call.isChecked())
         description = reason or (
-            "In a call that uses RoomKit Microphone as its microphone, Live joins it: the "
+            "In a call that uses roomkit microphone as its microphone, Live joins it: the "
             "assistant hears the call and you, and speaks into it. Without a call, Live is a "
             "conversation here. Your microphone is relayed into the call while it uses "
-            "RoomKit Microphone."
+            "roomkit microphone."
         )
         section.add_row("Join a call", description, self.join_call)
 

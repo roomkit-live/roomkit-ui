@@ -1,6 +1,6 @@
 """Display-only inventory of the models a running session actually uses.
 
-RoomKit keeps a voice backend's configuration private, so each builder hands
+roomkit keeps a voice backend's configuration private, so each builder hands
 its backend over through ``built_with`` and the inventory reads the config the
 app built it from — with the defaults roomkit's config class filled in. Read
 only named, non-secret fields; never serialize a config, client, endpoint or

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to RoomKit UI are recorded here.
+All notable changes to roomkit assistant (RoomKit UI until 0.5.0) are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -14,7 +14,7 @@ Each released section is the source for that version's GitHub release notes.
 ### Added
 - **Licenses of the local models and of third-party software** — each model shows its
   author and license before you download it, and what restricts its use. Settings → About
-  lists them all, with the licenses of the libraries RoomKit UI runs on. The built apps now
+  lists them all, with the licenses of the libraries roomkit assistant runs on. The built apps now
   carry those notices.
 - **The assistant can use your desktop when you ask** — look at your screen, name the
   window in front, read your selection and the clipboard, paste where you type, set the
@@ -29,7 +29,7 @@ Each released section is the source for that version's GitHub release notes.
   with its model: type a phrase to use the wake word again. Phrases in other languages are
   no longer recognized. When the wake word is on and cannot listen, a notification says
   what is missing.
-- **RoomKit UI now requires roomkit 0.120.** Smart Turn waits for the end of an unfinished
+- **roomkit assistant now requires roomkit 0.120.** Smart Turn waits for the end of an unfinished
   sentence: its probability was misread, and at the default threshold every pause ended
   the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
 - **GPT-Live's tools model is GPT-6.1 Terra by default** — newer than GPT-5.6 Terra and
@@ -70,7 +70,7 @@ Each released section is the source for that version's GitHub release notes.
   end of it, often silence, and you had to ask again.
 - **The wake phrase opens a session faster** — it waited for the MCP servers to connect and
   for libraries to load, over two seconds the first time, before it called the voice
-  provider. With the wake word on, RoomKit UI does both while it listens: the MCP servers
+  provider. With the wake word on, roomkit assistant does both while it listens: the MCP servers
   you enabled then run between sessions too. The voice provider still opens only once the
   phrase is heard.
 - **GPT-Live hangs up, and uses its tools, when you ask** — the model you talk to holds no

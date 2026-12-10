@@ -1,4 +1,4 @@
-"""A newer RoomKit UI, said on the home screen: Update or Dismiss.
+"""A newer roomkit assistant, said on the home screen: Update or Dismiss.
 
 One line under the conversation header, only while no session is open.  The
 update runs on the app's one installer (``update_check``); its outcome takes
@@ -100,7 +100,7 @@ class UpdateNotice(QWidget):
         """What the line says, and the buttons beside it."""
         version = update_service().notice
         if updating():
-            return "Updating RoomKit UI…", ()
+            return "Updating roomkit assistant…", ()
         result = installer().last_update
         if result is not None and result[0]:
             # No restart while a component installs: quitting would cut it short.
@@ -110,7 +110,7 @@ class UpdateNotice(QWidget):
         if result is not None:
             return result[1], (self._update, self._dismiss)
         self._update.setText(update_action())
-        text = self._feedback or f"RoomKit UI {version} is available."
+        text = self._feedback or f"roomkit assistant {version} is available."
         return text, (self._update, self._dismiss)
 
     def _update_clicked(self) -> None:

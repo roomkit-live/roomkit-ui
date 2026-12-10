@@ -32,7 +32,10 @@ class LicensesDialog(QDialog):
         layout.setSpacing(12)
         layout.addWidget(label("Third-party licenses", "settingsSectionTitle"))
         layout.addWidget(
-            label("RoomKit UI runs on this software, under its authors' terms.", "settingsHint")
+            label(
+                "roomkit assistant runs on this software, under its authors' terms.",
+                "settingsHint",
+            )
         )
         columns = QHBoxLayout()
         self.names = QListWidget()

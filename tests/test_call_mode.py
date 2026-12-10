@@ -115,7 +115,7 @@ def test_the_call_is_the_app_recording_from_roomkit_microphone(devices: SimpleNa
 
 
 def test_off_or_without_a_call_live_is_a_conversation_here(devices: SimpleNamespace) -> None:
-    assert call_mode.find_call({}) == []  # off: a call using RoomKit Microphone is ignored
+    assert call_mode.find_call({}) == []  # off: a call using roomkit microphone is ignored
     devices.recording = []
     assert not call_mode.in_call()
     assert call_mode.find_call(ON) == []
@@ -169,7 +169,7 @@ def test_the_relay_runs_while_a_call_uses_roomkit_microphone(devices: SimpleName
     relay.apply(ON)
     assert not relay.running  # on, no call: the microphone is not held
 
-    devices.recording = [CHROME_HELPER]  # the user joins a call with RoomKit Microphone
+    devices.recording = [CHROME_HELPER]  # the user joins a call with roomkit microphone
     relay.poll()
     assert relay.running
     (microphone,) = devices.microphones

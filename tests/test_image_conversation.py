@@ -1,4 +1,4 @@
-"""Image input reaches RoomKit intact and survives a saved conversation."""
+"""Image input reaches roomkit intact and survives a saved conversation."""
 
 import json
 

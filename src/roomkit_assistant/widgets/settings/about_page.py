@@ -52,9 +52,13 @@ class _AboutPage(QWidget):
     def __init__(self, settings: dict | None = None, parent=None) -> None:
         super().__init__(parent)
         layout = page_layout(
-            self, "About", "RoomKit UI brings your voice assistants together on the desktop."
+            self,
+            "About",
+            "roomkit assistant brings your voice assistants together on the desktop.",
         )
-        identity = SettingsSection("RoomKit UI", "A desktop voice assistant powered by RoomKit.")
+        identity = SettingsSection(
+            "roomkit assistant", "A desktop voice assistant powered by roomkit."
+        )
         self.version = label(_app_version(), "settingsRowTitle")
         identity.add_row("Version", "Installed application version", self.version)
         platform_name = {"Darwin": "macOS"}.get(system(), system())
@@ -145,13 +149,13 @@ class _AboutPage(QWidget):
         if service.kind is InstallKind.CHECKOUT:
             text = "A source checkout: update it with git pull."
         elif updating():
-            text = "Updating RoomKit UI…"
+            text = "Updating roomkit assistant…"
         elif result is not None and result[0]:
             # No restart while a component installs: quitting would cut it short.
             text, shown = result[1], (() if installer().busy else (self.restart_button,))
         elif latest:
             text = self._update_feedback or (result[1] if result else "")
-            text = text or f"RoomKit UI {latest} is available."
+            text = text or f"roomkit assistant {latest} is available."
             self.update_button.setText(update_action())
             shown = (self.update_button, self.release_notes, self.check_now)
         else:
@@ -171,7 +175,7 @@ class _AboutPage(QWidget):
             return "Checking for updates…"
         if service.error:
             return f"Could not check for updates: {service.error}"
-        return "RoomKit UI is up to date." if service.checked else ""
+        return "roomkit assistant is up to date." if service.checked else ""
 
     def _update(self) -> None:
         self._update_feedback = start_update()
@@ -199,7 +203,7 @@ class _AboutPage(QWidget):
 
     def _copy_info(self) -> None:
         QApplication.clipboard().setText(
-            f"RoomKit UI {self.version.text()}\n{self.platform.text()}"
+            f"roomkit assistant {self.version.text()}\n{self.platform.text()}"
         )
         self.feedback.set_status("Version information copied.", "success")
 

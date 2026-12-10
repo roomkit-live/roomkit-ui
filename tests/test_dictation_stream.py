@@ -1,4 +1,4 @@
-"""Streaming dictation uses real RoomKit capture with synthetic audio, never a device."""
+"""Streaming dictation uses real roomkit capture with synthetic audio, never a device."""
 
 from __future__ import annotations
 

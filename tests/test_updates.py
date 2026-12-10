@@ -1,4 +1,4 @@
-"""Is a newer RoomKit UI out, and how does this install take it?  No network:
+"""Is a newer roomkit assistant out, and how does this install take it?  No network:
 httpx's MockTransport answers for PyPI and GitHub."""
 
 import sys
@@ -170,7 +170,7 @@ def test_on_windows_the_user_runs_it_once_the_app_has_quit(tool_env, linux):
     assert (
         plan.command == f"$env:UV_TOOL_DIR='{tools}'; /usr/bin/uv tool upgrade roomkit-assistant"
     )
-    assert plan.note.startswith("Quit RoomKit UI first, then run it in PowerShell")
+    assert plan.note.startswith("Quit roomkit assistant first, then run it in PowerShell")
 
 
 def test_on_windows_a_program_path_with_a_space_is_one_powershell_runs(tool_env, linux):

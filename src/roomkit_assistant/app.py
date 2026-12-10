@@ -253,7 +253,7 @@ def _check_macos_permissions(tray: TrayService) -> None:
         if not ax:
             tray._tray.showMessage(
                 "Permissions Required",
-                "Add RoomKit UI in System Settings\n"
+                "Add roomkit assistant in System Settings\n"
                 "→ Privacy & Security → Accessibility\n"
                 "for auto-paste after dictation.",
                 QSystemTrayIcon.MessageIcon.Warning,
@@ -470,7 +470,7 @@ def main() -> None:
     dictation_log = _wire_tray_and_dictation(app, window, stt, tray)  # noqa: F841
     hotkeys = _start_hotkeys(settings, window, stt, tray)  # noqa: F841
     wake = _wire_wake_word(app, window, stt, tray, settings)  # noqa: F841
-    # The call stops hearing the user through RoomKit Microphone only when the app quits.
+    # The call stops hearing the user through roomkit microphone only when the app quits.
     app.aboutToQuit.connect(window._call_relay.close)
     _start_update_check(window)
     sigint_timer = _quit_on_sigint(app)  # noqa: F841

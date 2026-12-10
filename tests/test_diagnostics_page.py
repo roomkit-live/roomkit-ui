@@ -270,7 +270,7 @@ def test_about_has_installed_version_copy_info_and_complete_license(qapp, monkey
     page = about_page._AboutPage()
     assert page.version.text() == "1.2.3"
     page.copy_info.click()
-    assert QApplication.clipboard().text().startswith("RoomKit UI 1.2.3\n")
+    assert QApplication.clipboard().text().startswith("roomkit assistant 1.2.3\n")
     assert page.license.content.isHidden()
     page.license.button.click()
     assert not page.license.content.isHidden()

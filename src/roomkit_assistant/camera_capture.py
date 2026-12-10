@@ -31,8 +31,8 @@ def main() -> int:
     from roomkit_assistant.theme import get_stylesheet
     from roomkit_assistant.widgets.camera_dialog import CameraDialog
 
-    app = QApplication(["RoomKit Camera"])
-    app.setApplicationName("RoomKit Camera")
+    app = QApplication(["roomkit camera"])
+    app.setApplicationName("roomkit camera")
     app.setStyleSheet(get_stylesheet(theme))
     dialog = CameraDialog()
     dialog.photo_selected.connect(

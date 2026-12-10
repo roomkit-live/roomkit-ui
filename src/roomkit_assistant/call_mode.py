@@ -1,17 +1,17 @@
-"""Join a call: a session hears the call and speaks into RoomKit Microphone.
+"""Join a call: a session hears the call and speaks into roomkit microphone.
 
 roomkit-devices provides the backend (``roomkit_devices.call.CallAudioBackend``) and the
-RoomKit Microphone driver. It is no dependency of the app yet: a run overlays the checkout
+roomkit microphone driver. It is no dependency of the app yet: a run overlays the checkout
 next door (``uv run --no-sync --with-editable ../roomkit-devices …``), so everything here
 imports it lazily and says why the mode is unavailable without it.
 
 The setting (``join_call``) turns the feature on; then nothing is to pick or switch. The
-call is whichever app records from RoomKit Microphone (the user picks it as the microphone in
+call is whichever app records from roomkit microphone (the user picks it as the microphone in
 the call): a session started meanwhile joins it, any other is a conversation here as usual.
-The assistant hears that app and the user's microphone, mixed, and speaks into RoomKit
-Microphone and the session's output (the user hears it too). The user's voice reaches the
-call through ``CallRelay``, open while a call records from RoomKit Microphone, session or
-not; RoomKit Microphone carries the sum of both. In headphones the microphone never hears
+The assistant hears that app and the user's microphone, mixed, and speaks into roomkit
+microphone and the session's output (the user hears it too). The user's voice reaches the
+call through ``CallRelay``, open while a call records from roomkit microphone, session or
+not; roomkit microphone carries the sum of both. In headphones the microphone never hears
 the assistant, so the session runs without echo cancellation.
 """
 
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 def join_call(settings: dict) -> bool:
-    """Whether sessions join the call that records from RoomKit Microphone, when one does."""
+    """Whether sessions join the call that records from roomkit microphone, when one does."""
     return bool(settings.get("join_call"))
 
 
@@ -39,14 +39,14 @@ def unavailable_reason() -> str | None:
         )
     if not rd.virtual_microphone_installed():
         return (
-            "Joining a call needs RoomKit Microphone: install its driver "
+            "Joining a call needs roomkit microphone: install its driver "
             "(roomkit-devices: scripts/driver.sh install)."
         )
     return None
 
 
 def virtual_microphone_name() -> str | None:
-    """RoomKit Microphone's name, as roomkit-devices reads it from the device; ``None``
+    """roomkit microphone's name, as roomkit-devices reads it from the device; ``None``
     without roomkit-devices or its driver. The assistant speaks into it: a call's microphone,
     never the app's own."""
     try:
@@ -54,13 +54,13 @@ def virtual_microphone_name() -> str | None:
 
         name = rd.virtual_microphone_name()
     except Exception:
-        logger.debug("RoomKit Microphone's name is unknown", exc_info=True)
+        logger.debug("roomkit microphone's name is unknown", exc_info=True)
         return None
     return str(name) if name else None
 
 
 def call_apps() -> list[tuple[str, str]]:
-    """``(bundle ID, name)`` of the apps recording from RoomKit Microphone now, one per app.
+    """``(bundle ID, name)`` of the apps recording from roomkit microphone now, one per app.
 
     A process working for an app counts as that app: Chrome records through its audio
     helper, and the capture of ``com.google.Chrome`` takes its helpers. Empty without
@@ -72,7 +72,7 @@ def call_apps() -> list[tuple[str, str]]:
         recording = rd.list_virtual_microphone_apps()
         processes = rd.list_audio_apps()
     except Exception:
-        logger.debug("The apps recording from RoomKit Microphone are unknown", exc_info=True)
+        logger.debug("The apps recording from roomkit microphone are unknown", exc_info=True)
         return []
     names = {p.bundle_id: p.name for p in processes if p.bundle_id and p.name}
     apps: dict[str, str] = {}
@@ -84,7 +84,7 @@ def call_apps() -> list[tuple[str, str]]:
 
 
 def in_call() -> bool:
-    """Whether an app records from RoomKit Microphone now: cheap enough to poll."""
+    """Whether an app records from roomkit microphone now: cheap enough to poll."""
     try:
         import roomkit_devices as rd
 
@@ -96,7 +96,7 @@ def in_call() -> bool:
 
 def find_call(settings: dict) -> list[tuple[str, str]]:
     """The call a session joins (``call_apps``). Empty, for a conversation here, when joining
-    calls is off or unavailable, or no call records from RoomKit Microphone. Raises when a
+    calls is off or unavailable, or no call records from roomkit microphone. Raises when a
     call is on but macOS will not let the app hear it: the user is in that call."""
     if not join_call(settings):
         return []
@@ -176,10 +176,10 @@ def call_notice(apps: list[tuple[str, str]]) -> str:
 
 class CallRelay:
     """The user's voice in the call: open while joining calls is on and a call records from
-    RoomKit Microphone, session or not; closed otherwise, so the microphone is not held.
+    roomkit microphone, session or not; closed otherwise, so the microphone is not held.
 
-    RoomKit Microphone carries only what is played into it: without this relay, the call
-    loses the user whenever no session runs. A session's own RoomKit Microphone (the
+    roomkit microphone carries only what is played into it: without this relay, the call
+    loses the user whenever no session runs. A session's own roomkit microphone (the
     assistant's voice) adds to it. Muted, the call stops hearing the user, and still hears
     the assistant. The owner calls ``poll`` every second or so.
     """
@@ -205,14 +205,14 @@ class CallRelay:
         self.poll()
 
     def poll(self) -> None:
-        """Open the relay while a call records from RoomKit Microphone, close it after."""
+        """Open the relay while a call records from roomkit microphone, close it after."""
         if not self._enabled:
             return
         call = in_call()
         if call and self._microphone is None:
             self._open()
         elif not call and self._microphone is not None:
-            logger.info("The call left RoomKit Microphone: your microphone is released")
+            logger.info("The call left roomkit microphone: your microphone is released")
             self.close()
 
     def _open(self) -> None:
@@ -230,7 +230,7 @@ class CallRelay:
             return
         self._failure = ""
         self._microphone = microphone
-        logger.info("Relaying %s into RoomKit Microphone", microphone.passthrough_device)
+        logger.info("Relaying %s into roomkit microphone", microphone.passthrough_device)
 
     def set_muted(self, muted: bool) -> None:
         if self._microphone is not None:

@@ -177,7 +177,7 @@ class DictationSessionMixin:
         )
 
     async def _start_deepgram_recording(self, settings: dict) -> bool:
-        """Deepgram streaming STT over RoomKit's LocalAudioBackend."""
+        """Deepgram streaming STT over roomkit's LocalAudioBackend."""
         built = self._build_deepgram_stt(settings)
         if built is None:
             return False
@@ -315,7 +315,7 @@ class DictationSessionMixin:
         return True
 
     async def _open_streaming_dictation(self, *, stt: Any, settings: dict) -> None:
-        """RoomKit capture → one provider stream whose input this app can finish."""
+        """roomkit capture → one provider stream whose input this app can finish."""
         self._local_provider = stt
         backend = self._dictation_backend(settings)
         self._local_backend = backend

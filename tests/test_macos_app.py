@@ -22,7 +22,7 @@ def test_cached_bundle_is_separate_from_python_and_refreshes_on_upgrade(tmp_path
     venv.symlink_to(source)
     sign = Mock()
     monkeypatch.setattr(macos_app.subprocess, "run", sign)
-    bundle = tmp_path / "RoomKit UI.app"
+    bundle = tmp_path / "roomkit assistant.app"
     executable = macos_app.prepare_app(venv, bundle)
     assert executable.read_bytes() == source.read_bytes()
     assert executable.stat().st_ino != source.stat().st_ino
@@ -45,7 +45,7 @@ def test_failed_signing_never_leaves_a_valid_cache(tmp_path, monkeypatch):
     source.write_bytes(b"python")
     sign = Mock(side_effect=subprocess.CalledProcessError(1, "codesign"))
     monkeypatch.setattr(macos_app.subprocess, "run", sign)
-    bundle = tmp_path / "RoomKit UI.app"
+    bundle = tmp_path / "roomkit assistant.app"
     with pytest.raises(subprocess.CalledProcessError):
         macos_app.prepare_app(source, bundle)
     assert not (bundle / "Contents/Info.plist").exists()
@@ -54,7 +54,7 @@ def test_failed_signing_never_leaves_a_valid_cache(tmp_path, monkeypatch):
 
 def test_relaunch_preserves_venv_arguments_and_environment(tmp_path, monkeypatch):
     python = tmp_path / "venv/bin/python"
-    executable = tmp_path / "RoomKit UI.app/Contents/MacOS/RoomKit UI"
+    executable = tmp_path / "roomkit assistant.app/Contents/MacOS/roomkit assistant"
     monkeypatch.setattr(
         macos_app,
         "sys",
@@ -110,7 +110,7 @@ def test_supported_launches_are_untouched(monkeypatch, platform, frozen, declare
 @pytest.mark.skipif(sys.platform != "darwin", reason="macOS bundle identity")
 def test_native_bundle_keeps_venv_and_exposes_camera_declaration(tmp_path):
     python = Path(sys.executable)
-    executable = macos_app.prepare_app(python, tmp_path / "RoomKit UI.app")
+    executable = macos_app.prepare_app(python, tmp_path / "roomkit assistant.app")
     code = (
         "import json, os, sys; "
         "from roomkit_assistant.macos_app import camera_usage_declared; "

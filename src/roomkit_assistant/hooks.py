@@ -1,4 +1,4 @@
-"""RoomKit hook registration for UI event bridging."""
+"""roomkit hook registration for UI event bridging."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""The listener over RoomKit's: when it listens, when it stands down, what it hands over."""
+"""The listener over roomkit's: when it listens, when it stands down, what it hands over."""
 
 from __future__ import annotations
 

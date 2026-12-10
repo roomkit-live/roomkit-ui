@@ -129,7 +129,7 @@ class _VoiceErrorLogHandler(logging.Handler):
 
 
 class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMixin, QObject):
-    """Manages RoomKit voice sessions and text requests, bridging events to Qt."""
+    """Manages roomkit voice sessions and text requests, bridging events to Qt."""
 
     state_changed = Signal(str)  # idle / connecting / active / error
     transcription = Signal(str, str, bool, str)  # text, role, is_final, speaker_name
@@ -695,7 +695,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         """A RoomKit with the session's telemetry and, when memory is on, its store.
 
         Returns ``(kit, store)``; ``store`` is None without persistent memory
-        (RoomKit then keeps its own in-memory store).
+        (roomkit then keeps its own in-memory store).
         """
         from roomkit_assistant.engine_audio import build_telemetry
         from roomkit_assistant.memory import build_store

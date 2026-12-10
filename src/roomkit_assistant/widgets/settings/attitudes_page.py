@@ -98,7 +98,7 @@ class _AttitudesPage(QWidget):
     def _rebuild_list(self) -> None:
         self._att_list.clear()
         for name, _text in ATTITUDE_PRESETS:
-            self.entries.append(name, "Included with RoomKit · view only", "Built-in")
+            self.entries.append(name, "Included with roomkit assistant · view only", "Built-in")
         for att in self._custom:
             self.entries.append(att.get("name") or "Unnamed", "Your communication style", "Custom")
         self.entries.refresh()

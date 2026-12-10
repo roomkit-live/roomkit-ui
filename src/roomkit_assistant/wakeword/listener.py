@@ -1,6 +1,6 @@
 """Hear the phrase on the shared microphone, hand back a replay mark.
 
-RoomKit recognizes the phrase; this decides when it listens.  It stands down
+roomkit recognizes the phrase; this decides when it listens.  It stands down
 while a session runs and while dictation records: the assistant's own voice
 comes back through the microphone, and a listener left armed wakes on it.
 """

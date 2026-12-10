@@ -166,7 +166,7 @@ class MCPAppBridge(QObject):
                     "serverTools": {},
                     "openLinks": {},
                 },
-                "hostInfo": {"name": "RoomKit UI", "version": "0.1"},
+                "hostInfo": {"name": "roomkit assistant", "version": "0.1"},
                 "hostContext": {
                     "toolInfo": {
                         "tool": {

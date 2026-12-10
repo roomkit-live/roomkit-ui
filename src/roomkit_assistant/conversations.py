@@ -1,6 +1,6 @@
-"""Local conversation catalogue and display snapshots, alongside RoomKit's events.
+"""Local conversation catalogue and display snapshots, alongside roomkit's events.
 
-The UI owns ui_conversations and ui_migrations. RoomKit owns its event schema.
+The UI owns ui_conversations and ui_migrations. roomkit owns its event schema.
 Saving a snapshot is atomic; reading history never creates a database.
 """
 
@@ -363,7 +363,7 @@ def _repair_legacy_entries(saved: list[dict], messages: list[dict]) -> list[dict
     The old importer copied RoomKit's full ISO timestamp. Native bubbles keep
     an HH:MM tooltip instead, and tool rows have no time. Preserve those entries
     exactly, including interrupted replies and tool results. No text heuristic:
-    even a user quoting a lifecycle notice remains a message if RoomKit says so.
+    even a user quoting a lifecycle notice remains a message if roomkit says so.
     """
     allowed = {(e["time"], e["text"]) for e in messages}
     repaired = []

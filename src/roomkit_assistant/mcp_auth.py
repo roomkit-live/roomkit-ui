@@ -239,7 +239,7 @@ class LocalOAuthCallbackServer:
                     "<html><body style='font-family:sans-serif;text-align:center;"
                     "padding:60px'>"
                     "<h2>Authorization Complete</h2>"
-                    "<p>You can close this tab and return to RoomKit.</p>"
+                    "<p>You can close this tab and return to roomkit assistant.</p>"
                     "</body></html>"
                 )
                 await self._send_response(writer, 200, body)
@@ -344,7 +344,7 @@ async def create_oauth_provider(
         grant_types=["authorization_code", "refresh_token"],
         response_types=["code"],
         scope=scopes or None,
-        client_name="RoomKit UI",
+        client_name="roomkit assistant",
     )
 
     # Pre-populate client registration if client_id is provided
@@ -357,7 +357,7 @@ async def create_oauth_provider(
             grant_types=["authorization_code", "refresh_token"],
             response_types=["code"],
             scope=scopes or None,
-            client_name="RoomKit UI",
+            client_name="roomkit assistant",
         )
         await storage.set_client_info(client_info)
 

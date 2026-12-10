@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 _COLOR_IDLE = "#AAAAAA"
 _COLOR_RECORDING = "#FF4444"
 
-# RoomKit logo for the tray (falls back to microphone SVG if missing)
+# The roomkit logo for the tray (falls back to microphone SVG if missing)
 _LOGO_PATH = Path(__file__).resolve().parent / "assets" / "icon.png"
 
 
@@ -81,7 +81,7 @@ class TrayService(QObject):
         menu.addAction(quit_action)
 
         self._tray.setContextMenu(menu)
-        self._tray.setToolTip("RoomKit Dictation — idle")
+        self._tray.setToolTip("roomkit assistant — idle")
         self._tray.activated.connect(self._on_activated)
         self._tray.show()
 
@@ -103,8 +103,8 @@ class TrayService(QObject):
     def _quit(self) -> None:
         if not quit_app():
             self._tray.showMessage(
-                "RoomKit UI",
-                "An install is running: RoomKit UI quits once it is done.",
+                "roomkit assistant",
+                "An install is running: roomkit assistant quits once it is done.",
                 QSystemTrayIcon.MessageIcon.Information,
             )
 
@@ -129,13 +129,13 @@ class TrayService(QObject):
         """Pick the right icon based on recording and session state."""
         if self._recording:
             self._tray.setIcon(self._icon_recording)
-            self._tray.setToolTip("RoomKit — dictation recording...")
+            self._tray.setToolTip("roomkit assistant — dictation recording...")
         elif self._session_active:
             self._tray.setIcon(self._icon_session)
-            self._tray.setToolTip("RoomKit — session active")
+            self._tray.setToolTip("roomkit assistant — session active")
         else:
             self._tray.setIcon(self._icon_idle)
-            self._tray.setToolTip("RoomKit — idle")
+            self._tray.setToolTip("roomkit assistant — idle")
 
     @Slot(str)
     def on_text_ready(self, text: str) -> None:

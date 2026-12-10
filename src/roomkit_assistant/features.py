@@ -1,6 +1,6 @@
 """Optional-feature registry: what this install can do, and how to complete it.
 
-RoomKit UI ships a small core and pulls its backends in through extras
+roomkit assistant ships a small core and pulls its backends in through extras
 (``pip install 'roomkit-assistant[gemini]'``).  Every feature the UI offers but an
 install may not carry is declared here once, so a missing backend surfaces as
 the command that fixes it rather than as a bare ``ImportError`` — or, worse, a

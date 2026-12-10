@@ -14,7 +14,7 @@ class MetaSTTFields:
     def add_stt_rows(self, form: QFormLayout) -> None:
         s = self._settings
         self.keywords = QLineEdit(s.get("meta_stt_keywords", ""))
-        self.keywords.setPlaceholderText("RoomKit, Tremblay (optional)")
+        self.keywords.setPlaceholderText("roomkit, Tremblay (optional)")
         self.keywords.setToolTip(
             "Comma-separated names and terms Muse should expect: product names, "
             "people, places. A bias, not a guaranteed spelling."

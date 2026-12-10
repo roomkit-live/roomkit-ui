@@ -1,4 +1,4 @@
-/* RoomKit design study: no external fonts, libraries or runtime services. */
+/* roomkit design study: no external fonts, libraries or runtime services. */
 :root {
   color-scheme: light;
   --canvas: #f3f3f6;

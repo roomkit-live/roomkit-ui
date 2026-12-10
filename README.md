@@ -1,16 +1,16 @@
-# RoomKit UI
+# roomkit assistant
 
 <p align="center">
-  <img src="assets/logo.svg" width="80" height="80" alt="RoomKit UI">
+  <img src="assets/logo.svg" width="80" height="80" alt="roomkit assistant">
 </p>
 
-A native desktop assistant for **text, images and Live voice**, built with [PySide6](https://doc.qt.io/qtforpython-6/) and [RoomKit](https://github.com/roomkit-live/roomkit). Keep separate conversations, bring your own tools, and choose cloud or local models.
+A native desktop assistant for **text, images and Live voice**, built with [PySide6](https://doc.qt.io/qtforpython-6/) and [roomkit](https://github.com/roomkit-live/roomkit). Keep separate conversations, bring your own tools, and choose cloud or local models.
 
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 <p align="center">
-  <img src="assets/screenshots/conversation-dark.png" width="280" alt="A conversation with an image attachment in RoomKit UI">
+  <img src="assets/screenshots/conversation-dark.png" width="280" alt="A conversation with an image attachment in roomkit assistant">
   <img src="assets/screenshots/live-light.png" width="280" alt="Live voice with a transcript and tool activity in the light theme">
 </p>
 
@@ -24,7 +24,7 @@ to try them today.
 ## Install with uv (recommended)
 
 For now, the recommended install is [uv](https://docs.astral.sh/uv/)'s tool installer:
-RoomKit UI gets an environment of its own and a `roomkit-assistant` command on your PATH, on
+roomkit assistant gets an environment of its own and a `roomkit-assistant` command on your PATH, on
 macOS, Linux and Windows alike.
 
 ```bash
@@ -74,7 +74,7 @@ signing credentials, macOS blocks it as unnotarized — clear the quarantine
 attribute before opening it:
 
 ```bash
-xattr -cr "RoomKit UI.app"
+xattr -cr "roomkit assistant.app"
 ```
 
 ## Features

@@ -91,7 +91,7 @@ class ConversationComposer(QWidget):
         inner.addWidget(self._attachment_button, 0, Qt.AlignBottom)
 
         self._input = MessageInput()
-        self._input.setAccessibleName("Message RoomKit")
+        self._input.setAccessibleName("Message roomkit")
         self._input.textChanged.connect(self._refresh)
         self._input.send_requested.connect(self._send)
         self._input.images_inserted.connect(self._attachments.add_mime)
@@ -380,7 +380,7 @@ class ConversationComposer(QWidget):
         self._input.setReadOnly(not ready or dictating)
         self._input.setFocusPolicy(Qt.StrongFocus if ready else Qt.NoFocus)
         self._input.setPlaceholderText(
-            "Configure chat in Settings…" if self._unavailable else "Message RoomKit…"
+            "Configure chat in Settings…" if self._unavailable else "Message roomkit…"
         )
         hint = (
             f"{self._unavailable} {CONFIGURATION_HINT}"

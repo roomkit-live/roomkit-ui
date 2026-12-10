@@ -1,4 +1,4 @@
-"""Short conversation titles through the configured RoomKit text provider."""
+"""Short conversation titles through the configured roomkit text provider."""
 
 from __future__ import annotations
 

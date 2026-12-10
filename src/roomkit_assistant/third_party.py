@@ -1,4 +1,4 @@
-"""Notices of the software RoomKit UI runs on, for the About page.
+"""Notices of the software roomkit assistant runs on, for the About page.
 
 An installed app reads them from the packages of its environment. A built app
 carries those packages without their metadata: ``scripts/write_notices.py``

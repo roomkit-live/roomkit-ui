@@ -1,4 +1,4 @@
-"""A user-ended STT stream over RoomKit's public audio/provider interfaces."""
+"""A user-ended STT stream over roomkit's public audio/provider interfaces."""
 
 from __future__ import annotations
 

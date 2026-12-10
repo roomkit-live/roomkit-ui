@@ -459,7 +459,10 @@ class _MCPPage(QWidget):
             "bearer": "The Bearer prefix is added automatically. Your token is stored securely.",
             "api_key": "Sent as the Authorization value, with no prefix. Stored securely.",
             "basic": "Your credentials are stored securely and sent using Basic authentication.",
-            "oauth2": "Authorize this server in your browser. RoomKit manages its access token.",
+            "oauth2": (
+                "Authorize this server in your browser. "
+                "roomkit assistant manages its access token."
+            ),
         }
         self._auth_hint.setText(hints.get(auth, ""))
         self._auth_hint.setVisible(is_http)

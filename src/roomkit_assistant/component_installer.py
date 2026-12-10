@@ -170,7 +170,7 @@ class ComponentInstaller(QObject):
         if not ok:
             return f"Could not install {component.title} (exit {exit_code}): {self._last_line()}"
         if component.needs_restart or not component.installed():
-            return f"{component.title} is installed: restart RoomKit UI to use it."
+            return f"{component.title} is installed: restart roomkit assistant to use it."
         return f"{component.title} is installed."
 
     def _update_outcome(self, ok: bool, exit_code: int) -> tuple[bool, str]:
@@ -178,12 +178,21 @@ class ComponentInstaller(QObject):
         if self._cancelled:
             return False, "Update cancelled."
         if not ok:
-            return False, f"Could not update RoomKit UI (exit {exit_code}): {self._last_line()}"
+            return (
+                False,
+                f"Could not update roomkit assistant (exit {exit_code}): {self._last_line()}",
+            )
         # Read from disk, not from the running code: the update changed it.
         version = current_version()
         if version == self._version_before:
-            return False, f"Nothing to update: RoomKit UI {version} is what this install takes."
-        return True, f"RoomKit UI {version} is installed: restart RoomKit UI to use it."
+            return (
+                False,
+                f"Nothing to update: roomkit assistant {version} is what this install takes.",
+            )
+        return (
+            True,
+            f"roomkit assistant {version} is installed: restart roomkit assistant to use it.",
+        )
 
 
 _installer: ComponentInstaller | None = None
@@ -197,7 +206,7 @@ def busy_reason() -> str:
     if not runner.busy:
         return ""
     if runner.current == UPDATE:
-        return "RoomKit UI is updating. Start again once the update is done."
+        return "roomkit assistant is updating. Start again once the update is done."
     return "A component is being installed. Start again once it is done."
 
 

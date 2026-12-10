@@ -1,7 +1,7 @@
-"""Typed turns through RoomKit's AIChannel, without audio devices or voice models.
+"""Typed turns through roomkit's AIChannel, without audio devices or voice models.
 
 The selected thread owns a kit across requests, keeping MCP Apps connected.
-Earlier context seeds the session; RoomKit remembers subsequent turns in its room.
+Earlier context seeds the session; roomkit remembers subsequent turns in its room.
 WebSocketChannel delivers through in-process callbacks, with no socket opened.
 """
 

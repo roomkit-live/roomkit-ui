@@ -135,7 +135,7 @@ def install_plan(component: Component) -> InstallPlan:
         return InstallPlan(
             Installer.NONE,
             note=f"{component.title} is not part of this build: it needs a Python install "
-            "of RoomKit UI (see the README).",
+            "of roomkit assistant (see the README).",
         )
     checkout = _checkout()
     if checkout is not None:

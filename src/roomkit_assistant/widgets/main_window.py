@@ -50,7 +50,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("RoomKit UI")
+        self.setWindowTitle("roomkit assistant")
         self.setFixedWidth(420)
         self.setMinimumHeight(600)
         self.resize(420, 740)
@@ -58,7 +58,7 @@ class MainWindow(QMainWindow):
         self._engine = Engine(self)
         self._stt = STTEngine(self)
         # Join a call: the user's voice in the call, sessions or not, while a call records
-        # from RoomKit Microphone; polled, so joining or leaving the call is noticed.
+        # from roomkit microphone; polled, so joining or leaving the call is noticed.
         self._call_relay = CallRelay()
         self._engine.set_call_relay(self._call_relay)
         self._call_relay.apply(load_settings())

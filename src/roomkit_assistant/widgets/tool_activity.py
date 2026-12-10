@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 _TITLES = {
     "get_current_date": "Current date",
     "get_current_time": "Local time",
-    "get_roomkit_info": "About RoomKit",
+    "get_roomkit_info": "About roomkit",
     "list_attitudes": "Available personalities",
     "set_attitude": "Change personality",
     "screen_capture": "Look at the screen",
