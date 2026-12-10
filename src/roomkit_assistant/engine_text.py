@@ -1,7 +1,8 @@
 """Typed turns through roomkit's AIChannel, without audio devices or voice models.
 
-The selected thread owns a kit across requests, keeping MCP Apps connected.
-Earlier context seeds the session; roomkit remembers subsequent turns in its room.
+The selected thread keeps its session on the app's kit across requests,
+keeping MCP Apps connected. Earlier context seeds the session; roomkit
+remembers subsequent turns in its room.
 WebSocketChannel delivers through in-process callbacks, with no socket opened.
 """
 
@@ -58,8 +59,8 @@ class TextMixin:
             settings = llm_settings(settings, "text")
             provider_name = settings.get("vc_llm_provider", "anthropic")
             prompt = self._compose_session_prompt(settings)  # type: ignore[attr-defined]
-            kit, _store = self._build_kit(RoomKit, settings)  # type: ignore[attr-defined]
-            self._kit = kit
+            session, _store = await self._attach_session(RoomKit, settings)  # type: ignore[attr-defined]
+            kit = session.kit
             toolset, skills = await self._load_vc_tools(settings, provider_name)  # type: ignore[attr-defined]
             # Hangup is a voice action. It must not cut off a written goodbye.
             toolset = dataclasses.replace(
@@ -98,18 +99,18 @@ class TextMixin:
                 ),
             )
             self._ai_channel = ai
-            kit.register_channel(ai)
-            register_tool_intents(kit, self._tool_intents)  # type: ignore[attr-defined]
+            session.register_channel(ai)
+            register_tool_intents(session, self._tool_intents)  # type: ignore[attr-defined]
             self._ai_pricing = _model_pricing(provider)
             await start_local_llm(provider, self.loading_status.emit)  # type: ignore[attr-defined]
             channel = WebSocketChannel("text")
-            kit.register_channel(channel)
+            session.register_channel(channel)
             self._channel = channel
             await ensure_room(kit, self._room_id, channels=("text", "ai"))
             await kit.attach_channel(self._room_id, "text")
             await kit.attach_channel(self._room_id, "ai", category=ChannelCategory.INTELLIGENCE)
 
-            @kit.hook(HookTrigger.ON_AI_RESPONSE, HookExecution.ASYNC)
+            @session.hook(HookTrigger.ON_AI_RESPONSE, HookExecution.ASYNC)
             async def usage(event: Any, _context: Any) -> None:
                 if event.usage:
                     self._accumulate_usage(dict(event.usage))  # type: ignore[attr-defined]

@@ -47,6 +47,7 @@ from roomkit_assistant.image_generation import (
 from roomkit_assistant.images import ImageAttachment
 from roomkit_assistant.mcp_config import enabled_mcp_servers
 from roomkit_assistant.mcp_manager import MCPManager
+from roomkit_assistant.session_kit import SessionKit
 from roomkit_assistant.session_models import SessionModel
 from roomkit_assistant.session_standby import SessionStandby
 from roomkit_assistant.skill_approval import SkillApprovals
@@ -57,6 +58,26 @@ from roomkit_assistant.watchdog import SessionWatchdog
 from roomkit_assistant.web_tools import WEB_TOOL_NAMES, WebTools
 
 logger = logging.getLogger(__name__)
+
+# The telemetry settings the app's kit is built with (engine_audio.build_telemetry).
+_KIT_TELEMETRY = (
+    "telemetry_provider",
+    "telemetry_sensitive_data",
+    "otlp_endpoint",
+    "otlp_protocol",
+    "otlp_service_name",
+)
+
+
+def kit_config(settings: dict | None) -> tuple:
+    """What the app's kit is built from (``Engine._build_kit``): the
+    conversation store, when memory is on, and the telemetry.  A session
+    whose settings change it runs on a kit built anew."""
+    from roomkit_assistant.memory import memory_active
+
+    settings = settings or {}
+    memory = bool(settings) and memory_active(settings)
+    return (memory, *(settings.get(key) for key in _KIT_TELEMETRY))
 
 
 # ---------------------------------------------------------------------------
@@ -162,7 +183,16 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
+        # The app's roomkit kit, for its lifetime: built at the first session
+        # over the conversation store, closed when the app quits (shutdown).
+        # Each session attaches to it (_session_kit) and takes it all off.
         self._kit: Any = None
+        # What the kit was built from (kit_config), and the durable store it
+        # runs over (None: in memory, conversation memory off).
+        self._kit_config: tuple | None = None
+        self._kit_store: Any = None
+        # What the session attached to the kit: its channels, hooks, sources.
+        self._session_kit: SessionKit | None = None
         self._channel: Any = None
         self._ai_channel: Any = None
         # The conversation's LLM provider: the engine's to close, not the
@@ -337,6 +367,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         await self._standby.close()
         for model_type in list(self._cached_models):
             await self._evict_cached(model_type)
+        await self._close_kit()
 
     def _is_cached_instance(self, model_type: str, provider: Any) -> bool:
         """Whether *provider* is the instance the cache keeps for the next session."""
@@ -692,7 +723,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             self.attitude_changed.emit(self._attitude_name)
 
     def _build_kit(self, kit_cls: type, settings: dict | None) -> tuple[Any, Any]:
-        """A RoomKit with the session's telemetry and, when memory is on, its store.
+        """A RoomKit with the settings' telemetry and, when memory is on, its store.
 
         Returns ``(kit, store)``; ``store`` is None without persistent memory
         (roomkit then keeps its own in-memory store).
@@ -704,6 +735,58 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         store = build_store(settings) if settings else None
         kit = kit_cls(telemetry=telemetry, store=store) if store else kit_cls(telemetry=telemetry)
         return kit, store
+
+    async def _attach_session(
+        self, kit_cls: type, settings: dict | None
+    ) -> tuple[SessionKit, Any]:
+        """The session's hold on the app's kit (``session_kit``), and the
+        durable store the kit runs over (None: in memory).
+
+        *kit_cls* builds the kit when the app has none yet.  The hold lasts
+        until the session's teardown: a realtime retry keeps it.
+        """
+        if self._session_kit is None:
+            self._session_kit = SessionKit(await self._app_kit(kit_cls, settings))
+        return self._session_kit, self._kit_store
+
+    async def _app_kit(self, kit_cls: type, settings: dict | None) -> Any:
+        """The app's kit: built at the first session, and again when a
+        session's settings change what it is built from (conversation memory,
+        telemetry, ``kit_config``) — no session holds the old one then.
+
+        The kit's own framework event handlers are registered here, once:
+        roomkit cannot remove a ``kit.on`` handler, so no session adds one.
+        """
+        from roomkit_assistant.hooks import register_voice_events
+        from roomkit_assistant.session_ending import register_session_end
+
+        config = kit_config(settings)
+        if self._kit is not None and config == self._kit_config:
+            return self._kit
+        await self._close_kit()
+        watched = registered_fds()
+        kit, store = self._build_kit(kit_cls, settings)
+        # The kit outlives this session: what it watches is not the session's
+        # for the end-of-session FD pass to remove.
+        self._fds_before_session |= registered_fds() - watched
+        self._kit, self._kit_config, self._kit_store = kit, config, store
+        register_voice_events(kit, self)
+        register_session_end(kit, self)
+        return kit
+
+    async def _close_kit(self) -> None:
+        """Close the app's kit: when the app quits, or before one built from
+        other settings.  No session is attached to it then."""
+        kit, self._kit = self._kit, None
+        self._kit_config = self._kit_store = None
+        if kit is None:
+            return
+        try:
+            logger.info("Closing roomkit …")
+            await kit.close()
+            logger.info("roomkit closed")
+        except Exception:
+            logger.exception("kit.close() failed")
 
     def _enter_active(self) -> None:
         """Hand the session to the UI — unless stop() took the start over.
@@ -911,11 +994,12 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             self._set_state(EngineState.IDLE)
 
     async def _close_unowned_backends(self) -> None:
-        """Close the audio backends no kit took over.
+        """Close the audio backends no channel on the kit took over.
 
         A stop while the session is still being built (MCP servers
-        connecting, models loading) lands before the kit exists — and the
-        kit's close is what otherwise closes the backend and its AEC.
+        connecting, models loading) lands before its voice channel is on the
+        kit — and that channel's close is what otherwise closes the backend
+        and its AEC.
         """
         for backend in (self._transport, self._backend):
             if backend is None:
@@ -938,7 +1022,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         await self._end_voice_session()
         gc.unfreeze()  # the audio is over: see spare_audio_from_gc
         await self._close_session_models()
-        await self._close_framework()
+        await self._detach_session()
         await self._close_vc_agent()
         await self._close_ai_provider()
         await self._close_image_studio()
@@ -984,19 +1068,20 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             except Exception:
                 logger.exception("cleanup: end_session failed")
 
-    async def _close_framework(self) -> None:
-        """Close roomkit — it cancels in-flight streaming tasks, and
-        VoiceChannel.close() closes the backend (close_providers only gates
-        STT/TTS).  Without a kit, the backends are closed directly."""
-        if not self._kit:
+    async def _detach_session(self) -> None:
+        """Take the session off the app's kit, which stays open
+        (``session_kit``): its sources, its channels — closed, their in-flight
+        turns and streams with them, and VoiceChannel.close() closes the
+        backend (close_providers only gates STT/TTS) —, its background tasks
+        and its hooks.  A stop before the session's voice channel was on the
+        kit closes the audio backends directly."""
+        session, self._session_kit = self._session_kit, None
+        if session is None or not session.owns("voice"):
             await self._close_unowned_backends()
-            return
-        try:
-            logger.info("cleanup: closing roomkit …")
-            await self._kit.close()
-            logger.info("cleanup: roomkit closed")
-        except Exception:
-            logger.exception("cleanup: kit.close() failed")
+        if session is not None:
+            logger.info("cleanup: taking the session off roomkit …")
+            await session.detach()
+            logger.info("cleanup: session taken off roomkit")
 
     async def _close_vc_agent(self) -> None:
         """Close the speak policy's classifier: roomkit leaves it open, and
@@ -1007,8 +1092,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     async def _close_ai_provider(self) -> None:
         """Close the conversation's LLM provider.  Since roomkit 0.115 an
         AIChannel leaves the provider it was handed open (RFC §6.4); this runs
-        after the kit, whose close ends the turns that use it, and after the
-        agent parts that ask it too (classifier, thinker)."""
+        after the session's channels closed, ending the turns that use it,
+        and after the agent parts that ask it too (classifier, thinker)."""
         provider, self._ai_provider = self._ai_provider, None
         if provider is None:
             return
@@ -1058,7 +1143,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._ai_provider = None
         self._vc_agent = None
         self._session = None
-        self._kit = None
+        self._session_kit = None  # the kit itself stays, for the next session
         self._transport = None
         self._backend = None
         self._call_apps = []
@@ -1078,8 +1163,9 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     async def _finalize_event_loop(self) -> None:
         """Let cancelled tasks finish, then clear what MCP/anyio left behind.
 
-        kit.close() cancels VoiceChannel's scheduled tasks, but they need
-        event-loop iterations to actually finalize (receive CancelledError).
+        Closing the session's channels cancels VoiceChannel's scheduled tasks,
+        but they need event-loop iterations to actually finalize (receive
+        CancelledError).
         Yield first, so cleanup_stale_fds() does not kill the timer handles
         those tasks need — they would stay stuck "cancelling" forever and
         accumulate across sessions.  Only FDs the session registered go: the

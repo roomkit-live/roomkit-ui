@@ -65,8 +65,8 @@ async def test_a_realtime_session_is_spared_before_its_microphone_opens(engine):
     frozen = []
 
     class Channel:
-        def __init__(self, *_args, **_kwargs):
-            pass
+        def __init__(self, channel_id, **_kwargs):
+            self.channel_id = channel_id
 
         async def start_session(self, *_args, **_kwargs):
             frozen.append(gc.get_freeze_count())
@@ -74,6 +74,9 @@ async def test_a_realtime_session_is_spared_before_its_microphone_opens(engine):
 
         async def end_session(self, _session):
             frozen.append(gc.get_freeze_count())
+
+        async def close(self):
+            pass
 
     class Store:
         async def room_exists(self, _room_id):
@@ -83,7 +86,13 @@ async def test_a_realtime_session_is_spared_before_its_microphone_opens(engine):
         def __init__(self, telemetry=None, store=None):
             self.store = store or Store()
 
+        def on(self, _event_type):
+            return lambda handler: handler
+
         def register_channel(self, _channel):
+            pass
+
+        def unregister_channel(self, _channel_id):
             pass
 
         async def create_room(self, room_id):

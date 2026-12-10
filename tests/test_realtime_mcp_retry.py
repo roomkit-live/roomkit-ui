@@ -1,6 +1,6 @@
 """The no-MCP retry runs on fresh media, and only when the tools were refused.
 
-A failed attempt's kit.close() closes the channel and with it the provider
+A failed attempt's channel leaves the kit closed, and with it the provider
 and the transport (the transport's AEC too): the retry reused all three,
 so a retried Deepgram session ran without its transport AEC. And any start
 failure — a bad key, the network — triggered the retry: a transient failure
@@ -103,7 +103,7 @@ async def test_a_refused_mcp_schema_retries_on_a_fresh_provider_and_transport(en
 
     assert len(built) == 2
     first, retry = built
-    assert first.provider.closed  # closed with the failed attempt's kit
+    assert first.provider.closed  # closed with the failed attempt's channel
     assert media is retry and not retry.provider.closed
     assert retry.transport is not first.transport
     assert [t["name"] for t in tools] == [BUILTIN_TOOLS[0]["name"]]
@@ -152,8 +152,8 @@ def test_each_attempt_builds_its_own_provider_transport_and_aec(engine):
 
 
 async def test_a_channel_roomkit_refuses_to_build_closes_what_it_was_given(engine, monkeypatch):
-    # Refused before the kit had the channel: closing the kit closed neither
-    # the provider nor the transport and its AEC.
+    # Refused before the kit had the channel: the channel's close reaches
+    # neither the provider nor the transport and its AEC.
     import roomkit
 
     real = roomkit.RealtimeVoiceChannel

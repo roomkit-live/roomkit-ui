@@ -86,9 +86,9 @@ class VCAgent:
         return {name: part for name, part in options.items() if part is not None}
 
     def setup_background(self, kit: Any, ai_channel: Any) -> None:
-        """Give *ai_channel* ``work_in_background`` on *kit*, its tasks run on
-        the worker channel when there is one (the kit then closes the channel,
-        ``close()`` its model)."""
+        """Give *ai_channel* ``work_in_background`` on *kit* (the session's
+        ``SessionKit``), its tasks run on the worker channel when there is one
+        (the session's end then closes the channel, ``close()`` its model)."""
         if not self.background:
             return
         worker = self.worker_channel

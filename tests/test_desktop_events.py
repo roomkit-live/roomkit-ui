@@ -17,6 +17,7 @@ from roomkit.sources import SourceDelivery, SourceStatus
 
 from roomkit_assistant.desktop_events import DesktopEvents, FolderEventSource, decide, show_reports
 from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.session_kit import SessionKit
 
 
 async def _collect(source: FolderEventSource, act: Any, count: int) -> list[InboundMessage]:
@@ -100,7 +101,7 @@ def _engine(*, realtime: bool = False, state: EngineState = EngineState.ACTIVE) 
     return SimpleNamespace(
         state=state,
         is_text=False,
-        _kit=None,
+        _session_kit=None,
         _session=object(),
         _ai_channel=None if realtime else object(),
         _room_id="conversation-1",
@@ -155,19 +156,45 @@ class _Kit:
         return lambda fn: fn
 
 
-async def test_each_live_session_s_kit_gets_one_source(tmp_path) -> None:
+async def test_each_live_session_gets_one_source(tmp_path) -> None:
+    """One kit for the app: what a source is attached to is each session."""
     engine = _engine()
     engine.state_changed = SimpleNamespace(connect=lambda slot: None, disconnect=lambda s: None)
     events = DesktopEvents(engine, tmp_path)
     events.start()
-    first, second = _Kit(), _Kit()
-    for kit in (first, first, second):
-        engine._kit = kit
+    kit = _Kit()
+    first, second = SessionKit(kit), SessionKit(kit)
+    for session in (first, first, second):
+        engine._session_kit = session
         events._on_state(EngineState.ACTIVE)
         await asyncio.sleep(0)
     await events.stop()
-    assert [len(first.attached), len(second.attached)] == [1, 1]
-    assert first.attached[0][0] == "desktop"
+    assert [channel for channel, _source in kit.attached] == ["desktop", "desktop"]
+
+
+async def test_a_session_that_ended_before_its_turn_gets_no_source(tmp_path) -> None:
+    session = SessionKit(_Kit())
+    await session.detach()
+
+    await DesktopEvents(_engine(), tmp_path).attach(session)
+
+    assert session.kit.attached == []
+
+
+async def test_the_sessions_end_takes_its_source_and_hook_off_the_kit(tmp_path) -> None:
+    """The next session attaches its own: nothing of this one stays on the kit."""
+    kit = RoomKit()
+    try:
+        session = SessionKit(kit)
+        await DesktopEvents(_engine(), tmp_path).attach(session)
+        assert set(kit.list_sources()) == {"desktop"}
+
+        await session.detach()
+
+        assert kit.list_sources() == {}
+        assert not kit.hook_engine.remove_global_hook("session:shown")
+    finally:
+        await kit.close()
 
 
 async def test_a_desktop_event_reaches_the_kit_s_agent_as_a_reported_event(tmp_path) -> None:

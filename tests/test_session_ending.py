@@ -69,7 +69,8 @@ async def _voice_channel(engine: Engine, ending: SessionEnding | None) -> VCSess
         return _build_voice_channel(*parts, ending)
 
     vc = await open_session(tts=MockTTSProvider(), reply=["Sure."], build_channel=build)
-    register_session_end(vc.kit, engine, ON)
+    engine._session_settings = ON
+    register_session_end(vc.kit, engine)
     engine._channel, engine._session = vc.voice, vc.session
     await asyncio.sleep(0)  # the channel follows the session from the next turn of the loop
     return vc
@@ -117,8 +118,9 @@ async def _realtime(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
         "roomkit_assistant.engine_realtime.session_ending",
         lambda _settings, *, by_wake_word: SessionEnding(silence_seconds=0.1),
     )
+    engine._session_settings = ON
+    # The app's kit, built for the session, ends it by its own handler.
     await _start_realtime_session(engine)
-    register_session_end(engine._kit, engine, ON)
 
 
 async def _start_realtime_session(engine: Engine) -> None:
@@ -177,3 +179,56 @@ async def test_the_engine_closes_what_roomkit_already_ended(qapp, monkeypatch, c
     assert [record.message for record in caplog.records if record.levelname == "ERROR"] == []
     if engine._cleanup_monitor_task is not None:
         engine._cleanup_monitor_task.cancel()
+    await engine.shutdown()  # the app's kit (the harness's here) closes with it
+
+
+async def test_an_earlier_sessions_end_is_not_this_ones(engine):
+    """The handler is the app's kit's, for its lifetime: an end roomkit reports
+    for another session (an earlier one's, late) leaves this one alone."""
+    from types import SimpleNamespace
+
+    handlers: dict = {}
+
+    class Kit:
+        def on(self, name):
+            return lambda fn: handlers.setdefault(name, fn)
+
+    engine._session_settings = ON
+    engine._session = SimpleNamespace(id="current")
+    register_session_end(Kit(), engine)
+    ended = handlers["voice_session_ended"]
+
+    await ended(SimpleNamespace(data={"session_id": "earlier", "reason": "silence"}))
+    engine._session = None
+    await ended(SimpleNamespace(data={"session_id": "current", "reason": "silence"}))
+    await asyncio.sleep(0)
+    assert (engine.stops, engine.notices) == (0, [])
+
+    engine._session = SimpleNamespace(id="current")
+    await ended(SimpleNamespace(data={"session_id": "current", "reason": "silence"}))
+    await until(lambda: engine.stops == 1)
+    assert engine.notices == ["Session closed after 15s without activity."]
+
+
+async def test_the_next_realtime_session_runs_on_the_same_kit_and_ends_once(engine, monkeypatch):
+    """The watchdog's reconnect, another conversation: the voice channel is
+    the new session's, on the app's kit, and the kit's one handler ends it
+    once — the first session's end is not counted again."""
+    await _realtime(engine, monkeypatch)
+    kit = engine._kit
+    try:
+        await until(lambda: engine.stops == 1)
+        await engine._detach_session()  # what the engine's cleanup does
+        engine._session = None
+
+        await _realtime(engine, monkeypatch)  # no "voice" already registered
+
+        assert engine._kit is kit
+        await until(lambda: engine.stops == 2)
+        await asyncio.sleep(0.3)
+        assert engine.stops == 2
+        assert engine.notices == ["Session closed after 15s without activity."] * 2
+    finally:
+        await engine._detach_session()
+        engine._state = EngineState.IDLE  # its stop only counts
+        await engine.shutdown()

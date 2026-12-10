@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import QObject, Signal
 
 from roomkit_assistant.engine_state import EngineState
-from roomkit_assistant.hooks import register_vc_hooks
+from roomkit_assistant.hooks import register_vc_hooks, register_voice_events
 
 
 class _FakeKit:
@@ -57,6 +57,9 @@ class _FakeEngine(QObject):
         self._speakers = None
         self._partial_buffers = {}
         self._spk_rms_queue = []
+        self._room_id = "conversation"
+        self.notices = []
+        self.session_notice.connect(self.notices.append)
         self.emitted = []
         self.transcription.connect(
             lambda text, role, final, spk: self.emitted.append((text, role, final))
@@ -73,6 +76,7 @@ def _setup():
     engine = _FakeEngine()
     kit = _FakeKit()
     register_vc_hooks(kit, engine)
+    register_voice_events(kit, engine)  # the app's kit's own, once
     return engine, kit
 
 
@@ -121,9 +125,26 @@ async def test_a_tts_error_closes_the_reply():
     before = _hook(kit, "before_tts")
 
     await before("Cut off.", None)
-    await kit.events["tts_error"](SimpleNamespace(data={"provider": "gradium"}))
+    await kit.events["tts_error"](
+        SimpleNamespace(room_id="conversation", data={"provider": "gradium"})
+    )
     await before("After the error.", None)
     assert engine.emitted[-1] == ("After the error.", "assistant", False)
+    assert engine.notices == ["Speech synthesis failed (gradium)"]
+
+
+async def test_another_rooms_speech_failure_is_not_this_sessions():
+    """The kit outlives sessions: a failure in another room says nothing here."""
+    engine, kit = _setup()
+    before = _hook(kit, "before_tts")
+
+    await before("Still speaking.", None)
+    for name in ("tts_error", "stt_error"):
+        await kit.events[name](SimpleNamespace(room_id="elsewhere", data={"provider": "x"}))
+    await before(" And on.", None)
+
+    assert engine.notices == []
+    assert engine.emitted[-1] == ("Still speaking. And on.", "assistant", False)
 
 
 async def test_a_barge_in_cuts_the_reply_and_its_late_end_shows_nothing_twice():

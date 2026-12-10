@@ -59,6 +59,14 @@ class TestProvider(AIProvider):
         self.closed = True
 
 
+def off_the_kit(engine) -> bool:
+    """The session left the app's kit: no hold on it, none of its channels."""
+    kit = engine._kit
+    return engine._session_kit is None and (
+        kit is None or (kit.get_channel("text") is None and kit.get_channel("ai") is None)
+    )
+
+
 @pytest.fixture
 async def setup_text(qapp, monkeypatch):
     monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _: True)
@@ -83,7 +91,7 @@ async def setup_text(qapp, monkeypatch):
 
     yield install
     for eng in engines:
-        await eng.stop()
+        await eng.shutdown()  # the app's kit closes with it
 
 
 async def test_real_channel_streams_before_completion_and_closes_provider(setup_text):
@@ -114,7 +122,8 @@ async def test_real_channel_streams_before_completion_and_closes_provider(setup_
     assert engine.is_text
     assert [m.content for m in provider.contexts[0].messages] == ["Salut"]
     await engine.stop()
-    assert provider.closed and engine._kit is None
+    assert provider.closed and off_the_kit(engine)
+    assert engine._kit is not None  # the app's, for the next session
 
 
 async def test_typed_turns_run_on_the_text_chats_own_model(setup_text, monkeypatch):
@@ -214,7 +223,7 @@ async def test_stop_during_setup_and_refuse_duplicate_send(setup_text, monkeypat
     assert engine._room_id == "first"
     await asyncio.wait_for(engine.stop(), 3)
     await asyncio.wait_for(task, 3)
-    assert engine.state == EngineState.IDLE and engine._kit is None
+    assert engine.state == EngineState.IDLE and off_the_kit(engine)
     assert provider.contexts == []
 
 
@@ -361,7 +370,7 @@ async def test_full_stop_can_take_over_a_response_cancellation(setup_text, monke
     await asyncio.sleep(0)
     release.set()
     await asyncio.wait_for(asyncio.gather(task, cancel, close), 3)
-    assert engine.state == EngineState.IDLE and engine._kit is None
+    assert engine.state == EngineState.IDLE and off_the_kit(engine)
     assert provider.closed and not engine.text_session_open
 
 
@@ -378,10 +387,83 @@ async def test_live_and_changed_configuration_close_the_text_session(setup_text,
 
     async def live(_):
         assert second.closed
-        assert engine._kit is None
+        assert off_the_kit(engine)
         engine._enter_active()
 
     monkeypatch.setattr(engine, "_start_realtime", live)
     await engine.start(SETTINGS, conversation_id="thread", resume_context="Written turns")
     assert not engine.is_text and engine.state == EngineState.ACTIVE
     assert "Written turns" in engine._compose_session_prompt(SETTINGS)
+
+
+class PricedProvider(TestProvider):
+    """Answers whole, its usage on the response (ON_AI_RESPONSE's)."""
+
+    __test__ = False
+
+    @property
+    def supports_streaming(self):
+        return False
+
+    async def generate(self, context):
+        self.contexts.append(context)
+        return AIResponse(content="Bonjour !", usage={"input_tokens": 10, "output_tokens": 2})
+
+
+async def test_each_text_session_on_the_apps_kit_counts_its_replies_once(setup_text, monkeypatch):
+    """Stop then start, then another conversation: one kit, and each
+    session's hooks and channels its own — a usage hook left behind would
+    count the next replies twice."""
+    engine = setup_text(PricedProvider())
+    counted, finals = [], []
+    accumulate = engine._accumulate_usage
+
+    def count(usage, **options):
+        counted.append(usage["input_tokens"])
+        accumulate(usage, **options)
+
+    monkeypatch.setattr(engine, "_accumulate_usage", count)
+    engine.transcription.connect(lambda text, role, final, _s: final and finals.append(text))
+    await engine.start(SETTINGS, text="Un", conversation_id="first")
+    kit = engine._kit
+    await engine.stop()
+    setup_text(PricedProvider(), engine)
+    await engine.start(SETTINGS, text="Deux", conversation_id="first")
+    setup_text(PricedProvider(), engine)
+    await engine.start(SETTINGS, text="Trois", conversation_id="second")
+
+    assert engine._kit is kit
+    assert counted == [10, 10, 10]
+    assert finals == ["Bonjour !"] * 3
+
+
+async def test_the_apps_kit_is_rebuilt_only_when_its_store_or_telemetry_change(
+    setup_text, monkeypatch
+):
+    from roomkit import RoomKit
+
+    closed = []
+    close = RoomKit.close
+
+    async def recorded(kit):
+        closed.append(kit)
+        await close(kit)
+
+    monkeypatch.setattr(RoomKit, "close", recorded)
+    engine = setup_text(TestProvider())
+    await engine.start(SETTINGS, text="Un", conversation_id="a")
+    first = engine._kit
+    await engine.stop()
+    setup_text(TestProvider(), engine)
+    await engine.start({**SETTINGS, "system_prompt": "Autre"}, text="Deux", conversation_id="a")
+    assert engine._kit is first and closed == []
+    await engine.stop()
+    setup_text(TestProvider(), engine)
+    remembered = {**SETTINGS, "conversation_memory": True}
+    await engine.start(remembered, text="Trois", conversation_id="a")
+    second = engine._kit
+    assert second is not first and closed == [first]
+
+    await engine.shutdown()  # the app quits
+
+    assert engine._kit is None and closed == [first, second]

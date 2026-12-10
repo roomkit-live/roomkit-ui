@@ -13,8 +13,9 @@ acts only on their yes.
   ``high`` priority, ``fyi-`` at ``low``. A downloads folder reports each
   file once it has finished downloading (``files.download_finished``, with
   its absolute path, which the file tools take).
-- :class:`DesktopEvents` attaches one to each Live session's kit
-  (``kit.attach_source(..., delivery=...)``); the kit's close detaches it.
+- :class:`DesktopEvents` attaches one to each Live session on the app's kit
+  (``attach_source(..., delivery=...)`` through its ``SessionKit``); the
+  session's end detaches it.
   :func:`decide` is the app's choice for each event: to the session's agent
   after the speech under way (``wait_for_idle``), a ``low`` one silent (shown
   in the room, read by no agent), none outside a Live session.
@@ -235,7 +236,8 @@ def decide(engine: Any, message: InboundMessage) -> SourceDelivery | None:
 def show_reports(engine: Any, kit: Any) -> None:
     """Show each report the session's room stores in the chat, once the room
     broadcast it (RFC §10.1.2 rule 1): what the user sees is the room's
-    record, a hook's silence or block included."""
+    record, a hook's silence or block included. *kit* is the session's
+    ``SessionKit``, which removes the hook at its end."""
 
     @kit.hook(HookTrigger.AFTER_BROADCAST, HookExecution.ASYNC)
     async def _shown(event: Any, context: Any) -> None:
@@ -249,7 +251,7 @@ def show_reports(engine: Any, kit: Any) -> None:
 
 class DesktopEvents:
     """The app's desktop events: a folder source attached to each Live
-    session's kit, which detaches it when it closes."""
+    session (its ``SessionKit``), whose end detaches it."""
 
     def __init__(
         self, engine: Any, folder: Path | None = None, downloads: Path | None = None
@@ -277,28 +279,33 @@ class DesktopEvents:
         await asyncio.gather(*self._tasks, return_exceptions=True)
 
     def _on_state(self, state: str) -> None:
-        kit = self._engine._kit
-        if state != EngineState.ACTIVE or self._engine.is_text or kit is None:
+        session = self._engine._session_kit
+        if state != EngineState.ACTIVE or self._engine.is_text or session is None:
             return
-        if kit is self._attached_to:
-            return  # this session's kit holds it already
-        self._attached_to = kit
-        task = asyncio.ensure_future(self.attach(kit))
+        if session is self._attached_to:
+            return  # this session holds them already
+        self._attached_to = session
+        task = asyncio.ensure_future(self.attach(session))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    async def attach(self, kit: Any) -> None:
-        """Attach fresh folder sources to *kit*, each event delivered as
-        :func:`decide` says."""
+    async def attach(self, session: Any) -> None:
+        """Attach fresh folder sources to *session* (a ``SessionKit``), each
+        event delivered as :func:`decide` says; its end detaches them. A
+        session that ended meanwhile gets none."""
+        if session.detached:
+            return
         sources = []
         if self._folder is not None:
             sources.append((SOURCE_ID, FolderEventSource(self._folder)))
         if self._downloads is not None:
             sources.append((DOWNLOADS_CHANNEL, FolderEventSource(self._downloads, downloads=True)))
         try:
-            show_reports(self._engine, kit)
+            show_reports(self._engine, session)
             for channel_id, source in sources:
-                await kit.attach_source(
+                if session.detached:
+                    return  # it ended while the source before attached
+                await session.attach_source(
                     channel_id,
                     source,
                     delivery=lambda message: decide(self._engine, message),

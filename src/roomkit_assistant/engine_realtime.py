@@ -40,7 +40,7 @@ from roomkit_assistant.realtime_providers import (
     realtime_sample_rate,
     transport_audio_profile,
 )
-from roomkit_assistant.session_ending import register_session_end, session_ending
+from roomkit_assistant.session_ending import session_ending
 from roomkit_assistant.session_models import realtime_models
 from roomkit_assistant.toolset import ToolSet, tool_search_options
 
@@ -118,8 +118,8 @@ class RealtimeMixin:
                 self.session_notice.emit(REALTIME_DIARIZATION_NOTICE)  # type: ignore[attr-defined]
 
             # Provider, transport and pipeline are built once per attempt: a
-            # failed attempt's kit.close() closes all three (the transport's
-            # AEC with it), so a retry must not reuse any of them.
+            # failed attempt's channel closes all three as it leaves the kit
+            # (the transport's AEC with it), so a retry must not reuse any.
             def build_media() -> _RealtimeMedia:
                 return self._build_realtime_media(settings, provider_name, aec_mode)
 
@@ -160,11 +160,10 @@ class RealtimeMixin:
             )
 
             register_realtime_hooks(
-                self._kit,
+                self._session_kit,  # type: ignore[attr-defined]
                 self,
                 full_duplex=bool(getattr(media.provider, "full_duplex", False)),
             )
-            register_session_end(self._kit, self, settings)
 
             self._spk_rms_queue.clear()  # type: ignore[attr-defined]
             self._spk_timer.start()  # type: ignore[attr-defined]
@@ -209,7 +208,7 @@ class RealtimeMixin:
     ) -> _RealtimeMedia:
         """Build what one start attempt connects: provider, transport, pipeline.
 
-        Fresh each attempt — the previous attempt's kit.close() closed them.
+        Fresh each attempt — the previous attempt's channel closed them.
         """
         from roomkit.voice.backends import LocalAudioBackend
 
@@ -383,17 +382,23 @@ class RealtimeMixin:
         skills: Any = None,
         tool_options: dict[str, Any] | None = None,
     ) -> Any:
-        """Create the room and start a realtime session; raise what refused it."""
+        """Put the channel on the app's kit, in the session's room, and start
+        a realtime session; raise what refused it.
+
+        *RoomKit* builds the app's kit when it has none yet.
+        """
         from roomkit_assistant.memory import ensure_room, memory_recap
 
-        owned = False  # whether the kit closes the provider and the transport
+        session: Any = None
+        owned = False  # whether the channel closes the provider and the transport
         try:
-            self._kit, store = self._build_kit(RoomKit, settings)  # type: ignore[attr-defined]
-            await ensure_room(self._kit, self._room_id, channels=("voice",))  # type: ignore[attr-defined]
+            session, store = await self._attach_session(RoomKit, settings)  # type: ignore[attr-defined]
+            kit = session.kit
+            await ensure_room(kit, self._room_id, channels=("voice",))
             if store is not None and system_prompt is not None and not self._memory_recap:
                 # Realtime context lives server-side and starts blank — the
                 # recap is the only way previous sessions reach the provider.
-                self._memory_recap = await memory_recap(self._kit, self._room_id)  # type: ignore[attr-defined]
+                self._memory_recap = await memory_recap(kit, self._room_id)
                 system_prompt = self._session_prompt()  # type: ignore[attr-defined]
             self._channel = RealtimeVoiceChannel(  # type: ignore[attr-defined]
                 "voice",
@@ -418,9 +423,9 @@ class RealtimeMixin:
             self._live_images_reason = (  # type: ignore[attr-defined]
                 "" if _injects_images(provider) else "This voice cannot see images."
             )
-            self._kit.register_channel(self._channel)  # type: ignore[attr-defined]
+            session.register_channel(self._channel)
             owned = True
-            await self._kit.attach_channel(self._room_id, "voice")  # type: ignore[attr-defined]
+            await kit.attach_channel(self._room_id, "voice")
             metadata: dict[str, Any] = {}
             if provider_config:
                 metadata["provider_config"] = provider_config
@@ -439,19 +444,18 @@ class RealtimeMixin:
                 metadata=metadata or None,
             )
         except Exception:
-            # Closing the kit closes the channel, and with it the provider and
-            # the transport: an attempt's media never serves another one.  A
-            # channel roomkit refused to build (a tool's name) is not the kit's.
-            for media in () if owned else (provider, transport):
-                try:
-                    await media.close()
-                except Exception:
-                    logger.debug("Closing a refused attempt's media failed", exc_info=True)
-            try:
-                await self._kit.close()  # type: ignore[attr-defined]
-            except Exception:
-                logger.debug("kit.close() after a failed start failed", exc_info=True)
-            self._kit = None  # type: ignore[attr-defined]
+            # The channel leaves the kit closed, and the provider and the
+            # transport with it: an attempt's media never serves another one.
+            # A channel roomkit refused to build (a tool's name) is not the
+            # kit's, nor is its media.
+            if owned:
+                await session.drop_channel("voice")
+            else:
+                for media in (provider, transport):
+                    try:
+                        await media.close()
+                    except Exception:
+                        logger.debug("Closing a refused attempt's media failed", exc_info=True)
             self._channel = None  # type: ignore[attr-defined]
             raise
 

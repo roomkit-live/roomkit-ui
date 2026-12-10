@@ -15,6 +15,7 @@ class _FakeChannel:
     last_kwargs: dict = {}
 
     def __init__(self, channel_id, **kwargs):
+        self.channel_id = channel_id
         _FakeChannel.last_kwargs = kwargs
 
     async def start_session(self, room_id, participant_id, connection=None, metadata=None):
@@ -29,6 +30,9 @@ class _FakeStore:
 class _FakeKit:
     def __init__(self, telemetry=None, store=None):
         self.store = store or _FakeStore()
+
+    def on(self, _event_type):
+        return lambda handler: handler
 
     def register_channel(self, channel):
         pass

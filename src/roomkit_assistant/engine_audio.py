@@ -106,7 +106,9 @@ def local_audio_backend(**kwargs: Any) -> Any:
 
 
 def build_telemetry(settings: dict | None):
-    """The session's telemetry config from settings, or ``None`` for the noop default.
+    """The app's kit's telemetry config from settings, or ``None`` for the noop
+    default.  The kit lives until the app quits, or until these settings
+    change (``engine.kit_config``): its spans leave as the batch exports them.
 
     Since roomkit 0.112 a span reads an error's class alone and leaves the
     addresses out, unless ``record_sensitive_data`` (Settings → Diagnostics →

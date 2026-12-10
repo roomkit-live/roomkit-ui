@@ -59,7 +59,7 @@ from roomkit_assistant.hooks import register_tool_intents, register_vc_hooks
 from roomkit_assistant.memory import session_window
 from roomkit_assistant.missing_key import MissingKeyError
 from roomkit_assistant.providers import create_ai_provider, llm_settings
-from roomkit_assistant.session_ending import register_session_end, session_ending
+from roomkit_assistant.session_ending import session_ending
 from roomkit_assistant.session_models import built_with, voice_channel_models
 from roomkit_assistant.speaker_naming import (
     NAME_SPEAKER_TOOL,
@@ -429,21 +429,22 @@ class VoiceChannelMixin:
         tts_filter: Any,
         llm_provider_name: str,
     ) -> Any:
-        """Build the kit, attach both channels to the durable room, register
-        the hooks.  Returns the voice channel's binding."""
+        """Put both channels on the app's kit, attach them to the durable
+        room, register the hooks: all of it the session's, taken off at its
+        end (``session_kit``).  Returns the voice channel's binding."""
         from roomkit import RoomKit
         from roomkit.models import ChannelCategory
 
         from roomkit_assistant.memory import ensure_room, memory_recap
 
-        kit, store = self._build_kit(RoomKit, settings)  # type: ignore[attr-defined]
-        self._kit = kit  # type: ignore[attr-defined]
-        kit.register_channel(voice)
-        kit.register_channel(ai_channel)
+        session, store = await self._attach_session(RoomKit, settings)  # type: ignore[attr-defined]
+        kit = session.kit
+        session.register_channel(voice)
+        session.register_channel(ai_channel)
         # The agent itself does the work, or its worker, in a room of its
         # own, with the session's tools (ToolSet.turn_config); its result
         # comes back as a turn the agent speaks.
-        self._vc_agent.setup_background(kit, ai_channel)
+        self._vc_agent.setup_background(session, ai_channel)
         await ensure_room(kit, self._room_id, channels=("voice", "ai"))
         if store is not None and not self._memory_recap:
             # The AI reads this session's turns only (memory.session_window):
@@ -458,12 +459,11 @@ class VoiceChannelMixin:
         # No tools in the binding's metadata: they come with each turn
         # (ToolSet.turn_config), in this room and in a background task's.
         await kit.attach_channel(self._room_id, "ai", category=ChannelCategory.INTELLIGENCE)
-        register_vc_hooks(kit, self, tts_filter=tts_filter)
-        register_tool_intents(kit, self._tool_intents)
-        register_agent_hooks(kit, self)
-        register_session_end(kit, self, settings)
+        register_vc_hooks(session, self, tts_filter=tts_filter)
+        register_tool_intents(session, self._tool_intents)
+        register_agent_hooks(session, self)
         if llm_provider_name == "local":
-            register_local_tool_hint(kit, self.error_occurred.emit)  # type: ignore[attr-defined]
+            register_local_tool_hint(session, self.error_occurred.emit)  # type: ignore[attr-defined]
         return voice_binding
 
     def _build_vc_backend(self, settings: dict, aec: Any, output_sample_rate: int) -> Any:
