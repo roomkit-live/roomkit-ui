@@ -47,6 +47,36 @@ class ConversationHistory(QObject):
         self._title_timer = QTimer(self)
         self._title_timer.setSingleShot(True)
         self._title_timer.timeout.connect(self._start_title)
+        # What the running session runs, kept with its conversation once its
+        # info arrives (usage and personality may come before it).
+        self._session: dict = {}
+        self._details_changed = False
+
+    def session_started(self) -> None:
+        """A new session: the last one's details stay until it says what it runs."""
+        self._session = {}
+
+    def note_session(self, **parts: object) -> None:
+        """Keep what the running session runs (``info``, ``cost``,
+        ``attitude``) with its conversation: saved with it, the session panel
+        shows them once the session is over."""
+        self._session.update(parts)
+        if self.current is not None and "info" in self._session:
+            self.current.details = dict(self._session)
+            self._details_changed = True
+
+    def saved_details(self) -> dict:
+        """The open conversation's last session, while none runs: {} otherwise."""
+        if self.current is None or self.window._engine.state not in (
+            EngineState.IDLE,
+            EngineState.ERROR,
+        ):
+            return {}
+        return self.current.details
+
+    def _show_title(self, title: str) -> None:
+        self.window._header.set_conversation(title)
+        self.window._header.set_details_available(bool(self.saved_details()))
 
     @property
     def busy(self) -> bool:
@@ -72,7 +102,7 @@ class ConversationHistory(QObject):
         self._title_settings = dict(settings)
         self._title_role = "text" if typed else "conversation"
         self._title_attempted.discard(self.current.id)
-        self.window._header.set_conversation(self.current.title)
+        self._show_title(self.current.title)
         return self.current.id, conversation_context(self.current.entries)
 
     def suggest_title(self, *, ended: bool = False) -> None:
@@ -151,7 +181,7 @@ class ConversationHistory(QObject):
             conversation.title, conversation.title_source = previous
             raise
         if self.current and self.current.id == conversation_id:
-            self.window._header.set_conversation(conversation.title)
+            self._show_title(conversation.title)
         if not self.drawer.isHidden():
             self._refresh()
 
@@ -226,7 +256,7 @@ class ConversationHistory(QObject):
             self.window._controls.clear_draft()
             self.window._chat.reset()
             self.window._active_app_widgets.clear()
-            self.window._header.set_conversation("")
+            self._show_title("")
         if (task := self._title_tasks.pop(conversation_id, None)) is not None:
             task.cancel()
         if self._title_pending is not None and self._title_pending[0] == conversation_id:
@@ -264,10 +294,11 @@ class ConversationHistory(QObject):
         if self.current is None:
             return
         entries = self.window._chat.snapshot()
-        if entries == self.current.entries:
+        if entries == self.current.entries and not self._details_changed:
             self.store.retry_unsaved()
             return
         self.current.update(entries)
+        self._details_changed = False
         try:
             self.store.save(self.current)
         except Exception:
@@ -280,7 +311,7 @@ class ConversationHistory(QObject):
                 )
         else:
             self.store.retry_unsaved()
-        self.window._header.set_conversation(self.current.title)
+        self._show_title(self.current.title)
 
         if not self.drawer.isHidden():
             self._refresh()
@@ -338,7 +369,7 @@ class ConversationHistory(QObject):
         self.window._controls.clear_draft()
         self.window._chat.reset()
         self.window._active_app_widgets.clear()
-        self.window._header.set_conversation("")
+        self._show_title("")
         self.drawer.dismiss()
 
     def select(self, conversation_id: str) -> None:
@@ -363,5 +394,5 @@ class ConversationHistory(QObject):
         self.current = conversation
         self.window._controls.clear_draft()
         self.window._active_app_widgets.clear()
-        self.window._header.set_conversation(conversation.title)
+        self._show_title(conversation.title)
         self.drawer.dismiss()

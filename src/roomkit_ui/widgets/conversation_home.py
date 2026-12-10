@@ -56,6 +56,7 @@ class ConversationHeader(QWidget):
     """Keep navigation within reach without taking space from the conversation."""
 
     history_requested = Signal()
+    details_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -89,11 +90,36 @@ class ConversationHeader(QWidget):
         )
         layout.addWidget(self._title, 1)
         layout.addStretch()
+        # What the conversation's last session ran, once it is over: Live and
+        # a written reply show theirs in the session bar while they run.
+        self._details = KeyboardButton()
+        self._details.setFixedSize(40, 40)
+        self._details.setIconSize(QSize(20, 20))
+        self._details.setCursor(Qt.PointingHandCursor)
+        self._details.setAccessibleName("Session details")
+        self._details.setToolTip("Session details")
+        themed_style(
+            self._details,
+            lambda c: (
+                "QPushButton { background: transparent; border: 1px solid transparent;"
+                " border-radius: 14px; padding: 0; }"
+                f"QPushButton:hover {{ background: {c['BG_SECONDARY']}; }}"
+                'QPushButton[keyboardFocus="true"] {'
+                f" border-color: {c['ACCENT_BRAND']}; }}"
+            ),
+        )
+        self._details.clicked.connect(self.details_requested.emit)
+        self._details.hide()
+        layout.addWidget(self._details)
 
         bind_theme(self, self._refresh_icon)
 
     def _refresh_icon(self) -> None:
         self._history.setIcon(svg_icon("sidebar", colors()["TEXT_SECONDARY"], 20))
+        self._details.setIcon(svg_icon("information-circle", colors()["TEXT_SECONDARY"], 20))
+
+    def set_details_available(self, available: bool) -> None:
+        self._details.setVisible(available)
 
     def set_conversation(self, title: str) -> None:
         self._title.setText(self._title.fontMetrics().elidedText(title, Qt.ElideRight, 310))

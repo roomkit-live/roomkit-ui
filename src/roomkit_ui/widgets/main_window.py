@@ -114,6 +114,7 @@ class MainWindow(QMainWindow):
         self._header.history_requested.connect(self._history.show)
         self._info_bar.history_requested.connect(self._history.show)
         self._info_bar.details_requested.connect(self._show_session_details)
+        self._header.details_requested.connect(self._show_session_details)
 
         # ── Signals ──
         self._controls.start_requested.connect(self._on_start)
@@ -395,6 +396,7 @@ class MainWindow(QMainWindow):
         if state == EngineState.CONNECTING:
             if not self._engine.text_session_open:
                 self._session_drawer.clear_session()
+                self._history.session_started()
             if text_mode:
                 self._header.setVisible(not self._engine.text_session_open)
                 self._chat.set_text_pending(True)
@@ -440,6 +442,7 @@ class MainWindow(QMainWindow):
         elif state == EngineState.STOPPING:
             self._loading.stop()
             self._vu.stop()
+        self._header.set_details_available(bool(self._history.saved_details()))
 
     def _on_transcription(
         self, text: str, role: str, is_final: bool, speaker_name: str = ""
@@ -481,10 +484,15 @@ class MainWindow(QMainWindow):
     def _on_session_info(self, info: dict) -> None:
         if self._engine.state in (EngineState.CONNECTING, EngineState.ACTIVE):
             self._session_drawer.set_session(info)
+            self._history.note_session(info=info)
 
     def _show_session_details(self) -> None:
         if self._engine.state in (EngineState.ACTIVE, EngineState.READY):
             self._session_drawer.present(self._info_bar._details_button)
+        elif details := self._history.saved_details():
+            # A conversation whose session is over: what its last one ran.
+            self._session_drawer.show_saved(details)
+            self._session_drawer.present(self._header._details)
 
     def _on_session_cost(self, payload: dict) -> None:
         if self._engine.state in (
@@ -494,10 +502,12 @@ class MainWindow(QMainWindow):
             EngineState.STOPPING,
         ):
             self._session_drawer.update_cost(payload)
+            self._history.note_session(cost=dict(payload))
 
     def _on_attitude_changed(self, description: str) -> None:
         if self._engine.state in (EngineState.CONNECTING, EngineState.ACTIVE, EngineState.READY):
             self._session_drawer.set_attitude(description)
+            self._history.note_session(attitude=description)
 
     def _on_mcp_status(self, message: str) -> None:
         self._chat.add_info(message)

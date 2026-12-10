@@ -91,7 +91,7 @@ src/roomkit_ui/
 ├── session_ending.py    # A session that ends by itself: roomkit's session_ending option (wake-word sessions only), then the engine's stop
 ├── cleanup.py           # qasync timer/FD cleanup after MCP disconnect, registered_fds()
 ├── memory.py            # Room-scoped SQLite store, fenced resume context, recall_conversations tool
-├── conversations.py     # Local catalogue + display snapshots; one RoomKit room per thread
+├── conversations.py     # Local catalogue + display snapshots + last session's details; one RoomKit room per thread
 ├── conversation_titles.py # Bounded title summary through the configured text provider
 ├── aec_dump.py          # AEC dump for roomkit's offline bench (ROOMKIT_AEC_DUMP=<dir>, realtime only)
 ├── cli_tools.py         # CLI tool manager: schema build + dispatch (mirrors MCPManager)
@@ -166,7 +166,7 @@ src/roomkit_ui/
     ├── mcp_app_wrapper.py # Wrapper page: QWebChannel bridge + app iframe
     ├── vu_meter.py        # Compact violet waveform; mic mute preserves playback activity
     ├── session_info.py    # Minimal Live header with history and session-panel actions
-    ├── session_drawer.py  # Active models by role, usage and searchable tools (a section per source) and skills; live updates
+    ├── session_drawer.py  # Active models by role, usage and searchable tools (a section per source) and skills; live updates; a conversation's last session (show_saved)
     ├── hotkey_button.py   # Interactive hotkey capture widget
     ├── dictation_log.py   # Dictation event log window
     ├── voice_name_dialog.py # "Who is this?" when a voice's name is clicked in the chat

@@ -318,7 +318,11 @@ enrolled with this model) it answers no one, and the chat says why.
   token usage and cost, tools, skills, assistant behavior and unavailable integrations.
   Search names or descriptions; expand entries to read their full descriptions.
   Updates preserve the search and expanded entries. Opening the panel leaves audio
-  running and the transcript's layout intact; hangup closes and clears it.
+  running and the transcript's layout intact; hangup closes and clears it. A written
+  reply's session has the same icon while it is open. Once a session is over, Live or
+  written, the conversation keeps what it ran: its header's information icon opens the
+  panel on that last session (models, personality, usage, tools and skills), from
+  history too.
 - **Activity in Live**: compact rows show each tool's readable name and actual state
   (working, done, failed or stopped). Click a row to inspect its input and result;
   details are selectable plain text, with a bounded preview for large outputs.

@@ -242,7 +242,8 @@ class SessionDrawer(SlidingPanel):
         self._attitude = _label()
         summary.addWidget(self._attitude)
         summary.addSpacing(8)
-        summary.addWidget(self._section("Usage so far"))
+        self._usage_heading = self._section("Usage so far")
+        summary.addWidget(self._usage_heading)
         self._usage = _label("No usage reported yet", "sessionValue")
         summary.addWidget(self._usage)
         layout.addWidget(self._overview)
@@ -379,11 +380,22 @@ class SessionDrawer(SlidingPanel):
     def update_cost(self, payload: dict) -> None:
         self._usage.setText(_usage_summary(payload) or "No usage reported yet")
 
+    def show_saved(self, details: dict) -> None:
+        """What a conversation's last session ran, saved with it: the same
+        panel, read once the session is over."""
+        self.clear_session()
+        self.set_session(details["info"])
+        self._mode.setText(f"Last session · {self._mode.text()}")
+        self._usage_heading.setText("Usage")
+        self.update_cost(details.get("cost") or {})
+        self.set_attitude(details.get("attitude", ""))
+
     def clear_session(self) -> None:
         self.dismiss(immediate=True)
         self._clear_catalogue()
         self._search.clear()
         self._mode.setText("Session is starting…")
+        self._usage_heading.setText("Usage so far")
         self._clear_models()
         self.set_attitude("")
         self._usage.setText("No usage reported yet")

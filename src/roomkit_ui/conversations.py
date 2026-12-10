@@ -24,6 +24,26 @@ logger = logging.getLogger(__name__)
 _LEGACY_IMPORT = "legacy-messages-only-v1"
 
 
+def _decode_details(raw: object) -> dict:
+    """A thread's saved session details; {} when absent or unreadable, which
+    never keeps the conversation itself from opening."""
+    try:
+        details = json.loads(raw) if isinstance(raw, str) else {}
+    except ValueError:
+        return {}
+    if not isinstance(details, dict) or not isinstance(details.get("info"), dict):
+        return {}
+    cost = details.get("cost", {})
+    if not isinstance(cost, dict) or any(
+        value is not None and (isinstance(value, bool) or not isinstance(value, int | float))
+        for value in cost.values()
+    ):
+        details.pop("cost", None)
+    if not isinstance(details.get("attitude", ""), str):
+        details.pop("attitude", None)
+    return details
+
+
 def _decode_entries(raw: str) -> list[dict]:
     """Reject a damaged snapshot before the UI replaces the open conversation."""
     entries = json.loads(raw)
@@ -69,6 +89,9 @@ class Conversation:
     entries: list[dict] = field(default_factory=list)
     persistent: bool = True
     title_source: str = "fallback"
+    # What its last session ran (the session panel's info, usage and
+    # personality), shown once the session is over; {} before any.
+    details: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.title_source == "fallback" and self.title not in (
@@ -150,22 +173,26 @@ class ConversationStore:
             "CREATE TABLE IF NOT EXISTS ui_conversations ("
             "id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL, "
             "updated_at TEXT NOT NULL, entries TEXT NOT NULL, "
-            "title_source TEXT NOT NULL DEFAULT 'fallback')"
+            "title_source TEXT NOT NULL DEFAULT 'fallback', "
+            "details TEXT NOT NULL DEFAULT '{}')"
         )
-        if "title_source" not in {
-            row[1] for row in connection.execute("PRAGMA table_info(ui_conversations)")
-        }:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(ui_conversations)")}
+        if "title_source" not in columns:
             connection.execute(
                 "ALTER TABLE ui_conversations ADD COLUMN "
                 "title_source TEXT NOT NULL DEFAULT 'fallback'"
             )
+        if "details" not in columns:
+            connection.execute(
+                "ALTER TABLE ui_conversations ADD COLUMN details TEXT NOT NULL DEFAULT '{}'"
+            )
         connection.execute(
             "INSERT INTO ui_conversations "
-            "(id, title, created_at, updated_at, entries, title_source) "
-            "VALUES (?, ?, ?, ?, ?, ?) "
+            "(id, title, created_at, updated_at, entries, title_source, details) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(id) DO UPDATE SET title=excluded.title, "
             "updated_at=excluded.updated_at, entries=excluded.entries, "
-            "title_source=excluded.title_source",
+            "title_source=excluded.title_source, details=excluded.details",
             (
                 conversation.id,
                 conversation.title,
@@ -173,6 +200,7 @@ class ConversationStore:
                 conversation.updated_at,
                 json.dumps(conversation.entries, ensure_ascii=False),
                 conversation.title_source,
+                json.dumps(conversation.details, ensure_ascii=False),
             ),
         )
 
@@ -216,6 +244,7 @@ class ConversationStore:
         if not rows:
             return None
         row = rows[0]
+        # Columns in the order they were added: title_source, then details.
         return Conversation(
             row[0],
             row[1],
@@ -223,6 +252,7 @@ class ConversationStore:
             row[3],
             _decode_entries(row[4]),
             title_source=row[5] if len(row) > 5 else "fallback",
+            details=_decode_details(row[6]) if len(row) > 6 else {},
         )
 
     async def delete(self, conversation_id: str) -> None:
