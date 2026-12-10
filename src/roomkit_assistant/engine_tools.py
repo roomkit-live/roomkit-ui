@@ -236,7 +236,7 @@ class ToolMixin:
 
     async def _recall_conversations(self, arguments: dict[str, Any]) -> str:
         """Search every conversation in the history but this session's words
-        (``memory.recall_conversations``), with the session's kit and store.
+        (``memory.recall_conversations``), with the app's kit and its store.
 
         The history's titles are read off the loop, where a session's audio runs.
         """

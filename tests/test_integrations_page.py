@@ -215,7 +215,8 @@ def test_all_integration_edits_survive_tabs_live_theme_and_close(panel, qapp):
     panel.reject()
     saved = load_settings()
     for key, value in expected.items():
-        if key.startswith(("tool_search", "web_search", "file_tool")):  # not JSON
+        not_json = ("tool_search", "web_search", "file_tool", "desktop_events")
+        if key.startswith(not_json):
             assert str(saved[key]) == str(value)
         else:
             assert json.loads(saved[key]) == json.loads(value)

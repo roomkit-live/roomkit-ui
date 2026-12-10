@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from PySide6.QtCore import Qt
@@ -10,6 +11,7 @@ from PySide6.QtGui import QColor, QImage, QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from roomkit.voice.capture import MockCaptureSource
+from roomkit.voice.realtime.mock import MockRealtimeProvider, MockRealtimeTransport
 from roomkit.voice.stt import MockSTTProvider
 
 from roomkit_assistant import stt_engine, stt_sessions
@@ -76,7 +78,7 @@ class Capture:
 
     async def open(self):
         self.opens += 1
-        self.engine._kit = self
+        self.engine._channel = self
         await self.ready.wait()
         return True
 
@@ -256,7 +258,42 @@ def test_live_and_text_replies_prevent_dictation(window, state):
     window._on_state_changed(EngineState.IDLE)
 
 
-async def test_offline_roomkit_capture_flushes_all_audio_on_finish(qapp, monkeypatch):
+@pytest.fixture
+def no_dictation_kit(monkeypatch):
+    constructor = Mock(side_effect=AssertionError("Dictation opened a RoomKit"))
+    monkeypatch.setattr("roomkit.RoomKit", constructor)
+    yield
+    constructor.assert_not_called()
+
+
+async def test_openai_capture_reaches_only_the_draft_and_releases_audio(
+    window, settings, monkeypatch, no_dictation_kit
+):
+    settings.update(stt_provider="openai", openai_api_key="test-only")
+    provider = MockRealtimeProvider()
+    transport = MockRealtimeTransport()
+    monkeypatch.setattr("roomkit.providers.openai.OpenAIRealtimeProvider", lambda **_: provider)
+    monkeypatch.setattr("roomkit.voice.backends.LocalAudioBackend", lambda **_: transport)
+    stop = AsyncMock()
+    monkeypatch.setattr(transport, "stop_listening", stop, raising=False)
+
+    window._controls._dictation_button.click()
+    await until(lambda: window._stt.state is DictationState.RECORDING)
+    session = window._stt._session
+    await provider.simulate_transcription(session, "Un brouillon", role="user")
+    window._controls._dictation_button.click()
+    await until(lambda: not window._stt.busy)
+
+    stop.assert_awaited_once_with(session)
+    assert window._controls._input.toPlainText() == "Un brouillon"
+    assert window._history.current is None and window._chat.snapshot() == []
+    assert [call.method for call in provider.calls].count("close") == 1
+    assert [call.method for call in transport.calls].count("close") == 1
+
+
+async def test_offline_roomkit_capture_flushes_all_audio_on_finish(
+    qapp, monkeypatch, no_dictation_kit
+):
     source = MockCaptureSource()
     provider = MockSTTProvider(["les derniers mots"], streaming=False)
     backend = local_audio_backend(input_sample_rate=16000, source=source)
@@ -341,7 +378,7 @@ async def test_cancel_while_startup_cleans_up_still_waits_for_the_microphone(win
     capture.closed.clear()
 
     async def failed_start():
-        window._stt._kit = capture
+        window._stt._channel = capture
         return False
 
     monkeypatch.setattr(window._stt, "_open_session", failed_start)

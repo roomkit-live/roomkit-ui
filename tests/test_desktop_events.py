@@ -15,8 +15,10 @@ from roomkit.models.enums import ChannelCategory
 from roomkit.providers.ai.mock import MockAIProvider
 from roomkit.sources import SourceDelivery, SourceStatus
 
+from roomkit_assistant import desktop_events
 from roomkit_assistant.desktop_events import DesktopEvents, FolderEventSource, decide, show_reports
 from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.session_kit import SessionKit
 
 
 async def _collect(source: FolderEventSource, act: Any, count: int) -> list[InboundMessage]:
@@ -100,7 +102,7 @@ def _engine(*, realtime: bool = False, state: EngineState = EngineState.ACTIVE) 
     return SimpleNamespace(
         state=state,
         is_text=False,
-        _kit=None,
+        _session_kit=None,
         _session=object(),
         _ai_channel=None if realtime else object(),
         _room_id="conversation-1",
@@ -155,19 +157,45 @@ class _Kit:
         return lambda fn: fn
 
 
-async def test_each_live_session_s_kit_gets_one_source(tmp_path) -> None:
+async def test_each_live_session_gets_one_source(tmp_path) -> None:
+    """One kit for the app: what a source is attached to is each session."""
     engine = _engine()
     engine.state_changed = SimpleNamespace(connect=lambda slot: None, disconnect=lambda s: None)
     events = DesktopEvents(engine, tmp_path)
     events.start()
-    first, second = _Kit(), _Kit()
-    for kit in (first, first, second):
-        engine._kit = kit
+    kit = _Kit()
+    first, second = SessionKit(kit), SessionKit(kit)
+    for session in (first, first, second):
+        engine._session_kit = session
         events._on_state(EngineState.ACTIVE)
         await asyncio.sleep(0)
     await events.stop()
-    assert [len(first.attached), len(second.attached)] == [1, 1]
-    assert first.attached[0][0] == "desktop"
+    assert [channel for channel, _source in kit.attached] == ["desktop", "desktop"]
+
+
+async def test_a_session_that_ended_before_its_turn_gets_no_source(tmp_path) -> None:
+    session = SessionKit(_Kit())
+    await session.detach()
+
+    await DesktopEvents(_engine(), tmp_path).attach(session)
+
+    assert session.kit.attached == []
+
+
+async def test_the_sessions_end_takes_its_source_and_hook_off_the_kit(tmp_path) -> None:
+    """The next session attaches its own: nothing of this one stays on the kit."""
+    kit = RoomKit()
+    try:
+        session = SessionKit(kit)
+        await DesktopEvents(_engine(), tmp_path).attach(session)
+        assert set(kit.list_sources()) == {"desktop"}
+
+        await session.detach()
+
+        assert kit.list_sources() == {}
+        assert not kit.hook_engine.remove_global_hook("session:shown")
+    finally:
+        await kit.close()
 
 
 async def test_a_desktop_event_reaches_the_kit_s_agent_as_a_reported_event(tmp_path) -> None:
@@ -235,3 +263,54 @@ async def test_a_download_is_reported_once_whole_and_settled(tmp_path, monkeypat
     assert message.content.body == f"A download finished: notes.txt, at {where}."
     assert message.report == EventReport(source="desktop", kind="files.download_finished")
     assert message.metadata == {"file": "notes.txt", "path": where}
+
+
+def _settings(**values: Any) -> Any:
+    stored = {
+        desktop_events.DOWNLOADS_SETTING: False,
+        desktop_events.DOWNLOADS_FOLDER_SETTING: "",
+        desktop_events.FOLDER_SETTING: "",
+        **values,
+    }
+    return stored.__getitem__
+
+
+def test_no_desktop_event_is_on_by_default() -> None:
+    assert desktop_events.chosen_sources(_settings()) == (None, None)
+
+
+def test_finished_downloads_watch_the_desktops_downloads_unless_another_is_chosen(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(desktop_events, "default_downloads", lambda: tmp_path / "Downloads")
+    on = {desktop_events.DOWNLOADS_SETTING: True}
+
+    assert desktop_events.chosen_sources(_settings(**on)) == (None, tmp_path / "Downloads")
+    chosen = {**on, desktop_events.DOWNLOADS_FOLDER_SETTING: str(tmp_path / "Inbox")}
+    assert desktop_events.chosen_sources(_settings(**chosen)) == (None, tmp_path / "Inbox")
+
+
+def test_a_downloads_folder_chosen_while_downloads_are_off_watches_nothing(tmp_path) -> None:
+    off = {desktop_events.DOWNLOADS_FOLDER_SETTING: str(tmp_path)}
+    assert desktop_events.chosen_sources(_settings(**off)) == (None, None)
+
+
+def test_an_event_folder_is_on_once_chosen(tmp_path) -> None:
+    chosen = {desktop_events.FOLDER_SETTING: str(tmp_path)}
+    assert desktop_events.chosen_sources(_settings(**chosen)) == (tmp_path, None)
+
+
+async def test_each_session_reads_the_settings_again(monkeypatch, tmp_path) -> None:
+    """A folder turned on in Settings reaches the next session, no restart."""
+    chosen: list[tuple[Any, Any]] = [(None, None), (None, tmp_path)]
+    monkeypatch.setattr(desktop_events, "chosen_sources", lambda: chosen.pop(0))
+    events = DesktopEvents(_engine())
+    first, second = SessionKit(_Kit()), SessionKit(_Kit())
+
+    await events.attach(first)
+    await events.attach(second)
+
+    assert first.kit.attached == []
+    assert [channel for channel, _source in second.kit.attached] == [
+        desktop_events.DOWNLOADS_CHANNEL
+    ]

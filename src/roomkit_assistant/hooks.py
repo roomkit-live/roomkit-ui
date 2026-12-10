@@ -1,4 +1,10 @@
-"""roomkit hook registration for UI event bridging."""
+"""roomkit hook registration for UI event bridging.
+
+A session registers its hooks through its ``SessionKit`` (``session_kit``),
+which removes them at its end; a test may hand a plain kit. The framework
+event handlers (``kit.on``) are the app's kit's own (:func:`register_voice_events`):
+roomkit cannot remove one.
+"""
 
 from __future__ import annotations
 
@@ -211,15 +217,21 @@ def _register_vc_assistant_hooks(kit: Any, engine: Any, tts_filter: Any) -> None
             pass
 
 
-def _register_vc_error_hooks(kit: Any, engine: Any) -> None:
-    """Failures the user would otherwise only notice as silence."""
-    from roomkit.models import HookExecution, HookTrigger
+def register_voice_events(kit: Any, engine: Any) -> None:
+    """Failures of the Voice Channel's speech, said in the chat.
 
-    # Voice failures became framework events in roomkit 0.35 — surface them
-    # in the chat instead of leaving the user with unexplained silence.
+    Voice failures became framework events in roomkit 0.35 — surfaced in the
+    chat instead of leaving the user with unexplained silence. The app's kit
+    takes these handlers once, when it is built (``Engine._app_kit``): a
+    ``kit.on`` handler cannot be removed, so no session registers one. Each
+    speaks for the room of the session under way; another room's is none of
+    its business.
+    """
 
     @kit.on("tts_error")
     async def _on_tts_error(event):
+        if getattr(event, "room_id", None) != engine._room_id:
+            return
         engine._partial_buffers.pop("assistant", None)
         try:
             engine.session_notice.emit(_voice_error_notice("Speech synthesis failed", event.data))
@@ -229,12 +241,20 @@ def _register_vc_error_hooks(kit: Any, engine: Any) -> None:
 
     @kit.on("stt_error")
     async def _on_stt_error(event):
+        if getattr(event, "room_id", None) != engine._room_id:
+            return
         try:
             engine.session_notice.emit(
                 _voice_error_notice("Speech recognition failed", event.data)
             )
         except Exception:
             pass
+
+
+def _register_vc_error_hooks(kit: Any, engine: Any) -> None:
+    """Failures the user would otherwise only notice as silence (the
+    speech's own are framework events, :func:`register_voice_events`)."""
+    from roomkit.models import HookExecution, HookTrigger
 
     # A turn the LLM could not answer (bad key, quota, refused request) ends
     # in ON_ERROR, not in a voice event: without this the user hears silence.

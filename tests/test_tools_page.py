@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import shiboken6
 
-from roomkit_assistant import tool_catalog
+from roomkit_assistant import desktop_events, tool_catalog
 from roomkit_assistant.settings import load_settings, save_settings
 from roomkit_assistant.widgets.settings.integrations_page import IntegrationsPage
 from roomkit_assistant.widgets.settings.tools_page import ToolsPage
@@ -100,3 +100,37 @@ def test_integrations_saves_the_tools_tab(qapp):
         page.reveal_search_target("tools.add_folder")
     finally:
         shiboken6.delete(page)
+
+
+def test_desktop_events_start_off(page):
+    saved = page.get_settings()
+    assert saved[desktop_events.DOWNLOADS_SETTING] is False
+    assert saved[desktop_events.DOWNLOADS_FOLDER_SETTING] == ""
+    assert saved[desktop_events.FOLDER_SETTING] == ""
+
+
+def test_desktop_events_turned_on_are_kept_after_a_save_and_reload(
+    qapp, page, monkeypatch, tmp_path
+):
+    page.downloads_events.setChecked(True)
+    folders = iter([str(tmp_path / "Inbox"), str(tmp_path / "Events")])
+    monkeypatch.setattr(
+        "roomkit_assistant.widgets.settings.tools_page.QFileDialog.getExistingDirectory",
+        lambda *args, **kwargs: next(folders),
+    )
+    page.change_downloads.click()
+    page.events_folder_button.click()
+
+    save_settings(page.get_settings())
+    reloaded = ToolsPage(load_settings())
+
+    try:
+        assert reloaded.downloads_events.isChecked()
+        assert reloaded.get_settings()[desktop_events.DOWNLOADS_FOLDER_SETTING] == str(
+            tmp_path / "Inbox"
+        )
+        assert reloaded.get_settings()[desktop_events.FOLDER_SETTING] == str(tmp_path / "Events")
+        reloaded.events_folder_button.click()  # Remove
+        assert reloaded.get_settings()[desktop_events.FOLDER_SETTING] == ""
+    finally:
+        shiboken6.delete(reloaded)

@@ -294,6 +294,34 @@ async def test_deleting_a_conversation_leaves_nothing_of_it_on_disk():
         assert b"ecret garden" not in file.read_bytes(), file.name
 
 
+async def test_a_deletion_leaves_nothing_on_disk_while_the_apps_kit_holds_the_store():
+    """The app's kit keeps its store open between sessions: the deletion's
+    compaction must not wait for the last connection to close."""
+    from roomkit import RoomKit
+
+    store = ConversationStore()
+    gone, kept = Conversation(), Conversation()
+    gone.update([message("My secret garden plan")])
+    kept.update([message("The library project")])
+    store.save(gone)
+    store.save(kept)
+    kit = RoomKit(store=memory.build_store({"conversation_memory": True}))
+    try:
+        for room in (gone.id, kept.id):
+            await memory.ensure_room(kit, room, channels=())
+        await _append(kit, gone.id, "My secret garden plan")
+        await _append(kit, kept.id, "The library project")
+
+        await store.delete(gone.id)
+
+        for file in store.path.parent.glob(f"{store.path.name}*"):
+            assert b"ecret garden" not in file.read_bytes(), file.name
+        assert await kit.store.get_room(gone.id) is None
+        assert len(await kit.store.list_events(kept.id)) == 1  # the kit reads on
+    finally:
+        await kit.close()
+
+
 async def test_deleting_a_private_conversation_writes_nothing():
     store = ConversationStore()
     private = Conversation(persistent=False)

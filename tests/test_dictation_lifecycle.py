@@ -3,12 +3,13 @@
 Opening the OpenAI websocket takes about a second and the final commit up
 to five; a hotkey press inside either window used to leave a session
 streaming behind an idle tray, or tear down the session that replaced it.
-Every roomkit object here is a fake — no device, no network.
+The tests use synthetic audio sessions without a device or a network connection.
 """
 
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 import roomkit
@@ -23,7 +24,7 @@ class World:
     """Records every fake roomkit object a dictation creates."""
 
     def __init__(self) -> None:
-        self.kits: list[FakeKit] = []
+        self.channels = []
         self.commits = 0
         self.microphone_stops = 0
         self.metadata = []
@@ -32,39 +33,22 @@ class World:
         self.start_gate = asyncio.Event()
 
 
-class FakeKit:
-    def __init__(self, world: World) -> None:
-        self.closed = False
-        world.kits.append(self)
-
-    def register_channel(self, _channel) -> None:
-        pass
-
-    async def create_room(self, room_id: str) -> None:
-        pass
-
-    async def attach_channel(self, _room: str, _channel: str) -> None:
-        pass
-
-    async def close(self) -> None:
-        self.closed = True
-
-
 @pytest.fixture
 def world(monkeypatch):
     w = World()
 
     class Channel:
         def __init__(self, *_a, **_kw) -> None:
-            pass
+            self.closed = False
+            w.channels.append(self)
 
         async def start_session(self, *_a, **_kw):
             w.metadata.append(_kw.get("metadata"))
             await w.start_gate.wait()
             return object()
 
-        async def end_session(self, _session) -> None:
-            pass
+        async def close(self) -> None:
+            self.closed = True
 
     class Provider:
         def __init__(self, **_kw) -> None:
@@ -77,7 +61,6 @@ def world(monkeypatch):
             if event["type"] == "input_audio_buffer.commit":
                 w.commits += 1
 
-    monkeypatch.setattr(roomkit, "RoomKit", lambda: FakeKit(w))
     monkeypatch.setattr(roomkit, "RealtimeVoiceChannel", Channel)
     monkeypatch.setattr(openai_realtime, "OpenAIRealtimeProvider", Provider)
 
@@ -116,21 +99,21 @@ async def test_a_press_while_connecting_stops_once_the_session_is_up(world, engi
     engine.recording_changed.connect(changes.append)
 
     engine.toggle_recording()
-    await _until(lambda: world.kits)  # start is waiting on the websocket
+    await _until(lambda: world.channels)  # start is waiting on the websocket
     engine.toggle_recording()  # the user changes their mind
     world.start_gate.set()
 
     await _until(lambda: not engine.recording)
     await _until(lambda: world.commits == 1)  # the pending stop ran
     engine._on_transcription(None, "hm", "user", True)
-    await _until(lambda: world.kits[0].closed)
-    assert engine._kit is None
+    await _until(lambda: world.channels[0].closed)
+    assert engine._channel is None
     assert changes == [True, False]
 
 
 async def test_a_second_press_while_connecting_cancels_the_first(world, engine):
     engine.toggle_recording()
-    await _until(lambda: world.kits)
+    await _until(lambda: world.channels)
     engine.toggle_recording()
     engine.toggle_recording()  # ...and back again: keep dictating
     world.start_gate.set()
@@ -138,7 +121,7 @@ async def test_a_second_press_while_connecting_cancels_the_first(world, engine):
     await _until(lambda: engine._session is not None)
     await asyncio.sleep(0.05)
     assert engine.recording
-    assert not world.kits[0].closed
+    assert not world.channels[0].closed
 
 
 async def test_a_press_while_flushing_waits_and_keeps_the_text(world, engine):
@@ -156,8 +139,8 @@ async def test_a_press_while_flushing_waits_and_keeps_the_text(world, engine):
     engine._on_transcription(None, "first dictation", "user", True)
 
     await _until(lambda: texts)
-    await _until(lambda: len(world.kits) == 2 and engine._session is not None)
-    first, second = world.kits
+    await _until(lambda: len(world.channels) == 2 and engine._session is not None)
+    first, second = world.channels
     assert texts == ["first dictation"]
     assert first.closed
     assert not second.closed
@@ -176,7 +159,7 @@ async def test_a_failed_start_drops_a_pending_press(world, engine, monkeypatch):
 
     assert errors  # missing API key
     assert not engine.recording
-    assert world.kits == []
+    assert world.channels == []
 
 
 async def test_openai_draft_commits_once_with_language_and_ignores_previous_callbacks(
@@ -210,7 +193,7 @@ async def test_openai_draft_commits_once_with_language_and_ignores_previous_call
     world.callbacks[0](None, "Bonjour à tous", "user", True)
     await _until(lambda: not engine.busy)
     assert drafts == ["Bonjour à tous"] and pasted == []
-    assert world.kits[0].closed
+    assert world.channels[0].closed
 
     assert engine.start_input()
     await _until(lambda: engine.state is DictationState.RECORDING)
@@ -218,4 +201,22 @@ async def test_openai_draft_commits_once_with_language_and_ignores_previous_call
     assert engine._accumulated_text == []
     await engine.shutdown()
     assert drafts == ["Bonjour à tous"]
-    assert world.kits[1].closed
+    assert world.channels[1].closed
+
+
+async def test_failed_channel_construction_releases_provider_and_transport(
+    world, engine, monkeypatch
+):
+    provider, transport = Mock(close=AsyncMock()), Mock(close=AsyncMock())
+    monkeypatch.setattr(openai_realtime, "OpenAIRealtimeProvider", lambda **_: provider)
+    monkeypatch.setattr(local_backend, "LocalAudioBackend", lambda **_: transport)
+    monkeypatch.setattr(roomkit, "RealtimeVoiceChannel", Mock(side_effect=ValueError("audio")))
+    errors = []
+    engine.error_occurred.connect(errors.append)
+
+    assert engine.start_input()
+    await _until(lambda: not engine.busy)
+
+    assert errors == ["audio"]
+    transport.close.assert_awaited_once()
+    provider.close.assert_awaited_once()

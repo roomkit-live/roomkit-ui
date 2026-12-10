@@ -279,9 +279,14 @@ class ConversationStore:
                     )
             try:
                 # Deleted rows stay readable in the file's free pages and its
-                # WAL until they are written over: compact them away.
+                # WAL until they are written over: compact them away.  The
+                # compacted file goes through the WAL, and the app's kit keeps
+                # the store open between sessions: this connection's close is
+                # not the last one, which would write it back — the second
+                # checkpoint does.
                 connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
                 connection.execute("VACUUM")
+                connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             except sqlite3.Error:
                 logger.warning("History compaction after a deletion failed", exc_info=True)
         finally:

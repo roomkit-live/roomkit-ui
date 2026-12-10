@@ -151,6 +151,7 @@ async def open_session(
     tts_filter: Any = None,
     ai_options: dict[str, Any] | None = None,
     history: list[str] | None = None,
+    session_kit: Any = None,
 ) -> VCSession:
     """A connected voice session whose user turns the TokenAI answers.
 
@@ -158,6 +159,9 @@ async def open_session(
     — the engine's ``_build_voice_channel`` — instead of a plain VoiceChannel.
     *ai_options* go to the AIChannel (a speak policy, a thinker).
     *history* is what the assistant said in the room before the session.
+    *session_kit* (``session_kit.SessionKit``) is the session's hold on a kit
+    other sessions used before, as the app's: the channels and the hooks go
+    through it, into one room per call.
     """
     stt = MockSTTProvider(transcripts=transcripts or ["Hello"])
     backend = MockVoiceBackend()
@@ -165,10 +169,11 @@ async def open_session(
     config = AudioPipelineConfig(**stages)
     build = build_channel or _plain_channel
     channel = build(stt, tts, backend, config, tts_filter)
-    kit = RoomKit(stt=stt, voice=backend)
-    kit.register_channel(channel)
+    holder = session_kit or RoomKit(stt=stt, voice=backend)
+    kit = getattr(holder, "kit", holder)
+    holder.register_channel(channel)
     ai = TokenAI(reply)
-    kit.register_channel(
+    holder.register_channel(
         AIChannel("ai", provider=ai, system_prompt="Be brief.", **(ai_options or {}))
     )
     room = await kit.create_room()
@@ -184,7 +189,7 @@ async def open_session(
             addressed_to=[],
         )
     engine = engine or FakeEngine()
-    register_vc_hooks(kit, engine, tts_filter=tts_filter)
+    register_vc_hooks(holder, engine, tts_filter=tts_filter)
     session = await kit.join(room.id, "voice", participant_id="user-1")
     return VCSession(kit, channel, backend, session, engine, ai)
 

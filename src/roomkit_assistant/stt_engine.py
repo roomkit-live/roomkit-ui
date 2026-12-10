@@ -1,4 +1,4 @@
-"""STT engine — records speech via a roomkit STT room and pastes transcribed text."""
+"""STT engine — records speech on a dedicated audio channel and pastes transcribed text."""
 
 from __future__ import annotations
 
@@ -42,7 +42,6 @@ class DictationState(Enum):
 class _SessionObjects:
     """One dictation's roomkit objects, detached from the engine at stop."""
 
-    kit: Any = None
     channel: Any = None
     session: Any = None
     provider: Any = None
@@ -60,12 +59,12 @@ class _SessionObjects:
     @property
     def empty(self) -> bool:
         return not any(
-            (self.kit, self.channel, self.session, self.local_backend, self.local_provider)
+            (self.channel, self.provider, self.transport, self.local_backend, self.local_provider)
         )
 
 
 class STTEngine(DictationSessionMixin, QObject):
-    """Records speech via a roomkit STT room and pastes the result.
+    """Records speech on a dedicated audio channel and pastes the result.
 
     Supports three providers:
     - **OpenAI**: ``RealtimeVoiceChannel`` with ``create_response=False``
@@ -90,7 +89,6 @@ class STTEngine(DictationSessionMixin, QObject):
         self._start_blocked = ""
         # A press received mid-transition, replayed once it settles.
         self._toggle_pending = False
-        self._kit: Any = None
         self._channel: Any = None
         self._session: Any = None
         self._provider: Any = None
@@ -391,7 +389,6 @@ class STTEngine(DictationSessionMixin, QObject):
     def _take_session(self) -> _SessionObjects:
         """Detach the current session's objects so a new one starts clean."""
         objects = _SessionObjects(
-            kit=self._kit,
             channel=self._channel,
             session=self._session,
             provider=self._provider,
@@ -402,7 +399,7 @@ class STTEngine(DictationSessionMixin, QObject):
             local_stream=self._local_stream,
             batch_mode=self._batch_mode,
         )
-        self._kit = self._channel = self._session = None
+        self._channel = self._session = None
         self._provider = self._transport = None
         self._local_provider = self._local_backend = self._local_session = None
         self._local_stream = None
@@ -447,35 +444,26 @@ class STTEngine(DictationSessionMixin, QObject):
                         # Cancelling asyncio.to_thread cannot stop a native
                         # decoder. A new capture gets a fresh recognizer.
                         self._cached_local_provider = self._cached_local_key = None
-            elif objects.channel and objects.session:
-                try:
-                    await objects.channel.end_session(objects.session)
-                except Exception:
-                    logger.debug("dictation teardown: end_session failed", exc_info=True)
-            if objects.kit:
-                try:
-                    await objects.kit.close()
-                except Exception:
-                    logger.debug("dictation teardown: kit.close() failed", exc_info=True)
         except Exception:
             logger.exception("Error during STT cleanup")
         finally:
-            # A cancelled start may own audio before a kit registered it.
-            if objects.kit is None:
-                backend = objects.local_backend or objects.transport
-                if backend is not None:
-                    try:
-                        await backend.close()
-                    except Exception:
-                        logger.debug("dictation teardown: backend.close failed", exc_info=True)
-                if (
-                    objects.local_provider is not None
-                    and objects.local_provider is not self._cached_local_provider
-                ):
-                    try:
-                        await objects.local_provider.close()
-                    except Exception:
-                        logger.debug("dictation teardown: provider.close failed", exc_info=True)
+            # A channel owns its provider and audio backend from construction.
+            # Streaming capture and a partially built channel own them directly.
+            if objects.channel is not None:
+                await self._close_resource(objects.channel)
+            else:
+                await self._close_resource(objects.local_backend or objects.transport)
+                provider = objects.local_provider or objects.provider
+                if provider is not self._cached_local_provider:
+                    await self._close_resource(provider)
+
+    @staticmethod
+    async def _close_resource(resource: Any) -> None:
+        if resource is not None:
+            try:
+                await resource.close()
+            except Exception:
+                logger.exception("Could not close dictation %s", type(resource).__name__)
 
     @staticmethod
     async def _close_local_session(objects: _SessionObjects) -> None:

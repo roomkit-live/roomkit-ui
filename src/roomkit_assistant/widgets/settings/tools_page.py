@@ -1,5 +1,6 @@
 """Integrations → Tools: the app's own tools, each with its switch (all on by
-default), the folders the file tools reach and the web search's service.
+default), the folders the file tools reach, the desktop events a live session
+hears of and the web search's service.
 
 The list is ``tool_catalog.CATALOG``; MCP servers and CLI tools keep their own
 switches on their tabs.  A tool this computer cannot serve (a desktop without a
@@ -22,7 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from roomkit_assistant import file_tools, tool_catalog, web_tools
+from roomkit_assistant import desktop_events, file_tools, tool_catalog, web_tools
 from roomkit_assistant.widgets.settings.controls import (
     SettingRow,
     SettingsSection,
@@ -70,6 +71,7 @@ class ToolsPage(QWidget):
             layout.addWidget(section)
             if group == "Files":
                 layout.addWidget(self._folders_section(settings))
+                layout.addWidget(self._events_section(settings))
             elif group == "Web":
                 self._add_search_rows(section, settings)
 
@@ -129,6 +131,81 @@ class ToolsPage(QWidget):
         self._folders_were_default = False
         self._show_folders()
 
+    # -- Desktop events ------------------------------------------------------
+
+    def _events_section(self, settings: dict) -> SettingsSection:
+        section = SettingsSection(
+            "Desktop events",
+            "During a live voice session the assistant hears of these, says what "
+            "matters once it has finished speaking, and acts only on your yes.",
+        )
+        self.downloads_events = SettingsToggle(
+            "Finished downloads", bool(settings.get(desktop_events.DOWNLOADS_SETTING))
+        )
+        self.downloads_events.setObjectName("desktop_events_downloads")
+        section.add_row(
+            "Finished downloads",
+            "Each file that finishes downloading in the folder below, with where it is.",
+            self.downloads_events,
+        )
+        self._downloads_folder = str(settings.get(desktop_events.DOWNLOADS_FOLDER_SETTING) or "")
+        self._events_folder = str(settings.get(desktop_events.FOLDER_SETTING) or "")
+        self._event_rows = QWidget()
+        self._event_rows_layout = QVBoxLayout(self._event_rows)
+        self._event_rows_layout.setContentsMargins(0, 0, 0, 0)
+        self._event_rows_layout.setSpacing(0)
+        section.add_widget(self._event_rows)
+        self._show_event_folders()
+        return section
+
+    def _show_event_folders(self) -> None:
+        while self._event_rows_layout.count():
+            item = self._event_rows_layout.takeAt(0)
+            row = item.widget() if item is not None else None
+            if row is not None:
+                row.deleteLater()
+        downloads = self._downloads_folder or str(desktop_events.default_downloads() or "")
+        self.change_downloads = QPushButton("Change…")
+        self.change_downloads.setCursor(Qt.PointingHandCursor)
+        self.change_downloads.clicked.connect(self._choose_downloads)
+        self._event_rows_layout.addWidget(
+            SettingRow("Downloads folder", downloads or "None found.", self.change_downloads)
+        )
+        separator = QFrame()
+        separator.setObjectName("settingsSeparator")
+        separator.setFixedHeight(1)
+        self._event_rows_layout.addWidget(separator)
+        what = (
+            "A file dropped there reaches the assistant; a name starting urgent- "
+            "or fyi- sets its priority."
+        )
+        self.events_folder_button = QPushButton("Remove" if self._events_folder else "Choose…")
+        self.events_folder_button.setCursor(Qt.PointingHandCursor)
+        self.events_folder_button.clicked.connect(self._choose_events_folder)
+        self._event_rows_layout.addWidget(
+            SettingRow(
+                "Event folder",
+                f"{self._events_folder}. {what}" if self._events_folder else f"None. {what}",
+                self.events_folder_button,
+            )
+        )
+
+    def _choose_downloads(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Folder downloads finish in", "")
+        if folder:
+            self._downloads_folder = folder
+            self._show_event_folders()
+
+    def _choose_events_folder(self) -> None:
+        if self._events_folder:
+            self._events_folder = ""
+        else:
+            folder = QFileDialog.getExistingDirectory(self, "Folder of desktop events", "")
+            if not folder:
+                return
+            self._events_folder = folder
+        self._show_event_folders()
+
     # -- Web search ----------------------------------------------------------
 
     def _add_search_rows(self, section: SettingsSection, settings: dict) -> None:
@@ -166,6 +243,9 @@ class ToolsPage(QWidget):
             file_tools.SETTING: (
                 "" if self._folders_were_default else file_tools.stored(self.folders)
             ),
+            desktop_events.DOWNLOADS_SETTING: self.downloads_events.isChecked(),
+            desktop_events.DOWNLOADS_FOLDER_SETTING: self._downloads_folder,
+            desktop_events.FOLDER_SETTING: self._events_folder,
             web_tools.PROVIDER_SETTING: self.search_provider.currentData() or "exa",
             web_tools.MODEL_SETTING: self.search_model.text().strip(),
         }

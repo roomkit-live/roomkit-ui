@@ -148,7 +148,7 @@ async def test_app_remains_interactive_between_turns_and_closes_on_new_thread(
     await until(lambda: not window._start_pending)
     assert mcp.closed == 1 and provider.closed
     assert widget.released and not window._active_app_widgets
-    assert engine._kit is None and engine.state == EngineState.IDLE
+    assert engine._session_kit is None and engine.state == EngineState.IDLE
     window._history.select(conversation_id)
     restored = window._chat.tool_call(key)._app
     assert restored is not None and restored is not widget

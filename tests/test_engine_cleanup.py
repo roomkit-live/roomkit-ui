@@ -1,10 +1,11 @@
 """Tests for the ordered teardown in Engine._cleanup.
 
-The ordering encodes hard-won fixes: the engine closes TTS itself BEFORE
-kit.close() (skipping cached models), and the VoiceChannel is built with
-close_providers=False so VoiceChannel.close() skips STT/TTS (ElevenLabs
-double-close hang) while still closing the backend.  The engine no longer
-mutates the channel's provider/backend slots.
+The ordering encodes hard-won fixes: the engine closes TTS itself BEFORE the
+session leaves the app's kit (its channels closed; skipping cached models),
+and the VoiceChannel is built with close_providers=False so VoiceChannel.close()
+skips STT/TTS (ElevenLabs double-close hang) while still closing the backend.
+The engine no longer mutates the channel's provider/backend slots.  The kit
+itself stays open for the next session.
 """
 
 import asyncio
@@ -46,14 +47,20 @@ class _Backend:
         self._rec.add("backend.disconnect")
 
 
-class _Kit:
-    def __init__(self, rec, channel):
+class _Session:
+    """What the session attached to the app's kit (session_kit.SessionKit)."""
+
+    def __init__(self, rec, channel, *, owns_voice=True):
         self._rec = rec
         self._channel = channel
+        self._owns_voice = owns_voice
 
-    async def close(self):
+    def owns(self, channel_id):
+        return channel_id == "voice" and self._owns_voice
+
+    async def detach(self):
         ch = self._channel
-        self._rec.add("kit.close", ch._stt is None, ch._tts is None, ch._backend is not None)
+        self._rec.add("session.detach", ch._stt is None, ch._tts is None, ch._backend is not None)
 
 
 class _TTS:
@@ -100,7 +107,7 @@ async def test_voice_channel_teardown_order(engine):
     engine._channel = ch
     engine._backend = _Backend(rec)
     engine._session = object()
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
     engine._tts = _TTS(rec)
     engine._mcp = _MCP(rec)
 
@@ -109,15 +116,15 @@ async def test_voice_channel_teardown_order(engine):
     names = rec.names()
     # Backend stops listening before disconnecting.
     assert names.index("backend.stop_listening") < names.index("backend.disconnect")
-    # TTS closed before kit (channel can no longer reach it).
-    assert names.index("tts.close") < names.index("kit.close")
-    # MCP closed after kit.
-    assert names.index("kit.close") < names.index("mcp.close_all")
+    # TTS closed before the session's channels (they can no longer reach it).
+    assert names.index("tts.close") < names.index("session.detach")
+    # MCP closed after the channels.
+    assert names.index("session.detach") < names.index("mcp.close_all")
     # Engine does not detach providers anymore — the channel is built with
     # close_providers=False, so VoiceChannel.close() skips STT/TTS itself.
-    # At kit.close() time the slots are all still populated.
-    kit_entry = next(c for c in rec.calls if c[0] == "kit.close")
-    assert kit_entry == ("kit.close", False, False, True)
+    # When the session leaves the kit the slots are all still populated.
+    detach = next(c for c in rec.calls if c[0] == "session.detach")
+    assert detach == ("session.detach", False, False, True)
     # Engine leaves the channel's provider/backend slots untouched.
     assert ch._stt is not None
     assert ch._tts is not None
@@ -130,12 +137,12 @@ async def test_realtime_teardown_ends_session(engine):
     engine._channel = ch
     engine._session = object()
     engine._backend = None  # realtime mode has no separate backend
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
 
     await _run_cleanup(engine)
 
     assert "channel.end_session" in rec.names()
-    assert rec.names().index("channel.end_session") < rec.names().index("kit.close")
+    assert rec.names().index("channel.end_session") < rec.names().index("session.detach")
 
 
 async def test_cached_tts_is_not_closed(engine):
@@ -143,7 +150,7 @@ async def test_cached_tts_is_not_closed(engine):
     ch = _Channel()
     tts = _TTS(rec)
     engine._channel = ch
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
     engine._tts = tts
     # _build_tts caches the provider with its output rate.
     engine._cached_models["tts"] = (("tts", "pocket", "cpu"), (tts, 24000))
@@ -162,20 +169,20 @@ class _Closes:
         self._rec.add(self._name)
 
 
-async def test_the_llm_provider_is_closed_after_the_kit_and_the_agent(engine):
+async def test_the_llm_provider_is_closed_after_the_channels_and_the_agent(engine):
     # Since roomkit 0.115 an AIChannel leaves the provider it was handed open:
     # the engine closes it once no turn and no classifier can ask it.
     rec = _Recorder()
     ch = _Channel()
     engine._channel = ch
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
     engine._vc_agent = _Closes(rec, "agent.close")
     engine._ai_provider = _Closes(rec, "llm.close")
 
     await _run_cleanup(engine)
 
     names = rec.names()
-    assert names.index("kit.close") < names.index("agent.close") < names.index("llm.close")
+    assert names.index("session.detach") < names.index("agent.close") < names.index("llm.close")
     assert names.count("llm.close") == 1
     assert engine._ai_provider is None
 
@@ -183,9 +190,11 @@ async def test_the_llm_provider_is_closed_after_the_kit_and_the_agent(engine):
 async def test_cleanup_nullifies_session_state(engine):
     ch = _Channel()
     rec = _Recorder()
+    kit = object()
+    engine._kit = kit
     engine._channel = ch
     engine._session = object()
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
     engine._transport = object()
     engine._partial_buffers["user"] = "leftover"
     engine._base_system_prompt = "prompt"
@@ -195,7 +204,8 @@ async def test_cleanup_nullifies_session_state(engine):
 
     assert engine._channel is None
     assert engine._session is None
-    assert engine._kit is None
+    assert engine._session_kit is None
+    assert engine._kit is kit  # the app's, for the next session
     assert engine._transport is None
     assert engine._partial_buffers == {}
     assert engine._base_system_prompt == ""
@@ -238,7 +248,7 @@ async def test_a_cloud_tts_is_closed_after_a_cached_local_one(engine):
     ch = _Channel()
     engine._cached_models["tts"] = (("tts", "pocket", "cpu"), (_TTS(rec), 24000))
     engine._channel = ch
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
     engine._tts = _TTS(rec)
 
     await _run_cleanup(engine)
@@ -250,7 +260,7 @@ async def test_a_remote_stt_is_closed_and_a_cached_one_kept(engine):
     rec = _Recorder()
     ch = _Channel()
     engine._channel = ch
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
     engine._stt = _STT(rec)
 
     await _run_cleanup(engine)
@@ -260,7 +270,7 @@ async def test_a_remote_stt_is_closed_and_a_cached_one_kept(engine):
 
     cached = _STT(rec)
     engine._cached_models["stt"] = (("stt", "model", "en", False, "cpu"), cached)
-    engine._kit = _Kit(rec, ch)
+    engine._session_kit = _Session(rec, ch)
     engine._stt = cached
 
     await _run_cleanup(engine)
@@ -269,7 +279,7 @@ async def test_a_remote_stt_is_closed_and_a_cached_one_kept(engine):
 
 
 class _UnownedBackend:
-    """A LocalAudioBackend built for a session no kit took over yet."""
+    """A LocalAudioBackend built for a session whose voice channel is not on the kit yet."""
 
     def __init__(self, rec, name):
         self._rec = rec
@@ -279,9 +289,9 @@ class _UnownedBackend:
         self._rec.add(f"{self._name}.close")
 
 
-async def test_a_stop_before_the_kit_exists_closes_the_audio_backend(engine):
-    # A stop while MCP servers connect lands before the kit is built; the
-    # kit's close is what closes the transport (and its AEC) otherwise.
+async def test_a_stop_before_the_session_is_on_the_kit_closes_the_audio_backend(engine):
+    # A stop while MCP servers connect lands before the channel is on the
+    # kit; its close is what closes the transport (and its AEC) otherwise.
     rec = _Recorder()
     engine._transport = _UnownedBackend(rec, "transport")
 
@@ -290,10 +300,32 @@ async def test_a_stop_before_the_kit_exists_closes_the_audio_backend(engine):
     assert rec.names() == ["transport.close"]
 
 
-async def test_a_vc_stop_before_the_kit_exists_closes_its_backend(engine):
+async def test_a_vc_stop_before_the_session_is_on_the_kit_closes_its_backend(engine):
     rec = _Recorder()
     engine._backend = _UnownedBackend(rec, "backend")
 
     await _run_cleanup(engine)
 
     assert rec.names() == ["backend.close"]
+
+
+async def test_a_backend_the_voice_channel_does_not_hold_yet_is_closed(engine):
+    # The session holds the kit (its tools, its AI channel), but its voice
+    # channel never got on it: nothing else closes the backend.
+    rec = _Recorder()
+    engine._backend = _UnownedBackend(rec, "backend")
+    engine._session_kit = _Session(rec, _Channel(), owns_voice=False)
+
+    await _run_cleanup(engine)
+
+    assert rec.names() == ["backend.close", "session.detach"]
+
+
+async def test_the_voice_channel_closes_the_backend_it_holds(engine):
+    rec = _Recorder()
+    engine._backend = _UnownedBackend(rec, "backend")
+    engine._session_kit = _Session(rec, _Channel())
+
+    await _run_cleanup(engine)
+
+    assert rec.names() == ["session.detach"]

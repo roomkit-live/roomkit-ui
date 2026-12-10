@@ -43,20 +43,27 @@ def session_ending(settings: dict, *, by_wake_word: bool) -> SessionEnding | Non
     return None if quiet is None else SessionEnding(silence_seconds=quiet)
 
 
-def register_session_end(kit: Any, engine: Any, settings: dict) -> None:
+def register_session_end(kit: Any, engine: Any) -> None:
     """Close the engine's session once roomkit ended it by itself.
 
     A session the engine, the provider or the transport ended has no reason:
-    each of them already has its own way out.
+    each of them already has its own way out.  The app's kit takes this
+    handler once, when it is built (``Engine._app_kit``): a ``kit.on``
+    handler cannot be removed, so no session registers one.  It ends the
+    session under way only, read when roomkit reports the end: an earlier
+    session's end is not this one's.
     """
-    quiet = quiet_seconds(settings)
 
     @kit.on("voice_session_ended")
     async def _on_session_ended(event: Any) -> None:
         reason = event.data.get("reason")
         if reason is None:
             return
+        session = engine._session
+        if session is None or event.data.get("session_id") != getattr(session, "id", None):
+            return
         logger.info("roomkit ended the session: %s", reason)
+        quiet = quiet_seconds(engine._session_settings)
         if reason == "silence" and quiet is not None:
             engine.session_timed_out.emit(f"Session closed after {quiet:.0f}s without activity.")
         engine._create_owned_task(engine.stop(), name="engine_stop_session_ended")
