@@ -380,6 +380,9 @@ def test_integrations_contributes_each_nested_page_once(panel):
         "tool_search_window_pct",
         "disabled_tools",
         "file_tool_folders",
+        "desktop_events_downloads",
+        "desktop_events_downloads_folder",
+        "desktop_events_folder",
         "web_search_provider",
         "web_search_openai_model",
     }

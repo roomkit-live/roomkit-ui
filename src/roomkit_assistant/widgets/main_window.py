@@ -58,7 +58,7 @@ class MainWindow(QMainWindow):
 
         self._engine = Engine(self)
         self._stt = STTEngine(self)
-        # Desktop events to the live session (ROOMKIT_EVENTS_DIR, ROOMKIT_DOWNLOADS_DIR).
+        # Desktop events to the live session (Settings → Integrations → Tools).
         self.desktop_events = DesktopEvents(self._engine)
         # Join a call: the user's voice in the call, sessions or not, while a call records
         # from roomkit microphone; polled, so joining or leaving the call is noticed.

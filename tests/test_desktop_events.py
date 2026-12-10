@@ -15,6 +15,7 @@ from roomkit.models.enums import ChannelCategory
 from roomkit.providers.ai.mock import MockAIProvider
 from roomkit.sources import SourceDelivery, SourceStatus
 
+from roomkit_assistant import desktop_events
 from roomkit_assistant.desktop_events import DesktopEvents, FolderEventSource, decide, show_reports
 from roomkit_assistant.engine_state import EngineState
 from roomkit_assistant.session_kit import SessionKit
@@ -262,3 +263,54 @@ async def test_a_download_is_reported_once_whole_and_settled(tmp_path, monkeypat
     assert message.content.body == f"A download finished: notes.txt, at {where}."
     assert message.report == EventReport(source="desktop", kind="files.download_finished")
     assert message.metadata == {"file": "notes.txt", "path": where}
+
+
+def _settings(**values: Any) -> Any:
+    stored = {
+        desktop_events.DOWNLOADS_SETTING: False,
+        desktop_events.DOWNLOADS_FOLDER_SETTING: "",
+        desktop_events.FOLDER_SETTING: "",
+        **values,
+    }
+    return stored.__getitem__
+
+
+def test_no_desktop_event_is_on_by_default() -> None:
+    assert desktop_events.chosen_sources(_settings()) == (None, None)
+
+
+def test_finished_downloads_watch_the_desktops_downloads_unless_another_is_chosen(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(desktop_events, "default_downloads", lambda: tmp_path / "Downloads")
+    on = {desktop_events.DOWNLOADS_SETTING: True}
+
+    assert desktop_events.chosen_sources(_settings(**on)) == (None, tmp_path / "Downloads")
+    chosen = {**on, desktop_events.DOWNLOADS_FOLDER_SETTING: str(tmp_path / "Inbox")}
+    assert desktop_events.chosen_sources(_settings(**chosen)) == (None, tmp_path / "Inbox")
+
+
+def test_a_downloads_folder_chosen_while_downloads_are_off_watches_nothing(tmp_path) -> None:
+    off = {desktop_events.DOWNLOADS_FOLDER_SETTING: str(tmp_path)}
+    assert desktop_events.chosen_sources(_settings(**off)) == (None, None)
+
+
+def test_an_event_folder_is_on_once_chosen(tmp_path) -> None:
+    chosen = {desktop_events.FOLDER_SETTING: str(tmp_path)}
+    assert desktop_events.chosen_sources(_settings(**chosen)) == (tmp_path, None)
+
+
+async def test_each_session_reads_the_settings_again(monkeypatch, tmp_path) -> None:
+    """A folder turned on in Settings reaches the next session, no restart."""
+    chosen: list[tuple[Any, Any]] = [(None, None), (None, tmp_path)]
+    monkeypatch.setattr(desktop_events, "chosen_sources", lambda: chosen.pop(0))
+    events = DesktopEvents(_engine())
+    first, second = SessionKit(_Kit()), SessionKit(_Kit())
+
+    await events.attach(first)
+    await events.attach(second)
+
+    assert first.kit.attached == []
+    assert [channel for channel, _source in second.kit.attached] == [
+        desktop_events.DOWNLOADS_CHANNEL
+    ]

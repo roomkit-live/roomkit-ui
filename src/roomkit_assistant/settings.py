@@ -108,6 +108,12 @@ _DEFAULTS = {
     # The folders the file tools reach (file_tools.py): a JSON array of paths,
     # empty for Downloads, Desktop and Documents.
     "file_tool_folders": "",
+    # Desktop events to a live session (desktop_events.py): finished downloads
+    # on or off and their folder (empty for the desktop's Downloads), and an
+    # event folder whose files stand in for notifications (empty: none).
+    "desktop_events_downloads": False,
+    "desktop_events_downloads_folder": "",
+    "desktop_events_folder": "",
     # The web search's service (web_tools.py): "exa" | "openai"; OpenAI's model,
     # empty for the conversation's OpenAI model.
     "web_search_provider": "exa",

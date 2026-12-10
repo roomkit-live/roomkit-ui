@@ -403,18 +403,19 @@ enrolled with this model) it answers no one, and the chat says why.
   Data fetched by the page itself is saved too, so views such as the dice tray
   can retrieve their original display data when reopened.
 
-### Desktop events (experimental)
+### Desktop events (Settings → Integrations → Tools)
 
 While a Live session runs, what happens on the desktop reaches the assistant
 as a reported event: it judges whether the user needs to know, says so after
-the speech under way, and acts only on their yes. Two sources, each on only
-with its environment variable:
+the speech under way, and acts only on their yes. Two sources, both off until
+turned on under Desktop events, read again at each session:
 
-- `ROOMKIT_DOWNLOADS_DIR=<folder>`: each file that finishes downloading there
-  (a browser's partial files and placeholders are waited out), with its path,
-  which the file tools take: "the report finished, file it in Documents?".
-- `ROOMKIT_EVENTS_DIR=<folder>`: each file that appears there; a small text
-  file's text stands in for a notification (`echo "…" > <folder>/note.txt`).
+- **Finished downloads**: each file that finishes downloading in the desktop's
+  Downloads folder, or another one chosen there (a browser's partial files and
+  placeholders are waited out), with its path, which the file tools take: "the
+  report finished, file it in Documents?".
+- **Event folder**: each file that appears in the folder chosen there; a small
+  text file's text stands in for a notification (`echo "…" > <folder>/note.txt`).
   A name starting `urgent-` is a high-priority event, `fyi-` a low one, shown
   in the chat and read by no agent.
 
