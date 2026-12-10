@@ -19,7 +19,7 @@ dependencies = [
     "qasync>=0.27",
     "roomkit[local-audio,webrtc-aec]>=0.120.0",
     "mcp>=2.0",
-    "markdown-it-py>=3.0",
+    "markdown-it-py[linkify]>=3.0",
     "httpx>=0.27",
     # Root certificates where the macOS build's OpenSSL has none (ca_bundle).
     "certifi>=2024.2.2",

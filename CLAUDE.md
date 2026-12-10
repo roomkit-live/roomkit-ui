@@ -156,7 +156,7 @@ src/roomkit_ui/
     ├── camera_dialog.py    # Permission, still-photo review and camera lifetime; optional Qt media
     ├── camera_process.py   # Source macOS camera process, bounded image reply, cancel/exit cleanup
     ├── chat_view.py       # Scrollable chat transcript
-    ├── chat_bubble.py     # One chat entry: user bubble, typeset assistant text
+    ├── chat_bubble.py     # One chat entry: user bubble, typeset assistant text; its web/mail links open in the browser
     ├── tool_activity.py   # Compact tool state, optional plain-text details and inline MCP output
     ├── session_loading.py # In-layout startup progress; Cancel stays in the composer
     ├── mcp_app_widget.py  # MCP App widget (QWebEngineView, text fallback)

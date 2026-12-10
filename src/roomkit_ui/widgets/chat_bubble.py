@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 from datetime import datetime
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from roomkit_ui.icons import svg_icon
@@ -14,6 +14,18 @@ from roomkit_ui.images import ImageAttachment, restore_images
 from roomkit_ui.theme import CHAT_FONT_SIZE_PX, colors, fixed_font_family
 from roomkit_ui.theme_live import bind_theme, themed_style
 from roomkit_ui.widgets.image_attachments import ImagePreview
+
+# The links a click opens, in the system's browser or mail application: a
+# reply's text is the model's, so no other scheme (file:, an app's own) runs.
+_OPENED_SCHEMES = frozenset({"http", "https", "mailto"})
+
+
+def open_link(url: str) -> bool:
+    """Open *url* where the system opens it, when it is a web or mail address."""
+    link = QUrl(url)
+    if not link.isValid() or link.scheme().lower() not in _OPENED_SCHEMES:
+        return False
+    return QDesktopServices.openUrl(link)
 
 
 def _markdown_to_html(text: str, c: dict[str, str]) -> str:
@@ -27,8 +39,8 @@ def _markdown_to_html(text: str, c: dict[str, str]) -> str:
     from markdown_it import MarkdownIt
 
     # No raw HTML: "<ctrl>" or "List<T>" is text the model wrote, and QLabel
-    # would drop it as an unknown tag.
-    md = MarkdownIt("commonmark", {"html": False}).enable("table")
+    # would drop it as an unknown tag.  An address written bare is a link too.
+    md = MarkdownIt("commonmark", {"html": False, "linkify": True}).enable(["table", "linkify"])
     body = md.render(text)
 
     code_bg = c["CODE_BG"]
@@ -218,6 +230,7 @@ class ChatBubble(QFrame):
         self._label = QLabel(text)
         self._label.setWordWrap(True)
         self._label.setTextFormat(Qt.PlainText)
+        self._label.linkActivated.connect(open_link)
         # One conversation typeface for both speakers — the window's own
         # (theme.py), at a shared size; the roles differ only in *framing*
         # (the user's bubble vs the assistant's open column).
@@ -509,6 +522,10 @@ class ChatBubble(QFrame):
                 html = _markdown_to_html(self._raw_text, c)
                 self._label.setTextFormat(Qt.RichText)
                 self._label.setText(html)
-                self._label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+                self._label.setTextInteractionFlags(
+                    Qt.TextSelectableByMouse
+                    | Qt.LinksAccessibleByMouse
+                    | Qt.LinksAccessibleByKeyboard
+                )
             except Exception:
                 pass  # keep plain text on failure
