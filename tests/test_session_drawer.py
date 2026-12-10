@@ -246,6 +246,12 @@ def test_tools_open_by_section_and_a_search_opens_the_sections_it_finds(live_win
 
     groups = [group for group, _ in drawer._groups]
     assert [g.key for g in groups] == ["tools:Files", "tools:Web", "tools:Spotify"]
+    title = groups[2].header.findChild(QLabel, "sessionGroupTitle")
+    assert title.text() == "Spotify" and groups[2].count.text() == "47"
+    # The count sits at the far right, between the title and the arrow.
+    assert groups[2].count.width() > 0
+    assert title.geometry().right() < groups[2].count.geometry().left()
+    assert groups[2].count.geometry().right() < groups[2].arrow.geometry().left()
     assert drawer._tools_heading.text().endswith("50")
     assert all(g.body.isHidden() for g in groups)
     QTest.keyClick(groups[0].header, Qt.Key_Space)

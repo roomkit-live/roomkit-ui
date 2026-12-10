@@ -167,10 +167,15 @@ class _Group(QWidget):
         row = QHBoxLayout(self.header)
         row.setContentsMargins(10, 9, 10, 9)
         row.setSpacing(12)
-        label = _label(f"{title} · {count}", "sessionGroupTitle")
+        label = _label(title, "sessionGroupTitle")
         label.setAttribute(Qt.WA_TransparentForMouseEvents)
         label.setTextInteractionFlags(Qt.NoTextInteraction)
         row.addWidget(label, 1)
+        # How many it holds, at the far right by the arrow: never wrapped or cut.
+        self.count = QLabel(str(count))
+        self.count.setObjectName("sessionGroupCount")
+        self.count.setAttribute(Qt.WA_TransparentForMouseEvents)
+        row.addWidget(self.count)
         self.arrow = QLabel()
         self.arrow.setFixedSize(16, 16)
         self.arrow.setAttribute(Qt.WA_TransparentForMouseEvents)
@@ -420,6 +425,7 @@ class SessionDrawer(SlidingPanel):
             "QPushButton#sessionEntryButton, QPushButton#sessionGroupButton { padding: 0; }"
             "QWidget#sessionGroupBody { background: transparent; border: none; }"
             "QLabel#sessionGroupTitle { font-size: 13px; font-weight: 600; }"
+            f"QLabel#sessionGroupCount {{ color: {c['muted']}; font-size: 12px; }}"
             f"QPushButton#sessionGroupButton {{ background: {c['soft']}; border-radius: 9px; }}"
             f"QPushButton#sessionEntryButton:checked {{ background: {c['soft']}; }}"
             f"QLabel#sessionWarning {{ color: {c['warning']}; background: {c['warning_bg']};"
