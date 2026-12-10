@@ -223,6 +223,7 @@ async def test_realtime_can_delegate_check_and_cancel_a_project(qapp, tmp_path, 
 @pytest.mark.parametrize("persistent", [True, False])
 def test_result_is_saved_in_the_originating_conversation(qtbot, persistent):
     from roomkit_assistant.conversations import ConversationStore
+    from roomkit_assistant.widgets.agent_result import AgentResultBubble
     from roomkit_assistant.widgets.main_window import MainWindow
 
     window = MainWindow()
@@ -238,7 +239,55 @@ def test_result_is_saved_in_the_originating_conversation(qtbot, persistent):
     assert history.store.get(origin).entries[-1]["text"] == "Docs — completed\n\nOne typo."
     assert (ConversationStore().get(origin) is not None) == persistent
     history.select(origin)
-    assert "One typo." in window._chat.snapshot()[-1]["text"]
+    card = window._chat.findChild(AgentResultBubble)
+    assert card.result.project == "Docs"
+    assert card.text() == "One typo."
+    assert window._chat.snapshot()[-1]["task_status"] == "completed"
+
+
+@pytest.mark.parametrize(
+    "status, title",
+    [("completed", "Task completed"), ("failed", "Task failed"), ("cancelled", "Task cancelled")],
+)
+def test_agent_result_card_in_a_live_reply_and_in_history(qtbot, status, title):
+    from roomkit_assistant.widgets.agent_result import AgentResult, AgentResultBubble
+    from roomkit_assistant.widgets.chat_view import ChatView
+
+    chat = ChatView()
+    qtbot.addWidget(chat)
+    chat.add_text_reply("Working", False)
+    result = AgentResult("roomkit-code · dev", status, "The folder is `/Users/test/dev`.")
+    chat.add_agent_result(result)
+    chat.add_text_reply("Working on the next request.", True)
+    card = chat.findChild(AgentResultBubble)
+    assert card.accessibleName() == f"{title} · roomkit-code · dev"
+    assert card._label.text().count("The folder") == 1 and "<code" in card._label.text()
+    entries = chat.snapshot()
+    assert entries[0]["text"] == "Working on the next request."
+    assert entries[1]["text"] == f"roomkit-code · dev — {status}\n\n{result.output}"
+
+    # The older assistant saved only a plain transcript. Match its precise heading.
+    legacy = {k: v for k, v in entries[1].items() if k not in {"agent_project", "task_status"}}
+    restored = ChatView()
+    qtbot.addWidget(restored)
+    restored.restore(
+        [legacy, {"kind": "message", "role": "assistant", "text": "Review — completed"}]
+    )
+    (reopened,) = restored.findChildren(AgentResultBubble)
+    assert reopened.result == result
+    assert restored.snapshot()[0] == entries[1]
+    assert "task_status" not in restored.snapshot()[1]
+
+
+def test_empty_agent_result_is_just_a_status_header(qtbot):
+    from roomkit_assistant.widgets.agent_result import AgentResult, AgentResultBubble
+    from roomkit_assistant.widgets.chat_view import ChatView
+
+    chat = ChatView()
+    qtbot.addWidget(chat)
+    chat.restore([AgentResult("dev", "completed", "").message()])
+    card = chat.findChild(AgentResultBubble)
+    assert card._label.isHidden() and card.accessibleName() == "Task completed · dev"
 
 
 @pytest.mark.parametrize("mode", ["voice_channel", "text"])

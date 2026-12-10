@@ -26,6 +26,7 @@ from roomkit_assistant.images import ImageAttachment
 from roomkit_assistant.mcp_app_state import AppToolResults
 from roomkit_assistant.theme_live import themed_style
 from roomkit_assistant.tool_events import ToolCall, ToolResult
+from roomkit_assistant.widgets.agent_result import AgentResult, AgentResultBubble
 from roomkit_assistant.widgets.chat_bubble import ChatBubble
 from roomkit_assistant.widgets.conversation_home import ConversationWelcome, LiveWelcome
 from roomkit_assistant.widgets.tool_activity import ToolActivity
@@ -191,9 +192,9 @@ class ChatView(QScrollArea):
         self._insert_bubble(bubble)
         self._scroll_to_bottom()
 
-    def add_agent_result(self, text: str) -> None:
+    def add_agent_result(self, result: AgentResult) -> None:
         # A worker may finish in the middle of someone's streamed sentence.
-        bubble = ChatBubble(text, role="assistant")
+        bubble = AgentResultBubble(result)
         bubble.finalize()
         self._insert_bubble(bubble)
         self._scroll_to_bottom()
@@ -487,9 +488,13 @@ class ChatView(QScrollArea):
         self.clear()
         for entry in entries:
             if entry.get("kind") == "message":
-                bubble = ChatBubble(
-                    entry["text"], role=entry["role"], speaker_name=entry.get("speaker", "")
-                )
+                bubble: ChatBubble
+                if agent_result := AgentResult.from_message(entry):
+                    bubble = AgentResultBubble(agent_result)
+                else:
+                    bubble = ChatBubble(
+                        entry["text"], role=entry["role"], speaker_name=entry.get("speaker", "")
+                    )
                 bubble.restore(entry)
                 self._hide_live_prompt()
                 self._layout.insertWidget(max(self._layout.count() - 1, 0), bubble)

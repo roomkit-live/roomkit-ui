@@ -13,6 +13,7 @@ from shiboken6 import isValid
 from roomkit_assistant.conversation_titles import generate_title, title_transcript
 from roomkit_assistant.conversations import Conversation, ConversationStore, conversation_context
 from roomkit_assistant.engine_state import EngineState
+from roomkit_assistant.widgets.agent_result import AgentResult
 from roomkit_assistant.widgets.conversation_drawer import ConversationDrawer
 
 if TYPE_CHECKING:
@@ -53,18 +54,15 @@ class ConversationHistory(QObject):
         self._details_changed = False
 
     def agent_result(self, room: str, project: str, status: str, output: str) -> None:
-        text = f"{project} — {status}"
-        if output:
-            text += f"\n\n{output}"
+        result = AgentResult(project, status, output)
         if self.current is not None and self.current.id == room:
-            self.window._chat.add_agent_result(text)
+            self.window._chat.add_agent_result(result)
             self.save()
             return
         conversation = self.store.get(room)
         if conversation is None:
             return  # The user deleted the originating conversation.
-        entry = {"kind": "message", "role": "assistant", "text": text}
-        conversation.update([*conversation.entries, entry])
+        conversation.update([*conversation.entries, result.message()])
         try:
             self.store.save(conversation)
         except Exception:
