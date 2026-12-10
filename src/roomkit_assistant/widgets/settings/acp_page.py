@@ -145,17 +145,15 @@ class _ProjectDialog(QDialog):
         )
 
     def _browse(self) -> None:
-        browser = QFileDialog(self, "Choose project folder", self.folder.text())
-        browser.setFileMode(QFileDialog.Directory)
-        browser.setAttribute(Qt.WA_DeleteOnClose)
-
-        def select(folder: str) -> None:
+        # Settings already runs modally. On macOS, showing an application-modal
+        # QFileDialog here can leave Qt blocking input on an invisible NSOpenPanel.
+        folder = QFileDialog.getExistingDirectory(
+            self, "Choose project folder", self.folder.text()
+        )
+        if folder:
             self.folder.setText(folder)
             if not self.name.text().strip():
                 self.name.setText(Path(folder).name)
-
-        browser.fileSelected.connect(select)
-        open_dialog(browser)
 
     def _cancel_test(self) -> None:
         if self.task is not None:
