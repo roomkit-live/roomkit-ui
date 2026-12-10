@@ -143,6 +143,66 @@ class _Entry(QFrame):
         self.arrow.setPixmap(svg_icon(icon, settings_colors()["muted"], 16).pixmap(16, 16))
 
 
+class _Group(QWidget):
+    """A section of the catalogue that opens and closes: its title and how many
+    it holds, then its entries.  Closed, a search still shows its matches."""
+
+    def __init__(self, key: str, title: str, count: int) -> None:
+        super().__init__()
+        self.setObjectName("sessionGroup")
+        self.key = key
+        self.rows: list[_Entry] = []
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2)
+        self.header = _EntryButton()
+        policy = QSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        policy.setHeightForWidth(True)
+        self.header.setSizePolicy(policy)
+        self.header.setMinimumHeight(40)
+        self.header.setObjectName("sessionGroupButton")
+        self.header.setCheckable(True)
+        self.header.setAccessibleName(f"{title}, {count}")
+        self.header.setCursor(Qt.PointingHandCursor)
+        row = QHBoxLayout(self.header)
+        row.setContentsMargins(10, 9, 10, 9)
+        row.setSpacing(12)
+        label = _label(f"{title} · {count}", "sessionGroupTitle")
+        label.setAttribute(Qt.WA_TransparentForMouseEvents)
+        label.setTextInteractionFlags(Qt.NoTextInteraction)
+        row.addWidget(label, 1)
+        self.arrow = QLabel()
+        self.arrow.setFixedSize(16, 16)
+        self.arrow.setAttribute(Qt.WA_TransparentForMouseEvents)
+        row.addWidget(self.arrow)
+        layout.addWidget(self.header)
+        self.body = QWidget()
+        self.body.setObjectName("sessionGroupBody")
+        self._rows = QVBoxLayout(self.body)
+        self._rows.setContentsMargins(8, 0, 0, 0)
+        self._rows.setSpacing(2)
+        layout.addWidget(self.body)
+        self.body.hide()
+        self._searching = False
+        self.header.toggled.connect(lambda _open: self.show_body())
+        bind_theme(self, self._refresh_icon)
+
+    def add(self, row: _Entry) -> None:
+        self._rows.addWidget(row)
+        self.rows.append(row)
+
+    def show_body(self, searching: bool | None = None) -> None:
+        """Open while the user opened it, or while a search finds entries here."""
+        if searching is not None:
+            self._searching = searching
+        self.body.setVisible(self.header.isChecked() or self._searching)
+        self._refresh_icon()
+
+    def _refresh_icon(self) -> None:
+        icon = "chevron-down" if not self.body.isHidden() else "chevron-right"
+        self.arrow.setPixmap(svg_icon(icon, settings_colors()["muted"], 16).pixmap(16, 16))
+
+
 class SessionDrawer(SlidingPanel):
     def __init__(self, parent: QWidget) -> None:
         super().__init__("Session details", parent, from_right=True)
@@ -186,7 +246,8 @@ class SessionDrawer(SlidingPanel):
         self._catalogue = QVBoxLayout()
         self._catalogue.setSpacing(14)
         layout.addLayout(self._catalogue)
-        self._groups: list[tuple[QWidget, list[_Entry]]] = []
+        self._groups: list[tuple[_Group, list[_Entry]]] = []
+        self._tools_heading: QLabel | None = None
         self._empty = _label("No tools or skills in this session.")
         self._empty.setContentsMargins(10, 10, 10, 10)
         layout.addWidget(self._empty)
@@ -246,42 +307,48 @@ class SessionDrawer(SlidingPanel):
             for row in rows
             if row.toggle.isChecked()
         }
+        opened = {group.key for group, _ in self._groups if group.header.isChecked()}
         self._clear_catalogue()
-        for key, name in (
-            ("tools", "Tools"),
-            ("skills", "Skills"),
-            ("agent", "Assistant behavior"),
-        ):
-            entries = info.get(key, [])
-            if not entries:
-                continue
-            group = QWidget()
-            group.setObjectName("sessionGroup")
-            group_layout = QVBoxLayout(group)
-            group_layout.setContentsMargins(0, 0, 0, 0)
-            group_layout.setSpacing(2)
-            heading = self._section(f"{name} · {len(entries)}")
+        sections: list[tuple[str, str, list[dict]]] = []
+        tools = info.get("tools", [])
+        # Tools by where they come from: the app's own by their group in
+        # Integrations → Tools, then CLI tools, then each MCP server.
+        by_group: dict[str, list[dict]] = {}
+        for entry in tools:
+            by_group.setdefault(entry.get("group") or "Other tools", []).append(entry)
+        for source, entries in by_group.items():
+            sections.append((f"tools:{source}", source, entries))
+        for key, name in (("skills", "Skills"), ("agent", "Assistant behavior")):
+            if info.get(key):
+                sections.append((key, name, info[key]))
+        if tools:
+            heading = self._section(f"Tools · {len(tools)}")
             heading.setProperty("sessionGroupHeading", True)
-            group_layout.addWidget(heading)
-            rows = []
+            self._catalogue.addWidget(heading)
+            self._tools_heading = heading
+        for key, name, entries in sections:
+            group = _Group(key, name, len(entries))
             for entry in entries:
                 entry_name = entry.get("name", "")
                 row = _Entry(
                     entry_name,
                     entry.get("description", ""),
-                    title=tool_title(entry_name) if key == "tools" else None,
+                    title=tool_title(entry_name) if key.startswith("tools:") else None,
                 )
                 row.toggle.setChecked(entry_name in expanded)
-                group_layout.addWidget(row)
-                rows.append(row)
+                group.add(row)
+            # A section opens by default when it is the session's only one.
+            group.header.setChecked(key in opened or len(sections) == 1)
+            group.show_body()
             self._catalogue.addWidget(group)
-            self._groups.append((group, rows))
+            self._groups.append((group, group.rows))
         self._filter()
 
     def _filter(self) -> None:
         query = self._search.text().strip().casefold()
         self._overview.setVisible(not query)
         found = 0
+        tools_found = 0
         for group, rows in self._groups:
             matches = 0
             for row in rows:
@@ -289,7 +356,12 @@ class SessionDrawer(SlidingPanel):
                 row.setVisible(match)
                 matches += match
             group.setVisible(bool(matches))
+            group.show_body(searching=bool(query) and bool(matches))
             found += matches
+            if group.key.startswith("tools:"):
+                tools_found += matches
+        if self._tools_heading is not None:
+            self._tools_heading.setVisible(bool(tools_found))
         self._empty.setText(
             "No matching tools or skills." if query else "No tools or skills in this session."
         )
@@ -324,6 +396,7 @@ class SessionDrawer(SlidingPanel):
 
     def _clear_catalogue(self) -> None:
         self._groups.clear()
+        self._tools_heading = None
         while self._catalogue.count():
             item = self._catalogue.takeAt(0)
             if item is not None and (widget := item.widget()) is not None:
@@ -344,7 +417,10 @@ class SessionDrawer(SlidingPanel):
             "QLabel#sessionValue { font-size: 14px; font-weight: 500; }"
             "QLabel#sessionModelName { font-size: 13px; }"
             "QLabel#sessionEntryTitle { font-size: 13px; font-weight: 500; }"
-            "QPushButton#sessionEntryButton { padding: 0; }"
+            "QPushButton#sessionEntryButton, QPushButton#sessionGroupButton { padding: 0; }"
+            "QWidget#sessionGroupBody { background: transparent; border: none; }"
+            "QLabel#sessionGroupTitle { font-size: 13px; font-weight: 600; }"
+            f"QPushButton#sessionGroupButton {{ background: {c['soft']}; border-radius: 9px; }}"
             f"QPushButton#sessionEntryButton:checked {{ background: {c['soft']}; }}"
             f"QLabel#sessionWarning {{ color: {c['warning']}; background: {c['warning_bg']};"
             " border-radius: 7px; padding: 10px; }"

@@ -36,6 +36,9 @@ class DiceMCP:
     def get_app_tool_info(self, name):
         return {"uri": "ui://dice", "server": "Dice"} if name == "roll_dice" else None
 
+    def get_tool_server(self, name):
+        return "Dice" if name == "roll_dice" else None
+
     async def read_resource(self, *_):
         await self.resources.wait()
         return "<p>12</p>"

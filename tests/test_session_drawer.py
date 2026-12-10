@@ -227,3 +227,46 @@ def test_complete_pipeline_wraps_on_a_narrow_panel_and_search_keeps_tools_reacha
     assert not drawer._groups[0][0].isHidden()
     drawer._search.clear()
     assert not drawer._overview.isHidden()
+
+
+def test_tools_open_by_section_and_a_search_opens_the_sections_it_finds(live_window, qtbot):
+    window = live_window
+    drawer = _open(window, qtbot)
+    tools = [
+        {"name": "read", "description": "Read a file", "group": "Files"},
+        {"name": "list", "description": "List a folder", "group": "Files"},
+        {"name": "web_search", "description": "Search the web", "group": "Web"},
+        *(
+            {"name": f"play_{i}", "description": "Play music", "group": "Spotify"}
+            for i in range(47)
+        ),
+    ]
+    info = {"provider": "openai", "model": "m", "tools": tools}
+    window._engine.session_info.emit(info)
+
+    groups = [group for group, _ in drawer._groups]
+    assert [g.key for g in groups] == ["tools:Files", "tools:Web", "tools:Spotify"]
+    assert drawer._tools_heading.text().endswith("50")
+    assert all(g.body.isHidden() for g in groups)
+    QTest.keyClick(groups[0].header, Qt.Key_Space)
+    assert not groups[0].body.isHidden()
+
+    drawer._search.setText("search the web")
+    assert groups[0].isHidden() and groups[2].isHidden()
+    assert not groups[1].isHidden() and not groups[1].body.isHidden()
+    drawer._search.clear()
+    assert groups[1].body.isHidden() and not groups[0].body.isHidden()
+
+    window._engine.session_info.emit(info)
+    files = next(g for g, _ in drawer._groups if g.key == "tools:Files")
+    assert not files.body.isHidden()
+
+
+def test_tools_without_a_section_open_as_the_only_one(live_window, qtbot):
+    window = live_window
+    drawer = _open(window, qtbot)
+    window._engine.session_info.emit({"tools": [{"name": "check_weather", "description": "x"}]})
+
+    ((group, rows),) = drawer._groups
+    assert group.key == "tools:Other tools"
+    assert not group.body.isHidden() and len(rows) == 1

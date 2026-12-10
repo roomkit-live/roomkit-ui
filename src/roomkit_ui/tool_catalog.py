@@ -79,6 +79,14 @@ CATALOG: tuple[ToolEntry, ...] = (
 GROUPS: tuple[str, ...] = tuple(dict.fromkeys(entry.group for entry in CATALOG))
 
 
+_GROUP_OF = {entry.name: entry.group for entry in CATALOG}
+
+
+def group_of(name: str) -> str:
+    """The group *name* is listed under, "" for a tool not the app's own."""
+    return _GROUP_OF.get(name, "")
+
+
 def disabled_tools(settings: dict[str, Any]) -> frozenset[str]:
     """The names the user turned off; a value that does not parse turns nothing off."""
     raw = settings.get(SETTING, "[]")

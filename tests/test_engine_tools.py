@@ -119,7 +119,9 @@ def test_session_info_reports_tools_skills_and_failed_servers(qapp):
     from roomkit_ui.engine import Engine
 
     engine = Engine()
-    engine._mcp = SimpleNamespace(failed_servers=["broken"])
+    engine._mcp = SimpleNamespace(
+        failed_servers=["broken"], get_tool_server=lambda name: "Clock" if name == "now" else None
+    )
     engine._attitude_name = "Pirate"
     skills = SimpleNamespace(
         skill_count=1, all_metadata=lambda: [SimpleNamespace(name="pdf", description="Read PDFs")]
@@ -158,7 +160,7 @@ def test_session_info_reports_tools_skills_and_failed_servers(qapp):
                     "description": "Voice · Aoede",
                 }
             ],
-            "tools": [{"name": "now", "description": "Time."}],
+            "tools": [{"name": "now", "description": "Time.", "group": "Clock"}],
             "skills": [{"name": "pdf", "description": "Read PDFs"}],
             "failed_servers": ["broken"],
         }

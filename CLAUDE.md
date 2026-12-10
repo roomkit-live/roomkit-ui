@@ -165,7 +165,7 @@ src/roomkit_ui/
     ├── mcp_app_wrapper.py # Wrapper page: QWebChannel bridge + app iframe
     ├── vu_meter.py        # Compact violet waveform; mic mute preserves playback activity
     ├── session_info.py    # Minimal Live header with history and session-panel actions
-    ├── session_drawer.py  # Active models by role, usage and searchable tools/skills; live updates
+    ├── session_drawer.py  # Active models by role, usage and searchable tools (a section per source) and skills; live updates
     ├── hotkey_button.py   # Interactive hotkey capture widget
     ├── dictation_log.py   # Dictation event log window
     ├── voice_name_dialog.py # "Who is this?" when a voice's name is clicked in the chat

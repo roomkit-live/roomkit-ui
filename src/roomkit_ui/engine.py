@@ -47,6 +47,7 @@ from roomkit_ui.session_models import SessionModel
 from roomkit_ui.session_standby import SessionStandby
 from roomkit_ui.skill_approval import SkillApprovals
 from roomkit_ui.tool_catalog import disabled_tools
+from roomkit_ui.tool_catalog import group_of as tool_group_of
 from roomkit_ui.toolset import ToolSet, reachable_mcp_tools, tool_summaries
 from roomkit_ui.watchdog import SessionWatchdog
 from roomkit_ui.web_tools import WEB_TOOL_NAMES, WebTools
@@ -622,6 +623,18 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         task = asyncio.current_task()
         return task is not None and task.cancelling() > 0
 
+    def _tool_group(self, name: str) -> str:
+        """Where a tool comes from, as the session panel groups it: the app's
+        own by their group in Integrations → Tools, then CLI tools, then the
+        MCP server that serves it."""
+        if group := tool_group_of(name):
+            return group
+        if self._cli is not None and self._cli.has_tool(name):
+            return "CLI tools"
+        if self._mcp is not None and (server := self._mcp.get_tool_server(name)):
+            return str(server)
+        return "Other tools"
+
     def _emit_session_info(
         self,
         *,
@@ -657,7 +670,10 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             "model": model,
             "mode": mode,
             "models": models,
-            "tools": tool_summaries(tools),
+            "tools": [
+                {**summary, "group": self._tool_group(summary["name"])}
+                for summary in tool_summaries(tools)
+            ],
             "skills": skill_info,
         }
         if agent:

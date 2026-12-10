@@ -91,3 +91,20 @@ def test_paths_in_tests_stay_in_the_empty_home():
             "roomkit_ui.file_tools", fromlist=["default_folders"]
         ).default_folders()
     )
+
+
+def test_the_session_panel_groups_each_tool_by_where_it_comes_from(engine):
+    infos: list[dict] = []
+    engine.session_info.connect(infos.append)
+    tools = [
+        {"name": "read", "description": "Read"},
+        {"name": "app_open", "description": "Open"},
+        {"name": "someone_elses", "description": "?"},
+    ]
+
+    engine._emit_session_info(
+        provider="openai", model="m", tools=tools, skills_registry=None, mode="text", models=[]
+    )
+
+    groups = {t["name"]: t["group"] for t in infos[-1]["tools"]}
+    assert groups == {"read": "Files", "app_open": "Desktop", "someone_elses": "Other tools"}

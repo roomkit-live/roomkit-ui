@@ -499,8 +499,10 @@ roomkit's barge-in stops the voice (speech it lets through, with barge-in off or
 leaves the reply whole). GPT-Live takes being talked over itself and goes on in the same
 turn: the reply's entry ends where the user started speaking, marked, and the words it
 says next come after the user's. A tool called in the middle of a spoken sentence lets
-that sentence end above its row; markdown; animated VU meter; a sliding session panel with tools, skills and
-reported usage. The panel lists the active STT, LLM, TTS, voice, speaking decision and
+that sentence end above its row; markdown; animated VU meter; a sliding session panel with tools,
+skills and reported usage. Its tools come in sections that open on a click: the app's own by their
+group in Integrations → Tools, then the CLI tools, then each MCP server; a search opens the
+sections it finds something in. The panel lists the active STT, LLM, TTS, voice, speaking decision and
 thinker models. Realtime shows integrated audio, separate transcription or delegated
 reasoning when used, and Deepgram's three stages. ElevenLabs agent models managed remotely
 are identified as not reported. Model details come from the resolved backends, including
