@@ -147,7 +147,7 @@ roomkit-ui = "roomkit_ui.app:main"
 # TEMPORARY: roomkit-tools is not on PyPI yet.  Once it is, remove this table
 # (release.yml refuses to publish with it); the dependency stays >=0.2.0.
 [tool.uv.sources]
-roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "12e27cda45b374dde36f93362259bb49bf41d2c1" }
+roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "c36b76aedb3305f451e1a194d74ac995316d2858" }
 
 [tool.uv]
 # qwen-tts pins transformers==4.57.3, Smart Turn wants >=5.5 — the two extras

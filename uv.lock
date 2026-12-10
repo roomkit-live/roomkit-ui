@@ -3597,7 +3597,7 @@ webrtc-aec = [
 [[package]]
 name = "roomkit-tools"
 version = "0.2.0"
-source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=12e27cda45b374dde36f93362259bb49bf41d2c1#12e27cda45b374dde36f93362259bb49bf41d2c1" }
+source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=c36b76aedb3305f451e1a194d74ac995316d2858#c36b76aedb3305f451e1a194d74ac995316d2858" }
 
 [[package]]
 name = "roomkit-ui"
@@ -3755,7 +3755,7 @@ requires-dist = [
     { name = "roomkit", extras = ["smart-turn"], marker = "extra == 'smart-turn'", specifier = ">=0.120.0" },
     { name = "roomkit", extras = ["typesafe"], marker = "extra == 'typesafe'", specifier = ">=0.120.0" },
     { name = "roomkit", extras = ["vui"], marker = "extra == 'vui'", specifier = ">=0.120.0" },
-    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=12e27cda45b374dde36f93362259bb49bf41d2c1" },
+    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=c36b76aedb3305f451e1a194d74ac995316d2858" },
     { name = "roomkit-ui", extras = ["all"], marker = "extra == 'dev'" },
     { name = "roomkit-ui", extras = ["anthropic"], marker = "extra == 'cloud'" },
     { name = "roomkit-ui", extras = ["azure-speech"], marker = "extra == 'cloud'" },
