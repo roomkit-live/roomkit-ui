@@ -1,0 +1,78 @@
+# roomkit-ui, the app's name on PyPI until 0.5.0, as a package that installs
+# roomkit-assistant: an install made as roomkit-ui (uv tool, pipx, pip) takes
+# it as its next update, the app's own update notice included, and lands on
+# roomkit-assistant with the extras it had.  Its first start moves the data,
+# settings and keys (former_name).  The app then shows how to reinstall
+# under the new name (install_env.former_install).
+#
+# Not part of the app's build, and published by hand, once:
+#   1. set `version` and each floor below to roomkit-assistant's first
+#      release, published first (it must be newer than roomkit-ui 0.5.0);
+#   2. uv build packaging/roomkit-ui --out-dir dist/roomkit-ui
+#   3. uv publish dist/roomkit-ui/*   (a token or trusted publisher for roomkit-ui)
+#
+# tests/test_former_package.py keeps its extras those of pyproject.toml.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "roomkit-ui"
+version = "0.6.0"
+description = "RoomKit UI is now roomkit assistant: this package installs roomkit-assistant"
+readme = { content-type = "text/markdown", text = """\
+# roomkit-ui is now roomkit-assistant
+
+RoomKit UI, the desktop voice assistant built on roomkit, is now called
+**roomkit assistant**: install [roomkit-assistant](https://pypi.org/project/roomkit-assistant/).
+
+This package only depends on it, so that an install made as `roomkit-ui`
+moves on with its next update. Its first start keeps your settings, keys and
+conversations. To install it under its new name:
+
+```bash
+uv tool uninstall roomkit-ui
+uv tool install --python 3.12 "roomkit-assistant[all]"
+```
+""" }
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["roomkit-assistant>=0.6.0"]
+
+[project.optional-dependencies]
+anthropic = ["roomkit-assistant[anthropic]>=0.6.0"]
+openai = ["roomkit-assistant[openai]>=0.6.0"]
+gemini = ["roomkit-assistant[gemini]>=0.6.0"]
+deepgram = ["roomkit-assistant[deepgram]>=0.6.0"]
+elevenlabs = ["roomkit-assistant[elevenlabs]>=0.6.0"]
+gradium = ["roomkit-assistant[gradium]>=0.6.0"]
+azure-speech = ["roomkit-assistant[azure-speech]>=0.6.0"]
+meta-stt = ["roomkit-assistant[meta-stt]>=0.6.0"]
+typesafe = ["roomkit-assistant[typesafe]>=0.6.0"]
+local-voice = ["roomkit-assistant[local-voice]>=0.6.0"]
+qwen3-tts = ["roomkit-assistant[qwen3-tts]>=0.6.0"]
+llamacpp = ["roomkit-assistant[llamacpp]>=0.6.0"]
+pocket-tts = ["roomkit-assistant[pocket-tts]>=0.6.0"]
+vui = ["roomkit-assistant[vui]>=0.6.0"]
+smart-turn = ["roomkit-assistant[smart-turn]>=0.6.0"]
+dictation = ["roomkit-assistant[dictation]>=0.6.0"]
+mcp-apps = ["roomkit-assistant[mcp-apps]>=0.6.0"]
+camera = ["roomkit-assistant[camera]>=0.6.0"]
+wakeword = ["roomkit-assistant[wakeword]>=0.6.0"]
+telemetry = ["roomkit-assistant[telemetry]>=0.6.0"]
+cloud = ["roomkit-assistant[cloud]>=0.6.0"]
+all = ["roomkit-assistant[all]>=0.6.0"]
+
+[project.urls]
+Homepage = "https://github.com/roomkit-live/roomkit-assistant"
+
+# The command an install made as roomkit-ui links: uv tool and pipx link only
+# the commands of the package they were asked for.  roomkit-assistant installs
+# the same one, which starts the same app.
+[project.scripts]
+roomkit-ui = "roomkit_assistant.app:main"
+
+# No module of its own: roomkit_assistant comes with roomkit-assistant.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

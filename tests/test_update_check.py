@@ -209,6 +209,27 @@ def test_about_says_up_to_date_after_a_check(service):
         shiboken6.delete(page)
 
 
+def test_about_tells_an_install_made_as_roomkit_ui_how_to_move(service, monkeypatch):
+    commands = ("uv tool uninstall roomkit-ui", "uv tool install 'roomkit-assistant[all]'")
+    monkeypatch.setattr(about_page, "former_install", lambda: commands)
+    page = about_page._AboutPage({})
+    try:
+        assert page.copy_move.isVisibleTo(page)
+        page.copy_move.click()
+        assert QApplication.clipboard().text() == "\n".join(commands)
+    finally:
+        shiboken6.delete(page)
+
+
+def test_about_says_nothing_of_moving_an_install_made_under_the_new_name(service, monkeypatch):
+    monkeypatch.setattr(about_page, "former_install", lambda: ())
+    page = about_page._AboutPage({})
+    try:
+        assert page.copy_move is None
+    finally:
+        shiboken6.delete(page)
+
+
 # -- the home screen's notice --------------------------------------------------------------
 
 

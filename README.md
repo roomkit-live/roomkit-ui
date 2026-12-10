@@ -24,8 +24,8 @@ to try them today.
 ## Install with uv (recommended)
 
 For now, the recommended install is [uv](https://docs.astral.sh/uv/)'s tool installer:
-roomkit assistant gets an environment of its own and a `roomkit-assistant` command on your PATH, on
-macOS, Linux and Windows alike.
+roomkit assistant gets an environment of its own and a `roomkit-assistant` command on your
+PATH, on macOS, Linux and Windows alike.
 
 ```bash
 uv tool install --python 3.12 "roomkit-assistant[all]"
@@ -34,15 +34,15 @@ roomkit-assistant
 
 - `[all]` brings every AI backend. Without it you get the core alone (the window, the
   microphone pipeline, MCP and CLI tools), and add the backends you use, for example
-  `"roomkit-assistant[anthropic,meta-stt,elevenlabs]"`; `roomkit-assistant --doctor` lists what this
-  install carries.
+  `"roomkit-assistant[anthropic,meta-stt,elevenlabs]"`; `roomkit-assistant --doctor` lists
+  what this install carries.
 - Four extras stay out of `all`: `qwen3-tts` and `smart-turn` pin conflicting
   `transformers` versions, so take at most one of them (`"roomkit-assistant[all,smart-turn]"`),
   and `pocket-tts` and `vui` pull in torch. `vui` installs on Python 3.12 only:
   `uv tool install --python 3.12 "roomkit-assistant[all,vui]"`.
 - Upgrade from the app (it tells you when a release is out; Settings → About) or with
-  `uv tool upgrade roomkit-assistant`; remove with `uv tool uninstall roomkit-assistant`. A backend the
-  app installs (Settings → Models & components → Components) is recorded in the tool's
+  `uv tool upgrade roomkit-assistant`; remove with `uv tool uninstall roomkit-assistant`. A
+  backend the app installs (Settings → Models & components → Components) is recorded in the tool's
   receipt, so upgrades keep it. One installed by an earlier version is recorded on the
   next component install or update from the app.
 - To try the `main` branch before it is released:
@@ -50,6 +50,34 @@ roomkit-assistant
 - On macOS, the microphone permission goes to the terminal you start `roomkit-assistant` from.
 
 Each release tag publishes the package to [PyPI](https://pypi.org/project/roomkit-assistant/).
+
+## Moving from RoomKit UI
+
+roomkit assistant was called RoomKit UI until 0.5.0. Its first start keeps what RoomKit UI
+kept: settings, API keys and other secrets, conversations, models, skills and voices move
+to the new name once, and RoomKit UI's settings file stays where it was.
+
+- **uv tool, pipx or pip** — update as usual (Settings → About, or `uv tool upgrade
+  roomkit-ui`): the last `roomkit-ui` release only installs `roomkit-assistant`, and the
+  `roomkit-ui` command starts it. To install it under its new name, quit the app, then
+  (Settings → About shows these commands with your extras):
+
+  ```bash
+  uv tool uninstall roomkit-ui
+  uv tool install --python 3.12 "roomkit-assistant[all]"
+  ```
+
+  With pipx: `pipx uninstall roomkit-ui`, then `pipx install "roomkit-assistant[all]"`.
+  Uninstall first: both packages install the `roomkit-ui` command, which the new one keeps
+  for now beside `roomkit-assistant`.
+- **Homebrew** — `brew upgrade` moves the `roomkit-ui` cask to `roomkit-assistant`.
+- **Downloaded app** — download roomkit assistant from the
+  [Releases](https://github.com/roomkit-live/roomkit-assistant/releases) page and start it
+  once, then delete `RoomKit UI.app` (or the `RoomKit UI` folder).
+- **On macOS**, the built app is a new app to the system: the keychain may ask once for
+  each saved key ("roomkit assistant wants to use your confidential information stored in
+  'RoomKit UI'"), and Allow keeps it. A refused key is asked again at the next start, three
+  starts at most. Microphone, camera, Accessibility and screen recording are asked again.
 
 ## Download
 

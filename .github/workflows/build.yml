@@ -425,7 +425,18 @@ jobs:
           cd tap
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/roomkit-assistant.rb
+          # The cask was roomkit-ui until 0.5.0: cask_renames.json makes
+          # `brew upgrade` move an install of it to roomkit-assistant, and
+          # Homebrew wants the old cask gone for that.
+          git rm --quiet --ignore-unmatch Casks/roomkit-ui.rb
+          python3 - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("cask_renames.json")
+          renames = json.loads(path.read_text()) if path.exists() else {}
+          renames["roomkit-ui"] = "roomkit-assistant"
+          path.write_text(json.dumps(renames, indent=2, sort_keys=True) + "\n")
+          PY
+          git add Casks/roomkit-assistant.rb cask_renames.json
           git diff --staged --quiet && echo "cask unchanged" && exit 0
           git commit -m "roomkit-assistant ${GITHUB_REF_NAME#v}"
           git push

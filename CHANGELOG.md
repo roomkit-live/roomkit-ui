@@ -37,7 +37,10 @@ Each released section is the source for that version's GitHub release notes.
   (“roomkit assistant wants to use your confidential information stored in ‘RoomKit UI’”),
   and Allow keeps it; a refused key is asked again at the next start, three starts at
   most, then stays where it was. macOS also asks again for the microphone, the camera,
-  Accessibility and screen recording.
+  Accessibility and screen recording. An install made as `roomkit-ui` (uv tool, pipx,
+  pip) moves with its next update, and Settings → About shows the two commands that
+  reinstall it under the new name; `brew upgrade` moves the cask. See "Moving from
+  RoomKit UI" in the README.
 - **The wake phrase is typed, no longer recorded** — write one or more French phrases
   in Settings → Wake Word ("Hey Nova, OK Nova"), download their model (~57 MB, free for
   noncommercial use only) and say one. It replaces the recorded phrase, which is deleted

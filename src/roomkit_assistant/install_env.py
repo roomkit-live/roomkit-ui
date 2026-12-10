@@ -18,13 +18,18 @@ import os
 import sys
 import tomllib
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from roomkit_assistant.env_extras import normalize_name
+from roomkit_assistant.env_extras import installed_extras, kept_extras, normalize_name
 from roomkit_assistant.features import DISTRIBUTION, EXCLUSIVE_EXTRAS
+
+# The app's name on PyPI until 0.5.0, as RoomKit UI.  An environment made
+# under it (uv tool, pipx) runs the app through the roomkit-ui package that now
+# depends on roomkit-assistant: it works, and moves with ``former_install``.
+FORMER_DISTRIBUTION = "roomkit-ui"
 
 # Where Homebrew keeps what a cask installed, by prefix (Apple silicon, Intel).
 _HOMEBREW_PREFIXES = ("/opt/homebrew", "/usr/local")
@@ -89,14 +94,14 @@ def homebrew_cask(prefixes: Iterable[str] | None = None) -> bool:
     return any((Path(prefix) / "Caskroom" / DISTRIBUTION).is_dir() for prefix in prefixes)
 
 
-def pipx_venv(prefix: Path | None = None) -> bool:
+def pipx_venv(prefix: Path | None = None, *, distribution: str = DISTRIBUTION) -> bool:
     """Whether the running environment is the one pipx made for the app."""
     path = Path(prefix or sys.prefix) / "pipx_metadata.json"
     try:
         package = json.loads(path.read_text(encoding="utf-8"))["main_package"]["package"]
     except (OSError, ValueError, KeyError, TypeError):
         return False
-    return str(package) == DISTRIBUTION
+    return normalize_name(str(package)) == distribution
 
 
 @dataclass(frozen=True)
@@ -122,20 +127,23 @@ class UvToolReceipt:
         return tuple(env)
 
 
-def uv_tool_receipt(prefix: Path | None = None) -> UvToolReceipt | None:
+def uv_tool_receipt(
+    prefix: Path | None = None, *, distribution: str = DISTRIBUTION
+) -> UvToolReceipt | None:
     """The receipt of the uv tool environment the app runs in, or None when
-    the app does not run in one (or the receipt names another tool)."""
+    the app does not run in one (or the receipt names another tool than
+    *distribution*)."""
     env = Path(prefix or sys.prefix)
     try:
         tool = tomllib.loads((env / "uv-receipt.toml").read_text(encoding="utf-8"))["tool"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
     # uv names a tool's environment after it: anything else is not ours to rebuild.
-    if not isinstance(tool, dict) or normalize_name(env.name) != DISTRIBUTION:
+    if not isinstance(tool, dict) or normalize_name(env.name) != distribution:
         return None
     requirements = [r for r in tool.get("requirements") or () if isinstance(r, dict)]
     app = next(
-        (r for r in requirements if normalize_name(str(r.get("name"))) == DISTRIBUTION), None
+        (r for r in requirements if normalize_name(str(r.get("name"))) == distribution), None
     )
     if app is None:
         return None
@@ -203,3 +211,35 @@ def with_extra(extras: Iterable[str], extra: str) -> tuple[str, ...]:
     (two of them pin transformers versions no environment can hold together)."""
     kept = [e for e in extras if not (extra in EXCLUSIVE_EXTRAS and e in EXCLUSIVE_EXTRAS)]
     return tuple(kept) if extra in kept else (*kept, extra)
+
+
+def former_install(prefix: Path | None = None) -> tuple[str, ...]:
+    """The commands that move an install made as roomkit-ui to roomkit-assistant.
+
+    Empty unless the app runs in the uv tool environment or the pipx one made
+    for roomkit-ui: the former package now depends on roomkit-assistant, so
+    its update brought the app there, under the old name.  The user runs them
+    once the app has quit: the first removes the environment it runs in, and
+    frees the ``roomkit-ui`` command the new one also installs.  Settings,
+    keys and conversations are not in the environment: they stay.
+    """
+    from roomkit_assistant.components import shown_command  # it imports this module
+
+    receipt = uv_tool_receipt(prefix, distribution=FORMER_DISTRIBUTION)
+    if receipt is not None:
+        # The user's constraint was on roomkit-ui's versions, not these.
+        receipt = replace(receipt, specifier="")
+        env = receipt.environment()
+        extras = kept_extras(receipt.extras) if receipt.rebuildable else receipt.extras
+        return (
+            shown_command(("uv", "tool", "uninstall", FORMER_DISTRIBUTION), env),
+            shown_command(uv_tool_install_argv("uv", receipt, extras), env),
+        )
+    if pipx_venv(prefix, distribution=FORMER_DISTRIBUTION):
+        extras = installed_extras()
+        spec = DISTRIBUTION + (f"[{','.join(extras)}]" if extras else "")
+        return (
+            shown_command(("pipx", "uninstall", FORMER_DISTRIBUTION)),
+            shown_command(("pipx", "install", spec)),
+        )
+    return ()

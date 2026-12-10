@@ -187,3 +187,49 @@ def test_a_built_app_from_the_homebrew_cask_says_so(monkeypatch, tmp_path):
     assert install_kind() is InstallKind.FROZEN
     (tmp_path / "Caskroom" / "roomkit-assistant").mkdir(parents=True)
     assert install_kind() is InstallKind.HOMEBREW
+
+
+# -- an install made as roomkit-ui ---------------------------------------------------------
+
+FORMER_RECEIPT = """\
+[tool]
+requirements = [{ name = "roomkit-ui", extras = ["all", "smart-turn"], specifier = ">=0.3" }]
+python = "3.12"
+entrypoints = [
+    { name = "roomkit-ui", install-path = "/home/u/.local/bin/roomkit-ui", from = "roomkit-ui" },
+]
+"""
+
+
+@pytest.fixture
+def unix_shell(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(install_env, "kept_extras", lambda recorded: tuple(recorded))
+    monkeypatch.setattr(install_env, "installed_extras", lambda: ("anthropic", "local-voice"))
+    return monkeypatch
+
+
+def test_a_uv_tool_install_made_as_roomkit_ui_is_moved_by_two_commands(unix_shell, tmp_path):
+    env = _tool_env(tmp_path, FORMER_RECEIPT, name="roomkit-ui")
+    tools = tmp_path / "tools"
+
+    assert uv_tool_receipt(env) is None  # not the app's: updated as pip until it moves
+    assert install_env.former_install(env) == (
+        f"UV_TOOL_DIR={tools} UV_TOOL_BIN_DIR=/home/u/.local/bin uv tool uninstall roomkit-ui",
+        f"UV_TOOL_DIR={tools} UV_TOOL_BIN_DIR=/home/u/.local/bin "
+        "uv tool install --python 3.12 'roomkit-assistant[all,smart-turn]'",
+    )
+
+
+def test_a_pipx_install_made_as_roomkit_ui_is_moved_with_its_extras(unix_shell, tmp_path):
+    metadata = {"main_package": {"package": "roomkit-ui", "package_or_url": "roomkit-ui[all]"}}
+    (tmp_path / "pipx_metadata.json").write_text(json.dumps(metadata))
+
+    assert install_env.former_install(tmp_path) == (
+        "pipx uninstall roomkit-ui",
+        "pipx install 'roomkit-assistant[anthropic,local-voice]'",
+    )
+
+
+def test_an_install_under_the_new_name_has_nothing_to_move(unix_shell, tmp_path):
+    assert install_env.former_install(_tool_env(tmp_path)) == ()

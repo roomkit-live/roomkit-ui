@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QVBoxLayou
 from roomkit_assistant import third_party, updates
 from roomkit_assistant.component_installer import UPDATE, installer, restart_app
 from roomkit_assistant.features import DISTRIBUTION
-from roomkit_assistant.install_env import InstallKind
+from roomkit_assistant.install_env import FORMER_DISTRIBUTION, InstallKind, former_install
 from roomkit_assistant.model_licenses import MODEL_LICENSES
 from roomkit_assistant.update_check import update_service
 from roomkit_assistant.widgets.settings.controls import (
@@ -125,12 +125,32 @@ class _AboutPage(QWidget):
             line.addWidget(widget)
         line.addWidget(self.check_now)
         section.content.addWidget(row)
+        self._add_move_row(section)
         self._update_feedback = ""
         update_service().changed.connect(self._show_update)
         installer().started.connect(self._on_job_started)
         installer().finished.connect(self._on_job_finished)
         self._show_update()
         return section
+
+    def _add_move_row(self, section: SettingsSection) -> None:
+        """How an install made as roomkit-ui becomes roomkit-assistant, when it is one."""
+        self.move_commands = former_install()
+        self.copy_move = None
+        if not self.move_commands:
+            return
+        self.copy_move = self._button("Copy commands", self._copy_move_commands)
+        section.add_row(
+            f"Installed as {FORMER_DISTRIBUTION}",
+            "The app's former name. To install it under its own, quit roomkit assistant and "
+            "run these in a terminal; your settings, keys and conversations stay:\n"
+            + "\n".join(self.move_commands),
+            self.copy_move,
+        )
+
+    def _copy_move_commands(self) -> None:
+        QApplication.clipboard().setText("\n".join(self.move_commands))
+        self.feedback.set_status("Commands copied.", "success")
 
     def _button(self, text: str, slot) -> QPushButton:
         button = QPushButton(text)

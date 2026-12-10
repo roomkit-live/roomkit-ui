@@ -182,6 +182,15 @@ built app → the release page. On Windows the user runs the command after quitt
 program's files are locked). The app runs the update on the component installer (`UPDATE`
 key), refuses it under an open session, then offers a restart.
 
+Installs made as `roomkit-ui` (the app's name until 0.5.0) move through
+`packaging/roomkit-ui`, that name as a package depending on `roomkit-assistant` with the
+same extras: their own update installs it, and the `roomkit-ui` command starts the new app.
+There the app is a pip install (the uv receipt and pipx metadata name roomkit-ui); About
+shows the commands that reinstall it under the new name (`install_env.former_install`:
+`uv tool uninstall roomkit-ui`, then `uv tool install` with the receipt's extras and
+`--with` requirements; or the pipx pair). The Homebrew cask moves through the tap's
+`cask_renames.json`, written by the Build workflow.
+
 ### Tool calls
 
 Tools are grouped by source (`ToolSet`: built-in, CLI, MCP). Every channel built with tools
