@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -17,8 +18,8 @@ from roomkit.tasks import (
 )
 from roomkit.tools import PolicyExternalToolHandler, ToolDecision
 
-from roomkit_assistant.acp_model import AgentModel, code_state_env, session_model
-from roomkit_assistant.acp_projects import ACPProject, action_summary
+from roomkit_assistant.acp_model import AgentModel, code_state_env, configure_session
+from roomkit_assistant.acp_projects import ACPProject, accept_auth_status, action_summary
 from roomkit_assistant.cleanup import app_sockets, registered_fds
 from roomkit_assistant.cli_exec import search_path
 
@@ -91,15 +92,31 @@ class _ProjectConnection:
         self.connection = connection
         self.project = project
         self.report = report
+        self.can_close_session = False
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.connection, name)
 
+    async def initialize(self, protocol_version: int, **kwargs: Any) -> Any:
+        response = await self.connection.initialize(protocol_version, **kwargs)
+        sessions = response.agent_capabilities.session_capabilities
+        self.can_close_session = getattr(sessions, "close", None) is not None
+        return response
+
     async def new_session(self, **kwargs: Any) -> Any:
         opened = await self.connection.new_session(**kwargs)
         room = kwargs.get("roomkit.live/roomId")
-        if room and (model := await session_model(self.project, opened)):
-            self.report(room, model)
+        try:
+            settings = await configure_session(self.project, self.connection, opened)
+        except (Exception, asyncio.CancelledError):
+            # The channel only owns the session once new_session returns.
+            if self.can_close_session:
+                with suppress(Exception):
+                    async with asyncio.timeout(2):
+                        await self.connection.close_session(session_id=opened.session_id)
+            raise
+        if room and settings.model:
+            self.report(room, settings.model)
         return opened
 
 
@@ -119,6 +136,7 @@ class _ProjectTransport(StdioACPTransport):
         async with app_sockets():
             before = registered_fds()
             connection = await super().open(client, queue=queue)
+            accept_auth_status(connection)
             self.fds = registered_fds() - before
             return _ProjectConnection(connection, self.project, self.report)
 
@@ -204,6 +222,7 @@ class ACPAgents:
             "agent": task.project.agent,
             "profile": task.model.profile if task.model else None,
             "model_at_start": task.model.name if task.model else None,
+            "effort_at_start": (task.model.effort or None) if task.model else None,
         }
 
     def models_in(self, room: str) -> list[dict]:

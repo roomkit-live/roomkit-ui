@@ -1,4 +1,4 @@
-"""Identify the model of one ACP session without sending a prompt."""
+"""Read and configure the model and reasoning effort of an ACP session."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ if TYPE_CHECKING:
 MODEL_TOOL = {
     "name": "coding_task_models",
     "description": (
-        "Look up the coding agent profile and model used for delegated tasks in this "
-        "conversation. Use when asked which model the coding agent is using."
+        "Look up the profile, model and reasoning effort of delegated coding tasks "
+        "in this conversation."
     ),
     "parameters": {"type": "object", "properties": {}},
 }
@@ -30,10 +30,12 @@ MODEL_TOOL = {
 class AgentModel:
     name: str
     profile: str = ""
+    effort: str = ""
 
     @property
     def label(self) -> str:
-        return f"{self.profile} · {self.name}" if self.profile else self.name
+        parts = (self.profile, self.name, f"Effort {self.effort}" if self.effort else "")
+        return " · ".join(filter(None, parts))
 
 
 def code_state_env() -> dict[str, str]:
@@ -87,12 +89,79 @@ def _code_session(folder: str, session_id: str) -> AgentModel | None:
     return AgentModel(model, agent)
 
 
-async def session_model(project: ACPProject, opened: Any) -> AgentModel | None:
+@dataclass(frozen=True)
+class SessionChoice:
+    id: str
+    current: str
+    values: dict[str, str]
+
+
+@dataclass(frozen=True)
+class SessionSettings:
+    model: AgentModel | None
+    choices: dict[str, SessionChoice]
+    unavailable: tuple[str, ...] = ()
+
+
+def _choices(opened: Any) -> dict[str, SessionChoice]:
+    choices: dict[str, SessionChoice] = {}
     for option in getattr(opened, "config_options", None) or ():
-        if option.id == "model" or getattr(option, "category", None) == "model":
-            value = option.current_value
-            if isinstance(value, str) and value:
-                return AgentModel(value)
-    if project.agent == "roomkit-code":
-        return await asyncio.to_thread(_code_session, project.folder, opened.session_id)
-    return None
+        if option.type != "select":
+            continue
+        if option.category == "model" or option.id == "model":
+            key = "model"
+        elif option.category == "thought_level" or option.id in (
+            "effort",
+            "thought_level",
+            "reasoning_effort",
+            "reasoning-effort",
+        ):
+            key = "effort"
+        else:
+            continue
+        # ACP select menus can contain groups instead of individual values.
+        values = {
+            entry.value: entry.name
+            for item in option.options
+            for entry in getattr(item, "options", (item,))
+        }
+        choices.setdefault(key, SessionChoice(option.id, option.current_value, values))
+    return choices
+
+
+async def configure_session(
+    project: ACPProject, connection: Any, opened: Any, *, preview: bool = False
+) -> SessionSettings:
+    choices = _choices(opened)
+    # Setting a model can replace the effort menu. Read it back before setting effort.
+    for key in ("model", "effort"):
+        value = getattr(project, key)
+        if not value:
+            continue
+        option = choices.get(key)
+        if option and value in option.values and value != option.current:
+            updated = await connection.set_config_option(
+                session_id=opened.session_id, config_id=option.id, value=value
+            )
+            opened.config_options = updated.config_options
+            choices = _choices(opened)
+
+    unavailable = tuple(
+        key
+        for key in ("model", "effort")
+        if (value := getattr(project, key))
+        and (key not in choices or choices[key].current != value)
+    )
+    if unavailable and not preview:
+        key = unavailable[0]
+        raise ValueError(
+            f"{project.label} cannot use the selected {key} “{getattr(project, key)}”. "
+            "Review the project in Settings → Integrations → ACP agents."
+        )
+    model = None
+    if selected := choices.get("model"):
+        effort = choices.get("effort")
+        model = AgentModel(selected.current, effort=effort.current if effort else "")
+    elif project.agent == "roomkit-code":
+        model = await asyncio.to_thread(_code_session, project.folder, opened.session_id)
+    return SessionSettings(model, choices, unavailable)

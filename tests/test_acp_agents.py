@@ -20,6 +20,19 @@ PEER = """
 import json
 import sys
 
+model, effort = "test-model", "low"
+
+def options():
+    efforts = ["low", "high"] if model == "other-model" else ["low"]
+    return [
+        {"id": "engine", "name": "Model", "category": "model", "type": "select",
+         "currentValue": model, "options": [{"group": "test", "name": "Test", "options": [
+             {"value": value, "name": value} for value in ["test-model", "other-model"]]}]},
+        {"id": "depth", "name": "Effort", "category": "thought_level", "type": "select",
+         "currentValue": effort,
+         "options": [{"value": value, "name": value} for value in efforts]},
+    ]
+
 def send(message):
     print(json.dumps({"jsonrpc": "2.0", **message}), flush=True)
 
@@ -27,11 +40,20 @@ for line in sys.stdin:
     msg = json.loads(line)
     method = msg.get("method")
     if method == "initialize":
+        send({"method": "auth/status_update", "params": {"state": "authenticated"}})
         send({"id": msg["id"], "result": {"protocolVersion": 1, "agentCapabilities": {}}})
     elif method == "session/new":
-        send({"id": msg["id"], "result": {"sessionId": "project-session", "configOptions": [
-            {"id": "model", "name": "Model", "type": "select", "currentValue": "test-model",
-             "options": [{"value": "test-model", "name": "Test model"}]}]}})
+        send({"id": msg["id"], "result": {
+            "sessionId": "project-session", "configOptions": options()}})
+    elif method == "session/set_config_option":
+        op = msg["params"]
+        assert op["sessionId"] == "project-session"
+        if op["configId"] == "engine":
+            model, effort = op["value"], "low"
+        else:
+            assert op["configId"] == "depth" and model == "other-model"
+            effort = op["value"]
+        send({"id": msg["id"], "result": {"configOptions": options()}})
     elif method == "session/prompt":
         prompt = msg["id"]
         for update in (
@@ -56,10 +78,10 @@ for line in sys.stdin:
 
 
 @pytest.mark.parametrize("allow", [True, False])
-async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch, allow):
+async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch, allow, caplog):
     script = tmp_path / "peer.py"
     script.write_text(PEER)
-    project = ACPProject("roomkit-code", "Checkout", str(tmp_path))
+    project = ACPProject("roomkit-code", "Checkout", str(tmp_path), "other-model", "high")
     monkeypatch.setattr(ACPProject, "command", lambda self: [sys.executable, str(script)])
     kit = RoomKit()
     questions = asyncio.Queue()
@@ -103,8 +125,10 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
             room_id="original",
         )
         request = await asyncio.wait_for(questions.get(), 5)
-        assert request.task.model.name == "test-model"
-        assert workers.models_in("original")[0]["model_at_start"] == "test-model"
+        assert request.task.model.name == "other-model"
+        assert workers.models_in("original")[0]["model_at_start"] == "other-model"
+        assert workers.models_in("original")[0]["effort_at_start"] == "high"
+        assert "Unhandled error while handling notification" not in caplog.text
         assert workers.models_in("other") == []
         assert request.project == project and request.arguments == {"path": "README.md"}
         assert request.task.id == activity[0].id
@@ -131,7 +155,7 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
         )
         assert not next_model.calls
         assert not workers.running
-        assert workers.models_in("original")[0]["model_at_start"] == "test-model"
+        assert workers.models_in("original")[0]["model_at_start"] == "other-model"
         assert activity[-1].id == request.task.id and activity[-1].status == "completed"
         await workers.configure([], pytest.fail)
         assert kit.get_channel(project.channel_id) is None
@@ -410,13 +434,13 @@ async def test_code_model_is_from_the_opened_session_and_agent(tmp_path, monkeyp
     import sqlite3
     from types import SimpleNamespace
 
-    from roomkit_assistant.acp_model import AgentModel, session_model
+    from roomkit_assistant.acp_model import AgentModel, configure_session
 
     root = tmp_path / "state"
     monkeypatch.setenv("ROOMKIT_CODE_STATE_DIR", str(root))
     project = ACPProject("roomkit-code", "dev", str(tmp_path))
     opened = SimpleNamespace(config_options=[], session_id="observed")
-    assert await session_model(project, opened) is None
+    assert (await configure_session(project, None, opened)).model is None
     assert not root.exists()
     local = root / "projects" / hashlib.sha256(os.fsencode(tmp_path.resolve())).hexdigest()
     local.mkdir(parents=True)
@@ -440,9 +464,9 @@ async def test_code_model_is_from_the_opened_session_and_agent(tmp_path, monkeyp
                     json.dumps({"agents": {"a": {"model": model}, "b": {"model": "other-agent"}}}),
                 ),
             )
-    assert await session_model(project, opened) == AgentModel("model-1", "Uzu")
+    assert (await configure_session(project, None, opened)).model == AgentModel("model-1", "Uzu")
     opened.session_id = "unknown"
-    assert await session_model(project, opened) is None
+    assert (await configure_session(project, None, opened)).model is None
 
 
 async def test_project_model_controls_open_the_workspace_and_report_the_probe(
@@ -452,7 +476,7 @@ async def test_project_model_controls_open_the_workspace_and_report_the_probe(
 
     from PySide6.QtCore import QProcess
 
-    from roomkit_assistant.acp_model import AgentModel
+    from roomkit_assistant.acp_model import AgentModel, SessionSettings
     from roomkit_assistant.widgets.settings.acp_page import ACPPage, _ProjectDialog
 
     project = ACPProject("roomkit-code", "dev", str(tmp_path))
@@ -464,13 +488,81 @@ async def test_project_model_controls_open_the_workspace_and_report_the_probe(
     start = Mock(return_value=(True, 1))
     monkeypatch.setattr(ACPProject, "command", lambda self: ["/bin/roomkit-code", "--acp"])
     monkeypatch.setattr(QProcess, "startDetached", start)
-    editor.choose_model.click()
-    start.assert_called_once_with("/bin/roomkit-code", ["--gui", str(tmp_path)], str(tmp_path))
+    assert editor.choose_model.isHidden()
     monkeypatch.setattr(
         "roomkit_assistant.widgets.settings.acp_page.test_connection",
-        AsyncMock(return_value=AgentModel("model-1", "Uzu")),
+        AsyncMock(return_value=SessionSettings(AgentModel("model-1", "Uzu"), {})),
     )
     await editor._probe(project)
     assert "Uzu · model-1" in editor.feedback.text()
+    assert editor.choose_model.isVisible()
+    editor.choose_model.click()
+    start.assert_called_once_with("/bin/roomkit-code", ["--gui", str(tmp_path)], str(tmp_path))
     editor.agent.setCurrentIndex(editor.agent.findData("codex"))
     assert editor.choose_model.isHidden()
+
+
+async def test_project_selectors_follow_the_model_and_persist_confirmed_choices(
+    qtbot, tmp_path, monkeypatch, caplog
+):
+    from dataclasses import replace
+
+    from roomkit_assistant.acp_projects import acp_projects
+    from roomkit_assistant.widgets.settings.acp_page import ACPPage, _ProjectDialog
+
+    script = tmp_path / "peer.py"
+    script.write_text(PEER)
+    monkeypatch.setattr(ACPProject, "command", lambda self: [sys.executable, str(script)])
+    project = ACPProject("roomkit-code", "Test", str(tmp_path))
+    page = ACPPage({"acp_projects": json.dumps([asdict(project)])})
+    qtbot.addWidget(page)
+    page._edit(0)
+    dialog = page.findChild(_ProjectDialog)
+    dialog.test.click()
+    await dialog.task
+    model, effort = dialog.selectors["model"], dialog.selectors["effort"]
+    assert model.isVisible() and dialog.choose_model.isHidden()
+    assert effort.findData("high") == -1
+    for combo, value in ((model, "other-model"), (effort, "high")):
+        index = combo.findData(value)
+        assert index > 0
+        combo.setCurrentIndex(index)
+        combo.activated.emit(index)
+        assert not dialog.save_button.isEnabled()
+        await dialog.task
+    assert "Effort high" in dialog.feedback.text()
+    dialog.save_button.click()
+    (saved,) = acp_projects(page.get_settings())
+    assert saved == replace(project, model="other-model", effort="high")
+    assert saved.channel_id != project.channel_id
+    assert "Unhandled error while handling notification" not in caplog.text
+
+    page._edit(0)
+    editor = next(item for item in page.findChildren(_ProjectDialog) if item.isVisible())
+    editor.test.click()
+    await editor.task
+    assert editor.selectors["effort"].currentData() == "high"
+    editor.selectors["model"].setCurrentIndex(0)
+    editor.selectors["model"].activated.emit(0)
+    await editor.task
+    assert editor.project() == project
+    assert "agent default for effort" in editor.feedback.text()
+
+
+async def test_worker_releases_an_unusable_session_before_prompting(tmp_path):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+
+    from roomkit_assistant.acp_agents import _ProjectConnection
+
+    peer = AsyncMock()
+    peer.initialize.return_value = SimpleNamespace(
+        agent_capabilities=SimpleNamespace(session_capabilities=SimpleNamespace(close={}))
+    )
+    peer.new_session.return_value = SimpleNamespace(session_id="unused", config_options=[])
+    worker = _ProjectConnection(peer, ACPProject("codex", "dev", str(tmp_path), "retired"), Mock())
+    await worker.initialize(protocol_version=1)
+    with pytest.raises(ValueError, match="retired"):
+        await worker.new_session(cwd=str(tmp_path))
+    peer.close_session.assert_awaited_once_with(session_id="unused")
+    peer.prompt.assert_not_awaited()

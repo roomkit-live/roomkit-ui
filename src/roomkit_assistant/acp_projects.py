@@ -10,7 +10,7 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from roomkit_assistant.acp_adapters import ADAPTER_PACKAGES, AGENTS, agent_command
-from roomkit_assistant.acp_model import AgentModel, code_state_env, session_model
+from roomkit_assistant.acp_model import SessionSettings, code_state_env, configure_session
 from roomkit_assistant.cli_exec import search_path
 
 
@@ -41,6 +41,8 @@ class ACPProject:
     agent: str
     name: str
     folder: str
+    model: str = ""
+    effort: str = ""
 
     @property
     def label(self) -> str:
@@ -49,7 +51,10 @@ class ACPProject:
     @property
     def channel_id(self) -> str:
         # Changing a folder never retargets a task that is already running.
-        return "acp-" + uuid5(NAMESPACE_URL, json.dumps([self.agent, self.name, self.folder])).hex
+        identity = [self.agent, self.name, self.folder]
+        if self.model or self.effort:
+            identity.extend((self.model, self.effort))
+        return "acp-" + uuid5(NAMESPACE_URL, json.dumps(identity)).hex
 
     def command(self) -> list[str]:
         if not Path(self.folder).is_absolute() or not Path(self.folder).is_dir():
@@ -89,11 +94,32 @@ def acp_projects(settings: dict | None) -> list[ACPProject]:
             and isinstance(folder, str)
             and folder.strip()
         ):
-            projects.append(ACPProject(agent, name.strip(), folder))
+            model, effort = row.get("model", ""), row.get("effort", "")
+            projects.append(
+                ACPProject(
+                    agent,
+                    name.strip(),
+                    folder,
+                    model if isinstance(model, str) else "",
+                    effort if isinstance(effort, str) else "",
+                )
+            )
     return list(dict.fromkeys(projects))
 
 
-async def test_connection(project: ACPProject) -> AgentModel | None:
+def accept_auth_status(connection: Any) -> None:
+    # RoomKit currently requires the 0.12 SDK. Its router predates this optional
+    # one-way notification. Register it only on our connection, before initialize.
+    from acp.meta import CLIENT_METHODS
+    from acp.router import Route
+
+    if "auth/status_update" not in CLIENT_METHODS.values():
+        connection._conn._handler.add_route(
+            Route("auth/status_update", None, "notification", optional=True)
+        )
+
+
+async def test_connection(project: ACPProject) -> SessionSettings:
     """Negotiate ACP and open a session in the project. Send no prompt."""
     from acp import PROTOCOL_VERSION, spawn_agent_process
     from acp.schema import DeniedOutcome, RequestPermissionResponse
@@ -125,8 +151,9 @@ async def test_connection(project: ACPProject) -> AgentModel | None:
             },
         ) as (connection, _process),
     ):
+        accept_auth_status(connection)
         hello = await connection.initialize(protocol_version=PROTOCOL_VERSION)
         if hello.protocol_version != PROTOCOL_VERSION:
             raise ValueError(f"Unsupported ACP version {hello.protocol_version}")
         opened = await connection.new_session(cwd=project.folder, mcp_servers=[])
-        return await session_model(project, opened)
+        return await configure_session(project, connection, opened, preview=True)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QProcess, Qt, QUrl
@@ -28,6 +28,7 @@ from roomkit_assistant.acp_adapters import (
     adapter_install_plan,
     agent_command,
 )
+from roomkit_assistant.acp_model import SessionSettings
 from roomkit_assistant.acp_projects import ACPProject, acp_projects, test_connection
 from roomkit_assistant.component_installer import installer
 from roomkit_assistant.components import Installer
@@ -124,23 +125,40 @@ class _ProjectDialog(QDialog):
         form.addWidget(self.adapter_action)
         form.addRow("Project name", self.name)
         form.addRow("Working folder", path_widget)
+        self.options_hint = QLabel()
+        self.options_hint.setTextFormat(Qt.PlainText)
+        self.options_hint.setWordWrap(True)
+        form.addWidget(self.options_hint)
+        self.selectors: dict[str, QComboBox] = {}
+        self.option_labels = {}
+        for key, title in (("model", "Model"), ("effort", "Reasoning effort")):
+            combo = QComboBox()
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(18)
+            self.option_labels[key] = QLabel(title)
+            form.addRow(self.option_labels[key], combo)
+            self.selectors[key] = combo
+            combo.activated.connect(lambda _index, key=key: self._select(key))
         self.choose_model = QPushButton("Choose model in RoomKit Code…")
-        self.model_label = QLabel("Model")
-        form.addRow(self.model_label, self.choose_model)
         self.choose_model.clicked.connect(self._choose_model)
-        self.agent.currentIndexChanged.connect(self._show_model_choice)
+        form.addWidget(self.choose_model)
+        self.preferences = {
+            "model": project.model if project else "",
+            "effort": project.effort if project else "",
+        }
         if project is not None:
             self.agent.setCurrentIndex(self.agent.findData(project.agent))
             self.name.setText(project.name)
             self.folder.setText(project.folder)
-        self._show_model_choice()
+        self._reset_options()
         self.feedback = FeedbackLabel()
         layout.addWidget(self.feedback)
         buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         self.test = buttons.addButton("Test connection", QDialogButtonBox.ActionRole)
         self.test.clicked.connect(self._test)
         self.task: asyncio.Task | None = None
-        self.agent.currentIndexChanged.connect(self._clear_probe)
+        self.save_button = buttons.button(QDialogButtonBox.Save)
+        self.agent.currentIndexChanged.connect(self._agent_changed)
         self.folder.textChanged.connect(self._clear_probe)
         self.finished.connect(self._cancel_test)
 
@@ -175,7 +193,11 @@ class _ProjectDialog(QDialog):
 
     def project(self) -> ACPProject:
         return ACPProject(
-            self.agent.currentData(), self.name.text().strip(), self.folder.text().strip()
+            self.agent.currentData(),
+            self.name.text().strip(),
+            self.folder.text().strip(),
+            self.preferences["model"],
+            self.preferences["effort"],
         )
 
     def _browse(self) -> None:
@@ -189,10 +211,55 @@ class _ProjectDialog(QDialog):
             if not self.name.text().strip():
                 self.name.setText(Path(folder).name)
 
-    def _show_model_choice(self) -> None:
-        visible = self.agent.currentData() == "roomkit-code"
-        self.model_label.setVisible(visible)
-        self.choose_model.setVisible(visible)
+    def _agent_changed(self) -> None:
+        self.preferences = {"model": "", "effort": ""}
+        self._clear_probe()
+
+    def _reset_options(self) -> None:
+        for key, combo in self.selectors.items():
+            combo.hide()
+            self.option_labels[key].hide()
+        self.choose_model.hide()
+        saved = " · ".join(f"{key.capitalize()} {v}" for key, v in self.preferences.items() if v)
+        self.options_hint.show()
+        self.options_hint.setText(
+            (f"Saved · {saved}. " if saved else "")
+            + "Test the connection to load model and reasoning effort choices."
+        )
+
+    def _show_options(self, settings: SessionSettings, project: ACPProject) -> None:
+        for key, combo in self.selectors.items():
+            option = settings.choices.get(key)
+            value = "" if key in settings.unavailable else getattr(project, key)
+            self.preferences[key] = value
+            combo.clear()
+            if option:
+                default = "Agent default"
+                if not value and option.current != "default":
+                    default += f" ({option.values.get(option.current, option.current)})"
+                combo.addItem(default, "")
+                for option_id, name in option.values.items():
+                    combo.addItem(name, option_id)
+                combo.setCurrentIndex(max(0, combo.findData(value)))
+            combo.setVisible(bool(option))
+            self.option_labels[key].setVisible(bool(option))
+        missing = [
+            label.text().lower()
+            for key, label in self.option_labels.items()
+            if key not in settings.choices
+        ]
+        self.options_hint.setText(
+            f"The agent manages {' and '.join(missing)} itself." if missing else ""
+        )
+        self.options_hint.setVisible(bool(missing))
+        self.choose_model.setVisible(
+            project.agent == "roomkit-code" and "model" not in settings.choices
+        )
+
+    def _select(self, key: str) -> None:
+        value = self.selectors[key].currentData()
+        if value != self.preferences[key]:
+            self._start_probe(replace(self.project(), **{key: value}))
 
     def changeEvent(self, event: QEvent) -> None:  # noqa: N802
         super().changeEvent(event)
@@ -270,24 +337,45 @@ class _ProjectDialog(QDialog):
     def _clear_probe(self) -> None:
         self._cancel_test()
         self.task = None
+        self.save_button.setEnabled(True)
+        self._reset_options()
         self.test.setEnabled(True)
         self._refresh_adapter()
         self.feedback.clear()
         self.feedback.hide()
 
     def _test(self) -> None:
+        self._start_probe(self.project())
+
+    def _start_probe(self, project: ACPProject) -> None:
         self.test.setEnabled(False)
-        self.feedback.set_status("Opening an ACP session…", "neutral")
-        self.task = asyncio.create_task(self._probe(self.project()))
+        self.save_button.setEnabled(False)
+        for combo in self.selectors.values():
+            combo.setEnabled(False)
+        self.feedback.set_status("Checking the agent’s settings…", "neutral")
+        self.task = asyncio.create_task(self._probe(project))
 
     async def _probe(self, project: ACPProject) -> None:
         try:
-            model = await test_connection(project)
+            settings = await test_connection(project)
         except asyncio.CancelledError:
             return
         except Exception as exc:
+            for key, combo in self.selectors.items():
+                combo.setCurrentIndex(combo.findData(self.preferences[key]))
+            if project.agent == "roomkit-code" and self.selectors["model"].isHidden():
+                self.choose_model.show()
             self.feedback.set_status(str(exc) or "Connection timed out.", "error")
         else:
-            detail = f"Model · {model.label}" if model else "The agent did not report a model."
-            self.feedback.set_status(f"Connected. {detail}", "success")
+            self._show_options(settings, project)
+            detail = f"Model · {settings.model.label}" if settings.model else "Model not reported."
+            if settings.unavailable:
+                names = " and ".join(settings.unavailable)
+                detail += f" Using the agent default for {names}. Review before saving."
+            self.feedback.set_status(
+                f"Connected. {detail}", "neutral" if settings.unavailable else "success"
+            )
+        for combo in self.selectors.values():
+            combo.setEnabled(True)
+        self.save_button.setEnabled(True)
         self.test.setEnabled(True)
