@@ -3,9 +3,10 @@
 import json
 import sys
 from dataclasses import asdict
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 from roomkit_assistant import acp_adapters, component_installer
+from roomkit_assistant.acp_model import AgentModel, SessionSettings
 from roomkit_assistant.acp_projects import ACPProject
 from roomkit_assistant.components import Installer, InstallPlan
 from roomkit_assistant.widgets.settings import acp_page
@@ -34,10 +35,14 @@ def test_missing_node_offers_download_and_detects_an_external_install(
     editor.agent.setCurrentIndex(editor.agent.findData("codex"))
     assert editor.adapter_action.isHidden()
     assert editor.adapter_status.text() == "Codex adapter installed."
+    assert not editor.test.isEnabled()
+    editor.folder.setText(str(tmp_path))
     assert editor.test.isEnabled()
 
 
-def test_install_failure_retry_and_reopen_while_installing(qtbot, monkeypatch, tmp_path):
+async def test_install_failure_retry_and_reopen_while_installing(qtbot, monkeypatch, tmp_path):
+    discover = AsyncMock(return_value=SessionSettings(AgentModel("installed-model"), {}))
+    monkeypatch.setattr(acp_page, "test_connection", discover)
     runner = component_installer.ComponentInstaller()
     monkeypatch.setattr(component_installer, "_installer", runner)
     monkeypatch.setattr(acp_adapters, "data_dir", lambda: tmp_path)
@@ -79,6 +84,10 @@ def test_install_failure_retry_and_reopen_while_installing(qtbot, monkeypatch, t
     assert replacement.test.isEnabled()
     assert page.catalog.rows[0].description.text() == str(tmp_path)
     assert project.command() == [str(binary)]
+    qtbot.waitUntil(lambda: replacement.task is not None)
+    await replacement.task
+    discover.assert_awaited_once_with(project)
+    assert "installed-model" in replacement.feedback.text()
 
 
 def test_each_adapter_install_uses_the_roomkit_data_folder(monkeypatch, tmp_path):

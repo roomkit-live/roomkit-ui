@@ -474,7 +474,7 @@ async def test_project_model_controls_open_the_workspace_and_report_the_probe(
 ):
     from unittest.mock import AsyncMock, Mock
 
-    from PySide6.QtCore import QProcess
+    from PySide6.QtCore import QCoreApplication, QEvent, QProcess
 
     from roomkit_assistant.acp_model import AgentModel, SessionSettings
     from roomkit_assistant.widgets.settings.acp_page import ACPPage, _ProjectDialog
@@ -484,20 +484,29 @@ async def test_project_model_controls_open_the_workspace_and_report_the_probe(
     qtbot.addWidget(page)
     editor = _ProjectDialog(project, page)
     qtbot.addWidget(editor)
-    editor.show()
     start = Mock(return_value=(True, 1))
     monkeypatch.setattr(ACPProject, "command", lambda self: ["/bin/roomkit-code", "--acp"])
+    monkeypatch.setattr(
+        "roomkit_assistant.widgets.settings.acp_page.agent_command",
+        lambda _: ["/bin/roomkit-code"],
+    )
     monkeypatch.setattr(QProcess, "startDetached", start)
     assert editor.choose_model.isHidden()
-    monkeypatch.setattr(
-        "roomkit_assistant.widgets.settings.acp_page.test_connection",
-        AsyncMock(return_value=SessionSettings(AgentModel("model-1", "Uzu"), {})),
-    )
-    await editor._probe(project)
+    discover = AsyncMock(return_value=SessionSettings(AgentModel("model-1", "Uzu"), {}))
+    monkeypatch.setattr("roomkit_assistant.widgets.settings.acp_page.test_connection", discover)
+    editor.show()
+    qtbot.waitUntil(lambda: editor.task is not None)
+    await editor.task
     assert "Uzu · model-1" in editor.feedback.text()
     assert editor.choose_model.isVisible()
     editor.choose_model.click()
     start.assert_called_once_with("/bin/roomkit-code", ["--gui", str(tmp_path)], str(tmp_path))
+    discover.return_value = SessionSettings(AgentModel("model-2", "Uzu"), {})
+    monkeypatch.setattr(editor, "isActiveWindow", lambda: True)
+    QCoreApplication.sendEvent(editor, QEvent(QEvent.ActivationChange))
+    qtbot.waitUntil(lambda: editor.task is not None)
+    await editor.task
+    assert "Uzu · model-2" in editor.feedback.text()
     editor.agent.setCurrentIndex(editor.agent.findData("codex"))
     assert editor.choose_model.isHidden()
 
@@ -513,12 +522,16 @@ async def test_project_selectors_follow_the_model_and_persist_confirmed_choices(
     script = tmp_path / "peer.py"
     script.write_text(PEER)
     monkeypatch.setattr(ACPProject, "command", lambda self: [sys.executable, str(script)])
+    monkeypatch.setattr(
+        "roomkit_assistant.widgets.settings.acp_page.agent_command", lambda _: [sys.executable]
+    )
     project = ACPProject("roomkit-code", "Test", str(tmp_path))
     page = ACPPage({"acp_projects": json.dumps([asdict(project)])})
     qtbot.addWidget(page)
     page._edit(0)
     dialog = page.findChild(_ProjectDialog)
-    dialog.test.click()
+    qtbot.waitUntil(lambda: dialog.task is not None)
+    assert dialog.save_button.isEnabled()
     await dialog.task
     model, effort = dialog.selectors["model"], dialog.selectors["effort"]
     assert model.isVisible() and dialog.choose_model.isHidden()
@@ -539,7 +552,7 @@ async def test_project_selectors_follow_the_model_and_persist_confirmed_choices(
 
     page._edit(0)
     editor = next(item for item in page.findChildren(_ProjectDialog) if item.isVisible())
-    editor.test.click()
+    qtbot.waitUntil(lambda: editor.task is not None)
     await editor.task
     assert editor.selectors["effort"].currentData() == "high"
     editor.selectors["model"].setCurrentIndex(0)
@@ -566,3 +579,81 @@ async def test_worker_releases_an_unusable_session_before_prompting(tmp_path):
         await worker.new_session(cwd=str(tmp_path))
     peer.close_session.assert_awaited_once_with(session_id="unused")
     peer.prompt.assert_not_awaited()
+
+
+async def test_automatic_discovery_uses_only_the_current_agent_and_folder(
+    qtbot, tmp_path, monkeypatch
+):
+    from roomkit_assistant.acp_model import AgentModel, SessionSettings
+    from roomkit_assistant.widgets.settings import acp_page
+
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    release = asyncio.Event()
+    started = asyncio.Event()
+    calls = []
+
+    async def discover(project):
+        calls.append((project.agent, project.folder))
+        if project.folder == str(first):
+            started.set()
+            try:
+                await release.wait()
+            except asyncio.CancelledError:
+                await release.wait()  # A slow agent finishes after its replacement.
+        return SessionSettings(AgentModel(project.folder), {})
+
+    monkeypatch.setattr(acp_page, "test_connection", discover)
+    monkeypatch.setattr(acp_page, "agent_command", lambda _: [sys.executable])
+    page = acp_page.ACPPage({})
+    qtbot.addWidget(page)
+    page._edit(None)
+    editor = page.findChild(acp_page._ProjectDialog)
+    editor.folder.setText(str(tmp_path / "missing"))
+    assert not editor.test.isEnabled()
+    editor.folder.setText(str(tmp_path))
+    editor.folder.setText(str(first))
+    qtbot.waitUntil(lambda: editor.task is not None)
+    previous = editor.task
+    await asyncio.wait_for(started.wait(), 1)
+    editor.folder.setText(str(second))
+    editor.agent.setCurrentIndex(editor.agent.findData("codex"))
+    qtbot.waitUntil(lambda: editor.task is not None)
+    await editor.task
+    release.set()
+    await previous
+    assert calls == [("roomkit-code", str(first)), ("codex", str(second))]
+    assert str(second) in editor.feedback.text()
+    editor.test.click()
+    await editor.task
+    assert calls[-1] == ("codex", str(second)) and len(calls) == 3
+    editor.folder.setText(str(first))
+    editor.reject()
+    qtbot.wait(450)
+    assert len(calls) == 3
+
+
+async def test_opening_a_project_preserves_an_unavailable_saved_model(
+    qtbot, tmp_path, monkeypatch
+):
+    from unittest.mock import AsyncMock
+
+    from roomkit_assistant.acp_model import SessionSettings
+    from roomkit_assistant.widgets.settings import acp_page
+
+    project = ACPProject("codex", "Saved", str(tmp_path), model="retired")
+    monkeypatch.setattr(acp_page, "agent_command", lambda _: [sys.executable])
+    monkeypatch.setattr(
+        acp_page, "test_connection", AsyncMock(return_value=SessionSettings(None, {}, ("model",)))
+    )
+    page = acp_page.ACPPage({})
+    qtbot.addWidget(page)
+    editor = acp_page._ProjectDialog(project, page)
+    qtbot.addWidget(editor)
+    editor.show()
+    qtbot.waitUntil(lambda: editor.task is not None)
+    await editor.task
+    assert editor.selectors["model"].currentText() == "retired (unavailable)"
+    assert editor.project() == project
