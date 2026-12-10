@@ -55,7 +55,7 @@ from roomkit_ui.features import (
     require,
     unavailable_reason,
 )
-from roomkit_ui.hooks import register_vc_hooks
+from roomkit_ui.hooks import register_tool_intents, register_vc_hooks
 from roomkit_ui.memory import session_window
 from roomkit_ui.missing_key import MissingKeyError
 from roomkit_ui.providers import create_ai_provider, llm_settings
@@ -366,6 +366,8 @@ class VoiceChannelMixin:
             config_provider=self._vc_turn_config(toolset),
             skills=skills_registry,
             retry_policy=_turn_retry_policy(),
+            # The sentence the chat shows for each call (ToolCall.intent).
+            tool_call_intents=True,
             **reasoning,
             **toolset.channel_options(),
             **tool_search_options(
@@ -457,6 +459,7 @@ class VoiceChannelMixin:
         # (ToolSet.turn_config), in this room and in a background task's.
         await kit.attach_channel(self._room_id, "ai", category=ChannelCategory.INTELLIGENCE)
         register_vc_hooks(kit, self, tts_filter=tts_filter)
+        register_tool_intents(kit, self._tool_intents)
         register_agent_hooks(kit, self)
         register_session_end(kit, self, settings)
         if llm_provider_name == "local":
@@ -814,6 +817,8 @@ def _background_worker_channel(
         config_provider=toolset.turn_config(),
         skills=skills_registry,
         retry_policy=_turn_retry_policy(),
+        # The sentence the chat shows for each call (ToolCall.intent).
+        tool_call_intents=True,
         **reasoning_options(llm_settings(settings, "background"), name),
         **toolset.channel_options(),
         **tool_search_options(settings, realtime=False, local_model=name in LOCAL_LLMS),

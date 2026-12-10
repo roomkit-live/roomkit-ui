@@ -126,13 +126,22 @@ class ToolMixin:
         ``roomkit.get_current_voice_session()`` if a session handle is ever
         needed here.
         """
+        from roomkit.tools import current_tool_call
+
         app_info = self._mcp.get_app_tool_info(name) if self._mcp else None  # type: ignore[attr-defined]
+        origin = current_tool_call()
+        intent = (
+            self._tool_intents.pop(origin.tool_call_id, "")  # type: ignore[attr-defined]
+            if origin is not None and origin.tool_call_id
+            else ""
+        )
         call = ToolCall(
             id=uuid4().hex,
             name=name,
             arguments_json=json.dumps(arguments, ensure_ascii=False),
             resource_uri=app_info["uri"] if app_info else "",
             server_name=app_info["server"] if app_info else "",
+            intent=intent,
         )
         try:
             self.tool_started.emit(call)  # type: ignore[attr-defined]

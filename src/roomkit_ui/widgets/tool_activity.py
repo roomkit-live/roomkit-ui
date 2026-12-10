@@ -171,7 +171,7 @@ class ToolActivity(QFrame):
         header_layout.setContentsMargins(12, 0, 12, 0)
         header_layout.setSpacing(10)
         self._icon = _ActivityIcon(self._header)
-        self._title = _Title(tool_title(call.name), self._header)
+        self._title = _Title(call.intent or tool_title(call.name), self._header)
         self._status = QLabel(self._header)
         self._chevron = QLabel(self._header)
         self._chevron.setFixedSize(14, 14)
@@ -193,9 +193,12 @@ class ToolActivity(QFrame):
         self._render_theme()
 
     def snapshot(self) -> dict:
+        call = asdict(self.call)
+        if not call["intent"]:
+            del call["intent"]  # saved as before for a call without a sentence
         entry: dict = {
             "kind": "tool",
-            "call": asdict(self.call),
+            "call": call,
             "result": asdict(self.result) if self.result else None,
         }
         if self.app_html:
@@ -229,9 +232,14 @@ class ToolActivity(QFrame):
 
     def _update_status(self) -> None:
         status = self.result.status if self.result else "running"
-        self._status.setText(_STATUS[status])
+        # With the model's sentence as the title, the tool's name goes by the status.
+        tool = tool_title(self.call.name)
+        self._status.setText(
+            f"{tool} · {_STATUS[status]}" if self.call.intent else _STATUS[status]
+        )
         self._icon.set_status(status)
-        self._header.setAccessibleName(f"{tool_title(self.call.name)} — {_STATUS[status]}")
+        title = self.call.intent or tool
+        self._header.setAccessibleName(f"{title} — {_STATUS[status]}")
         self._header.setToolTip(f"{self.call.name}\nShow or hide details")
 
     def _toggle_details(self, expanded: bool) -> None:

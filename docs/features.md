@@ -143,6 +143,10 @@ kept, never replaced. Agent Skills reach realtime sessions as well as Voice Chan
 - **Turn failures in the chat** — a turn the LLM could not answer (bad key, quota), a TTS
   or STT failure, and a local model without tool support each show a line in the chat. A
   transient provider refusal is retried twice before that.
+- **What a tool call does** — with each call, the Voice Channel's LLM and typed turns
+  write a short sentence for the person (roomkit's tool-call intents): it is the title of
+  the call's row in the chat ("Je cherche la fiche du modem"), the tool's name beside its
+  status. The tool never receives it. Realtime models speak instead and write none.
 
 ### Voice Channel agent (Settings → Conversation → Voice setup → Voice Channel → Agent)
 

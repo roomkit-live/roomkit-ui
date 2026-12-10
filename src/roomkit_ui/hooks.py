@@ -15,6 +15,30 @@ from roomkit_ui.voice_participants import VoiceParticipants
 logger = logging.getLogger(__name__)
 
 
+# Intents kept for calls whose handler never ran (refused past this hook):
+# a bound, not a log.
+_MAX_PENDING_INTENTS = 64
+
+
+def register_tool_intents(kit: Any, intents: dict[str, str]) -> None:
+    """Note the sentence the model wrote with each call (its channel's
+    ``tool_call_intents``), by call id: BEFORE_TOOL_USE fires before the
+    handler, which takes it back through ``current_tool_call()`` for the
+    chat's tool row.  Allows every call; a realtime call carries none."""
+    from roomkit import HookResult
+    from roomkit.models import HookExecution, HookTrigger
+
+    @kit.hook(HookTrigger.BEFORE_TOOL_USE, HookExecution.SYNC, name="tool_intent")
+    async def _note_intent(event, context):
+        intent = getattr(event, "intent", None)
+        call_id = getattr(event, "tool_call_id", "")
+        if intent and call_id:
+            while len(intents) >= _MAX_PENDING_INTENTS:
+                intents.pop(next(iter(intents)))
+            intents[call_id] = intent
+        return HookResult.allow()
+
+
 def register_audio_hooks(kit: Any, engine: Any) -> None:
     """Register ON_INPUT/OUTPUT_AUDIO_LEVEL hooks — shared by both modes."""
     from roomkit.models import HookExecution, HookTrigger

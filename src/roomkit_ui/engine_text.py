@@ -16,6 +16,7 @@ from roomkit_ui.engine_state import EngineState
 from roomkit_ui.engine_vc import LOCAL_LLMS, _model_pricing
 from roomkit_ui.engine_vc_helpers import local_window, reasoning_options, start_local_llm
 from roomkit_ui.features import FeatureUnavailableError
+from roomkit_ui.hooks import register_tool_intents
 from roomkit_ui.image_messages import ImageSessionWindow, message_content
 from roomkit_ui.images import ImageAttachment
 from roomkit_ui.memory import within_window
@@ -85,6 +86,8 @@ class TextMixin:
                 tool_handler=self._handle_tool_call,  # type: ignore[attr-defined]
                 config_provider=toolset.turn_config(),
                 skills=skills,
+                # The sentence the chat shows for each call (ToolCall.intent).
+                tool_call_intents=True,
                 retry_policy=RetryPolicy(
                     max_retries=2, base_delay_seconds=0.5, max_delay_seconds=4.0
                 ),
@@ -96,6 +99,7 @@ class TextMixin:
             )
             self._ai_channel = ai
             kit.register_channel(ai)
+            register_tool_intents(kit, self._tool_intents)  # type: ignore[attr-defined]
             self._ai_pricing = _model_pricing(provider)
             await start_local_llm(provider, self.loading_status.emit)  # type: ignore[attr-defined]
             channel = WebSocketChannel("text")

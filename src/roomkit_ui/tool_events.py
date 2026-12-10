@@ -11,6 +11,9 @@ class ToolCall:
     arguments_json: str
     resource_uri: str = ""
     server_name: str = ""
+    # What the call does, in the sentence the model wrote for the person
+    # (roomkit's tool_call_intents); empty when it wrote none.
+    intent: str = ""
 
 
 @dataclass(frozen=True)

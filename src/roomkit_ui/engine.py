@@ -237,6 +237,9 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._owned_tasks: set[asyncio.Task[Any]] = set()
 
         self._pending_tool_calls: int = 0
+        # Each call's intent by call id, from BEFORE_TOOL_USE until its
+        # handler shows the call (register_tool_intents).
+        self._tool_intents: dict[str, str] = {}
         # Background tasks the Voice Channel agent started and that have not
         # ended (agent_hooks): the idle hang-up waits for them.
         self._background_tasks: int = 0
