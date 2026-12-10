@@ -19,12 +19,18 @@ from roomkit_ui.secret_store import (
 def isolated_qsettings(tmp_path, monkeypatch):
     """Point QSettings at a per-test temp ini file under a test-only org name,
     the Hugging Face cache at an empty folder and home at an empty one: no
-    test reads the user's models, voices, skills or conversations, so none
-    passes or fails by what this computer holds."""
+    test reads the user's models, voices, skills, conversations or files, so
+    none passes or fails by what this computer holds."""
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hf-hub"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr(
         "roomkit_ui.memory.conversations_db_path", lambda: tmp_path / "conversations.db"
+    )
+    # Qt reads Downloads, Desktop and Documents from the system on macOS, not
+    # from HOME: the file tools' defaults are the empty home's.
+    monkeypatch.setattr(
+        "roomkit_ui.file_tools.default_folders",
+        lambda: [tmp_path / "home" / name for name in ("Downloads", "Desktop", "Documents")],
     )
     QCoreApplication.setOrganizationName("RoomKitUI-Tests")
     QCoreApplication.setApplicationName("RoomKitUI-Tests")

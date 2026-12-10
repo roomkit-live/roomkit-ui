@@ -315,7 +315,7 @@ enrolled with this model) it answers no one, and the chat says why.
   (working, done, failed or stopped). Click a row to inspect its input and result;
   details are selectable plain text, with a bounded preview for large outputs.
   Interactive MCP output shares the same row. Repeated calls keep separate results.
-- **Built-in tools** (always available): date/time, RoomKit info, attitudes (list, set),
+- **Built-in tools** (on unless turned off in Settings → Integrations → Tools): date/time, RoomKit info, attitudes (list, set),
   end-conversation (only on an explicit goodbye), and `recall_conversations` when memory
   is on. (`builtin_tools.py`, `engine_tools.py`)
 - **Desktop tools** (roomkit-tools, those this desktop serves): look at the screen
@@ -323,6 +323,17 @@ enrolled with this model) it answers no one, and the chat says why.
   the clipboard and paste where the user types, set the volume and press the media keys,
   start, list and cancel timers (a notification when one ends), list and open
   applications or a web page. Not given to background tasks. (`desktop_tools.py`)
+- **File tools** (roomkit-tools): list a folder, read a text file or a PDF, in the folders
+  Settings → Integrations → Tools names (Downloads, Desktop and Documents by default);
+  a path anywhere else (`~/.ssh`, the rest of the home folder) is refused before
+  anything is read. Background tasks get them. (`file_tools.py`)
+- **Web tools** (roomkit-tools): search the web (Exa without an account, or OpenAI's web
+  search with the Providers key) and read a public page. Background tasks get them, to
+  look things up while the conversation goes on. (`web_tools.py`)
+- **Tools tab** (Settings → Integrations → Tools): a switch per app tool, all on by
+  default; a tool turned off is not declared and the engine refuses a call to it. MCP
+  servers and CLI tools keep their switches on their own tabs. (`tool_catalog.py`,
+  `widgets/settings/tools_page.py`)
 - **CLI tools**: declare a local binary once (Settings → Integrations → CLI tools) and the model can run
   it, its `--help` seeded into the tool description. The page warns that a declared CLI
   runs with the user's permissions and any arguments the assistant chooses, without

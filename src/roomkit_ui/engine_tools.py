@@ -173,6 +173,9 @@ class ToolMixin:
     async def _dispatch_tool_call(self, name: str, arguments: dict[str, Any]) -> ToolOutput:
         """Keep dispatch and provider failure semantics separate from UI events."""
 
+        if name in self._disabled_tools:  # type: ignore[attr-defined]
+            # Turned off in Integrations → Tools: never declared, never run.
+            return '{"error": "Unknown tool"}'
         engine_result = await self._handle_engine_tool(name, arguments)
         if engine_result is not None:
             return engine_result
@@ -205,6 +208,9 @@ class ToolMixin:
 
         if serves(name):
             return await self._call_desktop_tool(name, arguments)
+        for tools in (self._files, self._web):  # type: ignore[attr-defined]
+            if tools is not None and tools.serves(name):
+                return await self._call_roomkit_tool(tools.call, name, arguments)
         if name == "end_conversation":
             return await self._hang_up()
         if name == "set_attitude":
@@ -406,10 +412,22 @@ class ToolMixin:
         """
         from roomkit_ui.desktop_tools import call_desktop_tool
 
+        return await self._call_roomkit_tool(call_desktop_tool, name, arguments)
+
+    async def _call_roomkit_tool(
+        self, call: Any, name: str, arguments: dict[str, Any]
+    ) -> ToolOutput:
+        """Run a roomkit-tools tool (desktop, files, web) through *call*.
+
+        A capture, a paste (GNOME asks the user first), a search or a long PDF
+        can take seconds, so it brackets the watchdog as a CLI tool does. A
+        refusal or failure raises ``ToolRefusedError`` / ``ToolFailedError``.
+        """
         self._pending_tool_calls += 1
         self._watchdog.tool_call_started()
         try:
-            return await call_desktop_tool(name, arguments)
+            output: ToolOutput = await call(name, arguments)
+            return output
         finally:
             self._pending_tool_calls -= 1
             self._watchdog.tool_call_ended()

@@ -43,6 +43,8 @@ src/roomkit_ui/
 ├── skill_manager.py, skill_git.py, skill_well_known.py, skills_sh_client.py, skill_approval.py
 ├── stt_engine.py, stt_sessions.py, dictation_stream.py, hotkey.py, front_app.py, tray.py, sounds.py
 ├── desktop_tools.py     # roomkit-tools' desktop tools (and dictation's paste)
+├── file_tools.py, web_tools.py   # roomkit-tools' file tools (chosen folders) and web tools
+├── tool_catalog.py      # The app's own tools for Integrations → Tools, and those turned off
 ├── speaker_manager.py, enrollment.py
 ├── speaker_roster.py, speaker_naming.py   # Voices Meta Muse tells apart: names, the user's voice, name_speaker
 ├── model_catalog.py, model_download.py, model_manager.py, download_flight.py

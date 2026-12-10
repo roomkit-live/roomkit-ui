@@ -202,9 +202,11 @@ def test_all_integration_edits_survive_tabs_live_theme_and_close(panel, qapp):
     group.skills._url_edit.setText("https://example.com/skills.git")
     group.skills._on_skill_toggled("Notes", True)
     group.tool_search.threshold.setValue(12)
+    group.tools.toggles["web_fetch"].setChecked(False)
+    group.tools.search_model.setText("gpt-web")
     expected = group.get_settings()
     cli_field = group.cli._env_edit
-    for index in (1, 0, 2):
+    for index in (1, 0, 3, 2):
         group.tabs.bar.setCurrentIndex(index)
         apply_theme("light" if index % 2 else "dark")
         qapp.processEvents()
@@ -213,11 +215,13 @@ def test_all_integration_edits_survive_tabs_live_theme_and_close(panel, qapp):
     panel.reject()
     saved = load_settings()
     for key, value in expected.items():
-        if key.startswith("tool_search"):  # numbers and a mode, not JSON
+        if key.startswith(("tool_search", "web_search", "file_tool")):  # not JSON
             assert str(saved[key]) == str(value)
         else:
             assert json.loads(saved[key]) == json.loads(value)
     assert str(saved["tool_search_threshold"]) == "12"
+    assert json.loads(saved["disabled_tools"]) == ["web_fetch"]
+    assert saved["web_search_openai_model"] == "gpt-web"
 
 
 @pytest.mark.parametrize("kind", ["mcp", "cli", "sources"])

@@ -183,8 +183,10 @@ packaged builds keep the dialog in process.
    callbacks come back to the loop. When the wake word is on, the backend subscribes to the
    shared microphone and replays what was said since the wake phrase.
 4. Tools: CLI tools are probed and MCP servers connected, then grouped with the built-ins
-   (`ToolSet`). At dispatch, engine built-ins (the desktop tools, end_conversation, set_attitude,
-   recall_conversations) come first, then pure built-ins, CLI tools, MCP. If a realtime
+   (`ToolSet`), without the app tools the user turned off (`tool_catalog`). At dispatch, a
+   tool turned off is refused, then engine built-ins (the desktop, file and web tools,
+   end_conversation, set_attitude, recall_conversations) come first, then pure built-ins,
+   CLI tools, MCP. If a realtime
    provider refuses the session config, the start is retried without MCP tools, on freshly
    built media.
 5. RoomKit hooks (`hooks.py`) and provider callbacks (`engine_callbacks.py`) translate framework events into Qt signals: `transcription`, `mic_audio_level`, `speaker_audio_level`, `speaker_identified`, `state_changed`, `error_occurred`, session notices and usage. Tool dispatch emits `tool_started` / `tool_finished` with an invocation ID (`tool_events.py`), so each activity row receives its own outcome.

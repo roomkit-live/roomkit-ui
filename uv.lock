@@ -3,24 +3,24 @@ revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn'",
-    "python_full_version == '3.14.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn'",
-    "python_full_version == '3.13.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn'",
-    "python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version >= '3.15' and sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
+    "python_full_version >= '3.15' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
+    "python_full_version == '3.14.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version == '3.14.*' and sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
+    "python_full_version == '3.14.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
+    "python_full_version == '3.13.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version == '3.13.*' and sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
+    "python_full_version == '3.13.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
+    "python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version < '3.13' and sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version < '3.13' and sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
-    "python_full_version >= '3.15' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
-    "python_full_version == '3.14.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
-    "python_full_version == '3.13.*' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
     "python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts' and extra != 'extra-10-roomkit-ui-smart-turn'",
 ]
 conflicts = [[
@@ -662,7 +662,7 @@ name = "cuda-bindings"
 version = "13.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "python_full_version < '3.15' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "cuda-pathfinder", marker = "(python_full_version < '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32') or (python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version < '3.15' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.15' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ce/67/5e7dba1ba576dd73da5dee894ca076ca5e959450dfff66d6d510a255d1f7/cuda_bindings-13.3.1-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:c7855c4868aabc0cfae28abbe83d56734bdfbd08f08fc234ac1912a12858bf49", size = 6025351, upload-time = "2026-05-29T23:11:49.685Z" },
@@ -697,43 +697,43 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 cufile = [
     { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (sys_platform != 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 curand = [
-    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux') or (platform_machine == 'x86_64' and sys_platform == 'linux') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'linux' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 
 [[package]]
@@ -1175,8 +1175,8 @@ name = "httpcore2"
 version = "2.18.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11" },
-    { name = "truststore" },
+    { name = "h11", marker = "sys_platform != 'emscripten' or extra != 'extra-10-roomkit-ui-qwen3-tts' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten' or extra != 'extra-10-roomkit-ui-qwen3-tts' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/5b/0a/1876043c01e3b70e99f7191e7ee27d7814ce78c53bbd45192fe49b4b1f1d/httpcore2-2.18.1.tar.gz", hash = "sha256:102fedc5041ea203b7776445c5a3a41566d8225b030a4bb33cd9c7486645cd5e", size = 72736, upload-time = "2026-12-07T12:51:55.224Z" }
 wheels = [
@@ -1268,15 +1268,15 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 dependencies = [
-    { name = "click" },
-    { name = "filelock" },
-    { name = "fsspec" },
+    { name = "click", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "filelock", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "fsspec", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
     { name = "hf-xet", marker = "(platform_machine == 'AMD64' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (platform_machine == 'ARM64' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (platform_machine == 'aarch64' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (platform_machine == 'amd64' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (platform_machine == 'arm64' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (platform_machine == 'x86_64' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "httpx2" },
-    { name = "packaging" },
-    { name = "pyyaml" },
-    { name = "tqdm" },
-    { name = "typing-extensions" },
+    { name = "httpx2", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "packaging", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "pyyaml", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "tqdm", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "typing-extensions", marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/12/47/6858d63643e66fb4f6585c3cfd4029c0b2bc1ae21688cee9b3335f20a10d/huggingface_hub-2.2.0.tar.gz", hash = "sha256:5d1b47537394e4215cb858aa12fd493d0f7ef7f58990f5dcd24bc173107b2871", size = 1041026, upload-time = "2026-10-08T15:30:59.971Z" }
 wheels = [
@@ -1464,7 +1464,7 @@ name = "julius"
 version = "0.2.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "torch", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "torch", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1d/c6/5c2aea2b11ead1680bb5b17c996def31f8ccade471cada37cdb93855e06f/julius-0.2.8.tar.gz", hash = "sha256:d691e651200930affea4f6c849c26e95fec846087281ae3d1a7757eac90253d5", size = 48081, upload-time = "2026-06-03T16:05:34.52Z" }
 wheels = [
@@ -1638,7 +1638,7 @@ name = "macholib"
 version = "1.16.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "altgraph" },
+    { name = "altgraph", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/10/2f/97589876ea967487978071c9042518d28b958d87b17dceb7cdc1d881f963/macholib-1.16.4.tar.gz", hash = "sha256:f408c93ab2e995cd2c46e34fe328b130404be143469e41bc366c807448979362", size = 59427, upload-time = "2025-11-22T08:28:38.373Z" }
 wheels = [
@@ -1772,7 +1772,7 @@ name = "mlx"
 version = "0.32.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "mlx-metal", marker = "(python_full_version < '3.14' and sys_platform == 'darwin') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform != 'darwin' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "mlx-metal", marker = "(python_full_version < '3.13' and sys_platform == 'darwin') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform != 'darwin' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/26/8c/2f8b796885b4c02ab9644916bebf656cd1d6d366df94d174b046903ea250/mlx-0.32.3-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:7aecc3d4a904279492dae58e28378a3c4bec4533e7066e64ae5c78c7a5511f22", size = 651041, upload-time = "2026-09-29T00:22:36.481Z" },
@@ -2130,7 +2130,7 @@ name = "nvidia-cublas"
 version = "13.1.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-nvrtc" },
+    { name = "nvidia-cuda-nvrtc", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a7/a1/0bd24ee8c8d03adac032fd2909426a00c88f8c57961b1277ded97f91119f/nvidia_cublas-13.1.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:b7a210458267ac818974c53038fbec2e969d5c99f305ab15c72522fa9f001dd5", size = 542848918, upload-time = "2026-04-08T18:46:22.985Z" },
@@ -2173,7 +2173,7 @@ name = "nvidia-cudnn-cu13"
 version = "9.24.0.43"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ca/30/7c257e3d5cb4fecb147b93895c66e29c93f8e76d74b45bb418ff0587c4ec/nvidia_cudnn_cu13-9.24.0.43-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:a6812a554a1ff0413e9c52b84c26c050380649ab9615f9c16bded368ce9f421f", size = 650976863, upload-time = "2026-07-02T16:23:39.248Z" },
@@ -2186,7 +2186,7 @@ name = "nvidia-cufft"
 version = "12.0.0.61"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8b/ae/f417a75c0259e85c1d2f83ca4e960289a5f814ed0cea74d18c353d3e989d/nvidia_cufft-12.0.0.61-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2708c852ef8cd89d1d2068bdbece0aa188813a0c934db3779b9b1faa8442e5f5", size = 214053554, upload-time = "2025-09-04T08:31:38.196Z" },
@@ -2218,9 +2218,9 @@ name = "nvidia-cusolver"
 version = "12.0.4.66"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas" },
-    { name = "nvidia-cusparse" },
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-cublas", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "nvidia-cusparse", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c8/c3/b30c9e935fc01e3da443ec0116ed1b2a009bb867f5324d3f2d7e533e776b/nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:02c2457eaa9e39de20f880f4bd8820e6a1cfb9f9a34f820eb12a155aa5bc92d2", size = 223467760, upload-time = "2025-09-04T08:33:04.222Z" },
@@ -2233,7 +2233,7 @@ name = "nvidia-cusparse"
 version = "12.6.3.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f8/94/5c26f33738ae35276672f12615a64bd008ed5be6d1ebcb23579285d960a9/nvidia_cusparse-12.6.3.3-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:80bcc4662f23f1054ee334a15c72b8940402975e0eab63178fc7e670aa59472c", size = 162155568, upload-time = "2025-09-04T08:33:42.864Z" },
@@ -3072,10 +3072,10 @@ name = "pyobjc-framework-applicationservices"
 version = "12.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core" },
-    { name = "pyobjc-framework-cocoa" },
-    { name = "pyobjc-framework-coretext" },
-    { name = "pyobjc-framework-quartz" },
+    { name = "pyobjc-core", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "pyobjc-framework-cocoa", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "pyobjc-framework-coretext", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "pyobjc-framework-quartz", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/5e/4d/0ebdd8144aba94b8fe9828ccee5616a4bf53d1f8bc51cff55f3cce86d695/pyobjc_framework_applicationservices-12.2.1.tar.gz", hash = "sha256:048ea663c9ac75c44a15dc7d5b8d78cbb4c97bf1c76e83835e8d5498e184001f", size = 109342, upload-time = "2026-06-19T16:19:46.149Z" }
 wheels = [
@@ -3093,7 +3093,7 @@ name = "pyobjc-framework-cocoa"
 version = "12.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core" },
+    { name = "pyobjc-core", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/51/34/fbe38a204643aa4e1b91391cdce07a34da565a69171ebcad08de7438a556/pyobjc_framework_cocoa-12.2.1.tar.gz", hash = "sha256:b94b37fe5730e5ae1fb0052912cd174e6ec329b0bfba4a012ae5db1014b5864b", size = 3125751, upload-time = "2026-06-19T16:20:05.159Z" }
 wheels = [
@@ -3111,9 +3111,9 @@ name = "pyobjc-framework-coretext"
 version = "12.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core" },
-    { name = "pyobjc-framework-cocoa" },
-    { name = "pyobjc-framework-quartz" },
+    { name = "pyobjc-core", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "pyobjc-framework-cocoa", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "pyobjc-framework-quartz", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/5a/9c/4c7f452059dc1d3845b8e627b9113c247a997b9b07518e848c2ab7ff3149/pyobjc_framework_coretext-12.2.1.tar.gz", hash = "sha256:af740e784d7c592c34025ec7165f4f6c1a69b5a2d9075f06e41e4f77c212aed2", size = 97349, upload-time = "2026-06-19T16:20:22.508Z" }
 wheels = [
@@ -3131,8 +3131,8 @@ name = "pyobjc-framework-quartz"
 version = "12.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core" },
-    { name = "pyobjc-framework-cocoa" },
+    { name = "pyobjc-core", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "pyobjc-framework-cocoa", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/3b/f6/2a8b84dbf1fe7c04dd96ea73d991678d4e09a909f51971ecc51629bb2ab4/pyobjc_framework_quartz-12.2.1.tar.gz", hash = "sha256:b3b8b6f71e66147f8ff9e6213864cc8527e3a0b1ee90835b93ce221f4802d9b0", size = 3215521, upload-time = "2026-06-19T16:21:30.199Z" }
 wheels = [
@@ -3583,7 +3583,7 @@ webrtc-aec = [
 [[package]]
 name = "roomkit-tools"
 version = "0.2.0"
-source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=3430558ed31fc2f65c46b0e6050e4ccded0201df#3430558ed31fc2f65c46b0e6050e4ccded0201df" }
+source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=12e27cda45b374dde36f93362259bb49bf41d2c1#12e27cda45b374dde36f93362259bb49bf41d2c1" }
 
 [[package]]
 name = "roomkit-ui"
@@ -3741,7 +3741,7 @@ requires-dist = [
     { name = "roomkit", extras = ["smart-turn"], marker = "extra == 'smart-turn'", specifier = ">=0.120.0" },
     { name = "roomkit", extras = ["typesafe"], marker = "extra == 'typesafe'", specifier = ">=0.120.0" },
     { name = "roomkit", extras = ["vui"], marker = "extra == 'vui'", specifier = ">=0.120.0" },
-    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=3430558ed31fc2f65c46b0e6050e4ccded0201df" },
+    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=12e27cda45b374dde36f93362259bb49bf41d2c1" },
     { name = "roomkit-ui", extras = ["all"], marker = "extra == 'dev'" },
     { name = "roomkit-ui", extras = ["anthropic"], marker = "extra == 'cloud'" },
     { name = "roomkit-ui", extras = ["azure-speech"], marker = "extra == 'cloud'" },
@@ -4020,8 +4020,8 @@ name = "secretstorage"
 version = "3.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cryptography" },
-    { name = "jeepney" },
+    { name = "cryptography", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
+    { name = "jeepney", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'emscripten' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform == 'win32' and extra != 'extra-10-roomkit-ui-qwen3-tts')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1c/03/e834bcd866f2f8a49a85eaff47340affa3bfa391ee9912a952a1faa68c7b/secretstorage-3.5.0.tar.gz", hash = "sha256:f04b8e4689cbce351744d5537bf6b1329c6fc68f91fa666f60a380edddcd11be", size = 19884, upload-time = "2025-11-23T19:02:53.191Z" }
 wheels = [
@@ -4116,6 +4116,7 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/33/1b/2602958a0e3fec4f38b18e167dad22067e84e680c5b6fbe7e1551b1efd8d/sherpa_onnx-2.0.4-cp312-cp312-win32.whl", hash = "sha256:45554fe9d50fc4673e883267b84eeda74be7c3f205d19e66101c64bc1ba4731c", size = 5150007, upload-time = "2026-12-09T11:19:44.276Z" },
     { url = "https://files.pythonhosted.org/packages/3a/a0/496e2d83b04c884fe992bcccce93fc586b11769de85df724111fac96cfec/sherpa_onnx-2.0.4-cp312-cp312-win_amd64.whl", hash = "sha256:ede4c032ce527c953138c226e91228ed987c790987b7ac8c11b37da37ef66779", size = 2838263, upload-time = "2026-12-09T11:23:37.825Z" },
     { url = "https://files.pythonhosted.org/packages/c7/d6/6580e44191ddd6198f6f29878aa97bc9b89abcb0c00b96a29a2d1883ebe2/sherpa_onnx-2.0.4-cp312-cp312-win_arm64.whl", hash = "sha256:1c2f2aaeff6be4c3b52d070a7a15bab5f7bf54ba66c5a0bce82cca4273d42bf4", size = 2759292, upload-time = "2026-12-09T14:10:58.757Z" },
+    { url = "https://files.pythonhosted.org/packages/da/ef/333ad81feac2f8260d519843071ef365b9c77315c8f2a0a45bca180ac5f3/sherpa_onnx-2.0.4-cp313-cp313-macosx_10_15_universal2.whl", hash = "sha256:81eaeb7b7fc592dcece86faea326af79990dcbd2829d725e2abb4c1f4913744f", size = 5947879, upload-time = "2026-12-10T02:08:33.191Z" },
     { url = "https://files.pythonhosted.org/packages/bf/a3/14e160ce7be68f55d1c308393dea04832ebf97e506686e96be4351010537/sherpa_onnx-2.0.4-cp313-cp313-macosx_10_15_x86_64.whl", hash = "sha256:641a86769ebc0dfd21618952ed4e4d1688f37ea4aa786f8195cab17759d37d9c", size = 3137956, upload-time = "2026-12-09T14:41:17.239Z" },
     { url = "https://files.pythonhosted.org/packages/37/65/86a158fb7f9b1b5722d9cc74b88b78a48eaa882c2c2ae8071d71120627a0/sherpa_onnx-2.0.4-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:64f2aec8f62cc26ce3c70575325e87fe1ecbfc17d83ba07c3eaa426b7364e812", size = 2856194, upload-time = "2026-12-09T14:14:19.158Z" },
     { url = "https://files.pythonhosted.org/packages/1d/98/85fec18177d519e7a78f5dfea45455334785c65a99017c4231559c0aaac4/sherpa_onnx-2.0.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e6d37cbc0c68f944e22dd920b26dcabf7a83c395ed05d99165c06ab8c1fc83e8", size = 4901122, upload-time = "2026-12-09T10:59:59.537Z" },
@@ -4127,6 +4128,7 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/19/ce/05abe483449af3dc19df14685f09091a8a97558b8a23106adec5eb7793d6/sherpa_onnx-2.0.4-cp314-cp314-android_24_arm64_v8a.whl", hash = "sha256:c0b6a51477e17c93f7f129b614f2babb07f5b6b0870d846b9013a60ca567278d", size = 3166576, upload-time = "2026-12-09T10:01:39.239Z" },
     { url = "https://files.pythonhosted.org/packages/45/45/c22d9ebc76cedd59d8630649f7468771f11c422639480779ea8e26f2087b/sherpa_onnx-2.0.4-cp314-cp314-android_24_armeabi_v7a.whl", hash = "sha256:6e682d901a06214552c3d54bcffe0754b49ceb8c179b32652b1e864fa2e67ba7", size = 3214006, upload-time = "2026-12-09T10:06:11.676Z" },
     { url = "https://files.pythonhosted.org/packages/29/c1/bc366cf439c20a77f4e143fb1ae53c78d0c2bea5ae6b5b123d88379d81b2/sherpa_onnx-2.0.4-cp314-cp314-android_24_x86_64.whl", hash = "sha256:0912896112216858aa14aa17436ef48f29c8252c927c98037bffe03a83153c91", size = 3467463, upload-time = "2026-12-09T10:21:33.334Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/0c/b74e1803923d634f1f53cb9c010bcda4b059b62e1f27cc51d667b8047dad/sherpa_onnx-2.0.4-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:ce895b72b0660f158a45b17b4e151dd001c4b17e1626fbf0157a5b78612d1892", size = 5950758, upload-time = "2026-12-10T02:08:27.091Z" },
     { url = "https://files.pythonhosted.org/packages/da/d2/f572ad7dd00079c568e955332448093c2ccd37976151b288859435dddfb1/sherpa_onnx-2.0.4-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:97363e111997c84ee9f36617040794d4833fc3b46956f84787b0549deeb5c768", size = 3139235, upload-time = "2026-12-09T14:53:06.848Z" },
     { url = "https://files.pythonhosted.org/packages/b2/6e/d8929d9f07dab8846f7e3a7f16daf2b1a9423256dffd8f538abf2268883c/sherpa_onnx-2.0.4-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:f3dec490de335c4d6003f3d9891339577147338c693d63d2854d4304f0bf9b77", size = 2858796, upload-time = "2026-12-09T14:40:10.307Z" },
     { url = "https://files.pythonhosted.org/packages/3b/17/1c59e757a2362b853b1fd1e320b46d164e0ba636feb59476b08c561d7993/sherpa_onnx-2.0.4-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:4b624339ed3d98a72b76625d4dfde0743b191812e581227bbafb3301e6afad2a", size = 4904983, upload-time = "2026-12-09T11:06:00.803Z" },
@@ -4216,9 +4218,9 @@ name = "soundfile"
 version = "0.14.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "python_full_version < '3.14' or extra == 'extra-10-roomkit-ui-qwen3-tts'" },
-    { name = "numpy", marker = "python_full_version < '3.14' or extra == 'extra-10-roomkit-ui-qwen3-tts'" },
-    { name = "typing-extensions", marker = "python_full_version < '3.14' or extra == 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "cffi", marker = "python_full_version < '3.13' or extra == 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "numpy", marker = "python_full_version < '3.13' or extra == 'extra-10-roomkit-ui-qwen3-tts'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' or extra == 'extra-10-roomkit-ui-qwen3-tts'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d2/db/949331952a6fb1c5b12e9de80fd08747966c2039d1a61db4764fbd3981c2/soundfile-0.14.0.tar.gz", hash = "sha256:ba1c1a2d618bca5c406647c83b89f07cc8810fa506a50622a6993ba130c1de11", size = 47842, upload-time = "2026-06-06T08:58:47.869Z" }
 wheels = [
@@ -4460,7 +4462,7 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 dependencies = [
-    { name = "huggingface-hub", version = "2.2.0", source = { registry = "https://pypi.org/simple" } },
+    { name = "huggingface-hub", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-10-roomkit-ui-smart-turn' or extra != 'extra-10-roomkit-ui-qwen3-tts'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e0/7c/2cabb2174e772636683008f2c5621949b645da7d303c596589e84516a184/tokenizers-0.23.3.tar.gz", hash = "sha256:cded33237c77caeef62944d32aa9a7ef42bdce2b3497e18d137e072a8c4be438", size = 385286, upload-time = "2026-10-09T10:16:55.759Z" }
 wheels = [
@@ -4644,15 +4646,15 @@ resolution-markers = [
     "python_full_version < '3.13'",
 ]
 dependencies = [
-    { name = "huggingface-hub", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "numpy", marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "packaging", marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "pyyaml", marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "regex", marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "safetensors", marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "tqdm", marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "typer", marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "huggingface-hub", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "numpy", marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "packaging", marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "pyyaml", marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "regex", marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "safetensors", marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "tqdm", marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "typer", marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-smart-turn') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/65/4c/70012ed0795235fb6bd7806fafd4a1842f03e49ebbfa3bb9580e451948ce/transformers-5.19.0.tar.gz", hash = "sha256:87f38dd25e4521151b97e94520ac457f44a0ae8a8358a5b112daff6c64a822d6", size = 10032022, upload-time = "2026-10-06T16:39:00.229Z" }
 wheels = [
@@ -4773,24 +4775,24 @@ name = "vui-tts"
 version = "1.2.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "einops", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "httpx", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "huggingface-hub", version = "0.36.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra == 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "huggingface-hub", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "julius", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "mlx", marker = "(python_full_version < '3.14' and platform_machine == 'arm64' and sys_platform == 'darwin') or (python_full_version >= '3.14' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (platform_machine != 'arm64' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform != 'darwin' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "numpy", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "pydantic", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "safetensors", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "soundfile", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "tiktoken", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "tokenizers", version = "0.22.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra == 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "torch", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "torchaudio", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "torchcodec", marker = "python_full_version < '3.14' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "transformers", version = "4.57.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra == 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
-    { name = "transformers", version = "5.19.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.14' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "einops", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "httpx", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "huggingface-hub", version = "0.36.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "huggingface-hub", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "julius", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "mlx", marker = "(python_full_version < '3.13' and platform_machine == 'arm64' and sys_platform == 'darwin') or (python_full_version >= '3.13' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (platform_machine != 'arm64' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn') or (sys_platform != 'darwin' and extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "numpy", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "pydantic", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "safetensors", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "soundfile", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "tiktoken", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "tokenizers", version = "0.22.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "tokenizers", version = "0.23.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "torch", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "torchaudio", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "torchcodec", marker = "python_full_version < '3.13' or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "transformers", version = "4.57.3", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
+    { name = "transformers", version = "5.19.0", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra != 'extra-10-roomkit-ui-qwen3-tts') or (extra == 'extra-10-roomkit-ui-qwen3-tts' and extra == 'extra-10-roomkit-ui-smart-turn')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ff/23/f7c7adeda1b4abb06f7a1232afe813a1976672cb42dff29daa9433a76274/vui_tts-1.2.3.tar.gz", hash = "sha256:54b68e409be2212852aea055c3352d2a3de8c6d028703edff24ca0687810ce9c", size = 2335330, upload-time = "2026-10-10T11:01:34.419Z" }
 wheels = [

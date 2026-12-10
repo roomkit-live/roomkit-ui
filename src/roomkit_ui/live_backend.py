@@ -77,6 +77,19 @@ _BUILTIN_LINES: tuple[tuple[frozenset[str], str], ...] = (
         frozenset({"generate_image"}),
         "Images: draw one, or change one.",
     ),
+    (
+        frozenset({"list", "read", "pdf_read"}),
+        "Files in the folders you were given: list one, read a text file or a PDF.",
+    ),
+    (
+        frozenset({"move", "copy", "make_directory", "trash"}),
+        "Files: move, copy, make a folder, put in the Trash; only what the user asked or "
+        "agreed to.",
+    ),
+    (
+        frozenset({"web_search", "web_fetch"}),
+        "The web: search it, read a page.",
+    ),
 )
 
 # "Is done" hung up on "c'est bon, on va redescendre" (that's good, let's bring

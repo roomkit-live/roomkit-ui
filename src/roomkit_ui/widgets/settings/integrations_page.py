@@ -7,6 +7,7 @@ from roomkit_ui.widgets.settings.controls import SettingsTabs, page_layout
 from roomkit_ui.widgets.settings.mcp_page import _MCPPage
 from roomkit_ui.widgets.settings.skills import _SkillsPage
 from roomkit_ui.widgets.settings.tool_search_section import ToolSearchSection
+from roomkit_ui.widgets.settings.tools_page import ToolsPage
 
 
 class IntegrationsPage(QWidget):
@@ -18,11 +19,13 @@ class IntegrationsPage(QWidget):
         self.skills = _SkillsPage(settings)
         self.mcp = _MCPPage(settings)
         self.cli = _CliToolsPage(settings)
+        self.tools = ToolsPage(settings)
         self.tabs = SettingsTabs(
             [
                 ("MCP servers", self.mcp),
                 ("CLI tools", self.cli),
                 ("Skills", self.skills),
+                ("Tools", self.tools),
             ]
         )
         layout.addWidget(self.tabs)
@@ -45,7 +48,7 @@ class IntegrationsPage(QWidget):
             self.skills._my_skills_tab.search.clear()
             self.skills._my_skills_tab.availability.setCurrentIndex(0)
             self.skills.sources.search.clear()
-        else:
+        elif current in (0, 1):
             page = self.mcp if current == 0 else self.cli
             page._show_list()
             page.catalog.search.clear()
@@ -55,5 +58,6 @@ class IntegrationsPage(QWidget):
             **self.skills.get_settings(),
             **self.mcp.get_settings(),
             **self.cli.get_settings(),
+            **self.tools.get_settings(),
             **self.tool_search.get_settings(),
         }

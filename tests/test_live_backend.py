@@ -12,11 +12,13 @@ from roomkit_ui.builtin_tools import BUILTIN_TOOLS
 from roomkit_ui.desktop_tools import DESKTOP_TOOL_NAMES
 from roomkit_ui.engine import Engine
 from roomkit_ui.engine_realtime import _RealtimeMedia
+from roomkit_ui.file_tools import FILE_TOOL_NAMES
 from roomkit_ui.image_generation import GENERATE_IMAGE_TOOL
 from roomkit_ui.live_backend import BACKEND_INSTRUCTIONS, describe_tools
 from roomkit_ui.memory import RECALL_TOOL
 from roomkit_ui.realtime_providers import build_realtime_provider
 from roomkit_ui.toolset import ToolSet
+from roomkit_ui.web_tools import WEB_TOOL_NAMES
 
 
 def _tool(name: str, description: str = "x") -> dict:
@@ -51,7 +53,8 @@ def test_every_builtin_has_its_words():
     described = frozenset().union(*(served for served, _ in live_backend._BUILTIN_LINES))
 
     names = {t["name"] for t in (*BUILTIN_TOOLS, RECALL_TOOL, GENERATE_IMAGE_TOOL)}
-    assert names | set(DESKTOP_TOOL_NAMES) == described
+    app_tools = {*DESKTOP_TOOL_NAMES, *FILE_TOOL_NAMES, *WEB_TOOL_NAMES}
+    assert names | app_tools == described
 
 
 def test_only_the_tools_the_session_has_are_described():

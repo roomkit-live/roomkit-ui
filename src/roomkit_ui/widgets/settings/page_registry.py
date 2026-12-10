@@ -455,6 +455,26 @@ PAGE_SPECS = (
                 fallback="cli.catalog.empty.button",
             ),
             SearchTarget(
+                "Tools",
+                "outils intégrés activer désactiver built-in tools enable disable bureau "
+                "desktop clipboard presse-papiers screen écran timers minuteries",
+                "tools.first_toggle",
+                (("tabs", 3),),
+            ),
+            SearchTarget(
+                "File folders",
+                "fichiers dossiers files folders read lire pdf downloads téléchargements "
+                "documents bureau desktop",
+                "tools.add_folder",
+                (("tabs", 3),),
+            ),
+            SearchTarget(
+                "Web search",
+                "web recherche internet search fetch page exa openai",
+                "tools.search_provider",
+                (("tabs", 3),),
+            ),
+            SearchTarget(
                 "Tool search",
                 "find_tools threshold tool count tokens context window catalogue",
                 "tool_search.mode",

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from roomkit_ui.desktop_tools import DESKTOP_TOOL_NAMES
+from roomkit_ui.file_tools import FILE_CHANGE_TOOL_NAMES
 
 # session_info truncates for display anyway; this just keeps a seeded --help
 # blob (tens of KB) from crossing the Qt signal once per tool.
@@ -37,12 +38,21 @@ DEFAULT_TOOL_SEARCH_TOKENS = 8000
 DEFAULT_TOOL_SEARCH_WINDOW_PCT = 10
 
 
-# Built-ins that act on the live conversation or the desktop: hang up, the
-# assistant's voice and manner, the voices' names, and the desktop tools (the
-# screen, the clipboard and paste, keys, timers, applications).  A background
-# task runs away from the conversation: it is given none.
+# Built-ins that act on the live conversation, the desktop or the person's
+# files: hang up, the assistant's voice and manner, the voices' names, the
+# desktop tools (the screen, the clipboard and paste, keys, timers,
+# applications) and the file changes (move, copy, a folder, the Trash).  A
+# background task runs away from the conversation where the person agreed: it
+# is given none.
 SESSION_TOOLS = frozenset(
-    {"end_conversation", "set_attitude", "list_attitudes", "name_speaker", *DESKTOP_TOOL_NAMES}
+    {
+        "end_conversation",
+        "set_attitude",
+        "list_attitudes",
+        "name_speaker",
+        *DESKTOP_TOOL_NAMES,
+        *FILE_CHANGE_TOOL_NAMES,
+    }
 )
 
 

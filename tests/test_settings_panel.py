@@ -70,8 +70,9 @@ def test_integrations_groups_skills_servers_and_cli_tools(panel):
         "MCP servers",
         "CLI tools",
         "Skills",
+        "Tools",
     ]
-    assert not {"skills", "mcp", "cli_tools"} & {spec.key for spec in PAGE_SPECS}
+    assert not {"skills", "mcp", "cli_tools", "tools"} & {spec.key for spec in PAGE_SPECS}
 
 
 @pytest.mark.parametrize("key", [spec.key for spec in PAGE_SPECS])
@@ -377,6 +378,10 @@ def test_integrations_contributes_each_nested_page_once(panel):
         "tool_search_threshold",
         "tool_search_threshold_tokens",
         "tool_search_window_pct",
+        "disabled_tools",
+        "file_tool_folders",
+        "web_search_provider",
+        "web_search_openai_model",
     }
 
 

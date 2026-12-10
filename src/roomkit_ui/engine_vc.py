@@ -67,6 +67,7 @@ from roomkit_ui.speaker_naming import (
     start_notices,
     with_speaker_note,
 )
+from roomkit_ui.tool_catalog import disabled_tools
 from roomkit_ui.toolset import ToolSet, tool_search_options
 from roomkit_ui.tts import (
     create_tts_provider,
@@ -408,8 +409,9 @@ class VoiceChannelMixin:
         if mcp_servers_configured(settings):
             self.loading_status.emit("Connecting MCP servers…")  # type: ignore[attr-defined]
         session_builtins = []
-        if self._speakers is not None:
-            # The assistant names the voices it hears introduced.
+        if self._speakers is not None and "name_speaker" not in disabled_tools(settings):
+            # The assistant names the voices it hears introduced, unless the
+            # user turned the tool off (Integrations → Tools).
             session_builtins.append(NAME_SPEAKER_TOOL)
             self._speakers.assistant_names = True
         toolset = await self._setup_tools(  # type: ignore[attr-defined]

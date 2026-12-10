@@ -38,6 +38,7 @@ from roomkit_ui.engine_state import EngineState
 from roomkit_ui.engine_text import TextMixin
 from roomkit_ui.engine_tools import ToolMixin
 from roomkit_ui.engine_vc import VoiceChannelMixin
+from roomkit_ui.file_tools import FILE_TOOL_NAMES, FileTools
 from roomkit_ui.image_generation import GENERATE_IMAGE_TOOL, create_image_studio, images_requested
 from roomkit_ui.images import ImageAttachment
 from roomkit_ui.mcp_config import enabled_mcp_servers
@@ -45,8 +46,10 @@ from roomkit_ui.mcp_manager import MCPManager
 from roomkit_ui.session_models import SessionModel
 from roomkit_ui.session_standby import SessionStandby
 from roomkit_ui.skill_approval import SkillApprovals
+from roomkit_ui.tool_catalog import disabled_tools
 from roomkit_ui.toolset import ToolSet, reachable_mcp_tools, tool_summaries
 from roomkit_ui.watchdog import SessionWatchdog
+from roomkit_ui.web_tools import WEB_TOOL_NAMES, WebTools
 
 logger = logging.getLogger(__name__)
 
@@ -257,6 +260,12 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         # and whether an image's cost was priced into the session's.
         self._images: Any = None
         self._images_priced = False
+        # The session's file and web tools (file_tools.py, web_tools.py), and
+        # the app tools the user turned off (tool_catalog.py), which the
+        # engine refuses even when a model calls one by its name.
+        self._files: Any = None
+        self._web: Any = None
+        self._disabled_tools: frozenset[str] = frozenset()
         # Why the live session cannot take an image the user shares, "" when
         # it can: its model sees (Voice Channel), its voice injects (realtime).
         self._live_images_reason = ""
@@ -724,9 +733,13 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         *session_builtins* are built-ins only this session serves (the
         engine handles them), declared before MCP tools claim their names.
         What the servers published on using their tools comes with them.
+        The app tools the user turned off (Integrations → Tools) are left out:
+        none is built, and the engine refuses a call to one.
         """
         cli_tools = await self._setup_cli_tools(settings)
         mcp_tools = await self._setup_mcp_tools(settings)
+        off = disabled_tools(settings)
+        self._disabled_tools = off
         builtin = list(BUILTIN_TOOLS) + desktop_tools() + list(session_builtins or [])
         # Declared only when a persistent store will actually answer it — a
         # dead tool in the declaration teaches the model to call into a void.
@@ -734,13 +747,17 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
 
         if memory_active(settings):
             builtin.append(dict(RECALL_TOOL))
-        if self._open_image_studio(settings):
+        if "generate_image" not in off and self._open_image_studio(settings):
             builtin.append(dict(GENERATE_IMAGE_TOOL))
+        builtin += await self._open_file_and_web_tools(settings, off)
+        # An MCP tool named like an app tool is dropped even when the user
+        # turned that tool off: the name stays the app's.
         mcp_tools, dropped = reachable_mcp_tools(builtin, cli_tools, mcp_tools)
         if dropped:
             self.mcp_status.emit(
                 f"MCP tools not offered (name taken or invalid): {', '.join(dropped)}"
             )
+        builtin = [tool for tool in builtin if tool["name"] not in off]
         instructions: dict[str, str] = {}
         servers: dict[str, str] = {}
         if self._mcp is not None:
@@ -753,6 +770,30 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             instructions=instructions,
             servers=servers,
         )
+
+    async def _open_file_and_web_tools(self, settings: dict, off: frozenset[str]) -> list[dict]:
+        """The file tools on the chosen folders and the web tools, those the
+        user left on.  A search that cannot run (no key) is left out and the
+        chat says why; the page reader stays."""
+        wanted = frozenset(FILE_TOOL_NAMES + WEB_TOOL_NAMES) - off
+        declared: list[dict] = []
+        try:
+            self._files = await FileTools.create(settings, wanted)
+        except Exception:
+            logger.exception("File tools not declared")
+            self._files = None
+        if self._files is not None:
+            declared += self._files.definitions
+        try:
+            self._web, missing = WebTools.create(settings, wanted)
+        except Exception:
+            logger.exception("Web tools not declared")
+            self._web, missing = None, ""
+        if missing:
+            self.session_notice.emit(f"The assistant cannot search the web: {missing}")
+        if self._web is not None:
+            declared += self._web.definitions
+        return declared
 
     def _open_image_studio(self, settings: dict) -> bool:
         """The provider generate_image draws with, as the Images tab sets it.
@@ -983,6 +1024,9 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         the user explicitly ends the session.
         """
         self._channel = None
+        self._files = None
+        self._web = None
+        self._disabled_tools = frozenset()
         self._live_images_reason = ""
         self._text_ready = False
         self._text_images = ()
