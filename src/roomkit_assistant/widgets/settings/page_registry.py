@@ -448,6 +448,13 @@ PAGE_SPECS = (
                 fallback="mcp.catalog.empty.button",
             ),
             SearchTarget(
+                "ACP agents",
+                "agents projets code roomkit-code Claude Code Codex",
+                "acp.catalog.search",
+                (("tabs", 4),),
+                fallback="acp.catalog.empty.button",
+            ),
+            SearchTarget(
                 "CLI tools",
                 "command line outils commandes integrations environment variables",
                 "cli.catalog.search",

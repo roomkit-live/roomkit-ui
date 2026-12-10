@@ -23,6 +23,7 @@ from roomkit_assistant.stt_engine import STTEngine
 from roomkit_assistant.text_chat import image_chat_unavailable, text_chat_unavailable
 from roomkit_assistant.tool_events import ToolCall, ToolResult
 from roomkit_assistant.update_check import update_service
+from roomkit_assistant.widgets.acp_permission import ACPPermissions
 from roomkit_assistant.widgets.chat_view import ChatView
 from roomkit_assistant.widgets.composer_dictation import ComposerDictation
 from roomkit_assistant.widgets.conversation_composer import ConversationComposer
@@ -107,6 +108,8 @@ class MainWindow(QMainWindow):
         root.addWidget(self._vu)
 
         # ── Composer ──
+        self._acp_permissions = ACPPermissions()
+        root.addWidget(self._acp_permissions)
         self._controls = ConversationComposer()
         root.addWidget(self._controls)
         self._start_pending = False
@@ -157,6 +160,8 @@ class MainWindow(QMainWindow):
         self._engine.skill_approval_requested.connect(
             lambda approval: show_skill_approval(self, approval)
         )
+        self._engine.acp_permission.connect(self._acp_permissions.ask)
+        self._engine.acp_result.connect(self._history.agent_result)
         self._chat.speaker_clicked.connect(self._ask_voice_name)
 
         self._engine.session_timed_out.connect(self._on_session_timed_out)

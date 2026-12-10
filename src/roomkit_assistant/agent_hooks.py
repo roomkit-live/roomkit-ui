@@ -83,6 +83,8 @@ def _register_task_hooks(kit: Any, engine: Any) -> None:
 
     @kit.hook(HookTrigger.ON_TASK_DELEGATED, HookExecution.ASYNC)
     async def _on_task_started(event, context):
+        if str((event.metadata or {}).get("agent_id", "")).startswith("acp-"):
+            return  # The application reports these to their originating conversation.
         engine._background_tasks += 1
         meta = event.metadata or {}
         # agent_id: the channel doing it, "background" on a model of its own.
@@ -96,6 +98,8 @@ def _register_task_hooks(kit: Any, engine: Any) -> None:
 
     @kit.hook(HookTrigger.ON_TASK_COMPLETED, HookExecution.ASYNC)
     async def _on_task_ended(event, context):
+        if str((event.metadata or {}).get("agent_id", "")).startswith("acp-"):
+            return  # The application reports these to their originating conversation.
         engine._background_tasks = max(0, engine._background_tasks - 1)
         meta = event.metadata or {}
         if meta.get("error"):

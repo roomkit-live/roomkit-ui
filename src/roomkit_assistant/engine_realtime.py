@@ -340,6 +340,7 @@ class RealtimeMixin:
                 settings=settings,
                 pipeline=media.pipeline,
                 skills=skills,
+                backend_tools=media.backend_tools,
                 tool_options={
                     **tools.channel_options(),
                     **tool_search_options(settings, realtime=True),
@@ -381,6 +382,7 @@ class RealtimeMixin:
         pipeline: Any = None,
         skills: Any = None,
         tool_options: dict[str, Any] | None = None,
+        backend_tools: list[str] | None = None,
     ) -> Any:
         """Put the channel on the app's kit, in the session's room, and start
         a realtime session; raise what refused it.
@@ -400,6 +402,27 @@ class RealtimeMixin:
                 # recap is the only way previous sessions reach the provider.
                 self._memory_recap = await memory_recap(kit, self._room_id)
                 system_prompt = self._session_prompt()  # type: ignore[attr-defined]
+            if session.projects or (
+                session.acp is not None and session.acp.tasks_in(self._room_id)
+            ):
+                from roomkit.tasks import CancelTaskTool, TaskStatusTool
+
+                controls = {
+                    t.definition["name"]: t for t in (TaskStatusTool(kit), CancelTaskTool(kit))
+                }
+                reserved = set(controls)
+                if session.projects:
+                    reserved.add("delegate_task")
+                tools = [t for t in tools if t["name"] not in reserved]
+                tools.extend(t.definition for t in controls.values())
+                original_handler = tool_handler
+
+                async def serve(name, arguments):
+                    if name in controls:
+                        return await controls[name].handler(name, arguments)
+                    return await original_handler(name, arguments)
+
+                tool_handler = serve
             self._channel = RealtimeVoiceChannel(  # type: ignore[attr-defined]
                 "voice",
                 provider=provider,
@@ -425,6 +448,9 @@ class RealtimeMixin:
             )
             session.register_channel(self._channel)
             owned = True
+            session.setup_acp(self._channel, self._room_id, realtime=True)
+            if backend_tools is not None:
+                backend_tools.extend(tool["description"] for tool in session.acp_tools)
             await kit.attach_channel(self._room_id, "voice")
             metadata: dict[str, Any] = {}
             if provider_config:

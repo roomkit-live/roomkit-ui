@@ -1,0 +1,106 @@
+"""Coding agents the user has given a named project folder."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from uuid import NAMESPACE_URL, uuid5
+
+from roomkit_assistant.cli_exec import resolve_command, search_path
+
+AGENTS = {
+    "roomkit-code": ("roomkit-code", "roomkit-code --acp"),
+    "claude-code": ("Claude Code", "claude-agent-acp"),
+    "codex": ("Codex", "codex-acp"),
+}
+
+
+@dataclass(frozen=True)
+class ACPProject:
+    agent: str
+    name: str
+    folder: str
+
+    @property
+    def label(self) -> str:
+        return f"{AGENTS[self.agent][0]} · {self.name}"
+
+    @property
+    def channel_id(self) -> str:
+        # Changing a folder never retargets a task that is already running.
+        return "acp-" + uuid5(NAMESPACE_URL, json.dumps([self.agent, self.name, self.folder])).hex
+
+    def command(self) -> list[str]:
+        if not Path(self.folder).is_absolute() or not Path(self.folder).is_dir():
+            raise ValueError(f"Project folder unavailable: {self.folder}")
+        command = AGENTS[self.agent][1]
+        argv = resolve_command(command)
+        if not argv:
+            raise ValueError(f"Install {command.split()[0]} to use {self.label}.")
+        return argv
+
+
+def is_project_room(context: Any) -> bool:
+    metadata = getattr(getattr(context, "room", None), "metadata", None) or {}
+    return str(metadata.get("task_agent_id", "")).startswith("acp-")
+
+
+def acp_projects(settings: dict | None) -> list[ACPProject]:
+    raw = (settings or {}).get("acp_projects", "[]")
+    try:
+        rows = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    projects = []
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, dict):
+            continue
+        agent, name, folder = (row.get(k) for k in ("agent", "name", "folder"))
+        if (
+            isinstance(agent, str)
+            and agent in AGENTS
+            and isinstance(name, str)
+            and name.strip()
+            and isinstance(folder, str)
+            and folder.strip()
+        ):
+            projects.append(ACPProject(agent, name.strip(), folder))
+    return list(dict.fromkeys(projects))
+
+
+async def test_connection(project: ACPProject) -> None:
+    """Negotiate ACP and open a session in the project. Send no prompt."""
+    from acp import PROTOCOL_VERSION, spawn_agent_process
+    from acp.schema import DeniedOutcome, RequestPermissionResponse
+
+    from roomkit_assistant.cleanup import app_sockets
+
+    class Probe:
+        async def session_update(self, **kwargs: object) -> None:
+            pass
+
+        async def request_permission(self, **kwargs: object) -> RequestPermissionResponse:
+            return RequestPermissionResponse(outcome=DeniedOutcome(outcome="cancelled"))
+
+        def on_connect(self, connection: object) -> None:
+            pass
+
+    command, *args = project.command()
+    async with (
+        app_sockets(),
+        asyncio.timeout(20),
+        spawn_agent_process(
+            Probe(),  # type: ignore[arg-type]  # No optional client capabilities advertised.
+            command,
+            *args,
+            cwd=project.folder,
+            env={"PATH": search_path()},
+        ) as (connection, _process),
+    ):
+        hello = await connection.initialize(protocol_version=PROTOCOL_VERSION)
+        if hello.protocol_version != PROTOCOL_VERSION:
+            raise ValueError(f"Unsupported ACP version {hello.protocol_version}")
+        await connection.new_session(cwd=project.folder, mcp_servers=[])

@@ -191,6 +191,13 @@ class ChatView(QScrollArea):
         self._insert_bubble(bubble)
         self._scroll_to_bottom()
 
+    def add_agent_result(self, text: str) -> None:
+        # A worker may finish in the middle of someone's streamed sentence.
+        bubble = ChatBubble(text, role="assistant")
+        bubble.finalize()
+        self._insert_bubble(bubble)
+        self._scroll_to_bottom()
+
     def add_assistant_images(self, images: tuple[ImageAttachment, ...]) -> None:
         """Images the assistant drew or took: an entry of their own, where they came,
         between the words of its reply."""

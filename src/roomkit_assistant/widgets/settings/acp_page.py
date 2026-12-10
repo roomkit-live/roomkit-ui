@@ -1,0 +1,178 @@
+"""Choose the projects, folders and coding agents available for delegation."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QHBoxLayout,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from roomkit_assistant.acp_projects import AGENTS, ACPProject, acp_projects, test_connection
+from roomkit_assistant.widgets.dialogs import open_dialog
+from roomkit_assistant.widgets.settings.controls import FeedbackLabel, SettingsForm
+from roomkit_assistant.widgets.settings.integration_controls import IntegrationCatalog
+
+
+class ACPPage(QWidget):
+    def __init__(self, settings: dict) -> None:
+        super().__init__()
+        self.projects = acp_projects(settings)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.catalog = IntegrationCatalog(
+            "ACP agents",
+            "Choose which agent can work on each project.",
+            "+ Add project",
+            "No coding projects yet",
+            "Add a named folder to delegate coding tasks from a conversation.",
+            "command-line",
+        )
+        layout.addWidget(self.catalog)
+        self.catalog.add_requested.connect(lambda: self._edit(None))
+        self.catalog.edit_requested.connect(self._edit)
+        self.catalog.remove_requested.connect(self._remove)
+        for project in self.projects:
+            self.catalog.append(*self._entry(project))
+
+    @staticmethod
+    def _entry(project: ACPProject) -> tuple[str, str, str, str]:
+        try:
+            project.command()
+        except ValueError as exc:
+            return project.label, str(exc), "Unavailable", "error"
+        return project.label, project.folder, "Configured", "active"
+
+    def _edit(self, index: int | None) -> None:
+        previous = self.projects[index] if index is not None else None
+        dialog = _ProjectDialog(previous, self)
+
+        def save() -> None:
+            project = dialog.project()
+            if index is None:
+                self.projects.append(project)
+                self.catalog.append(*self._entry(project))
+            else:
+                self.projects[index] = project
+                self.catalog.update_entry(index, *self._entry(project))
+
+        dialog.accepted.connect(save)
+        open_dialog(dialog)
+
+    def _remove(self, index: int) -> None:
+        self.projects.pop(index)
+        self.catalog.remove(index)
+
+    def get_settings(self) -> dict:
+        return {"acp_projects": json.dumps([asdict(project) for project in self.projects])}
+
+
+class _ProjectDialog(QDialog):
+    def __init__(self, project: ACPProject | None, parent: ACPPage) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Coding project")
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        layout = QVBoxLayout(self)
+        form = SettingsForm()
+        layout.addLayout(form)
+        self.agent = QComboBox()
+        for key, (name, _command) in AGENTS.items():
+            self.agent.addItem(name, key)
+        self.name = QLineEdit()
+        self.folder = QLineEdit()
+        browse = QPushButton("Browse…")
+        browse.clicked.connect(self._browse)
+        path_widget = QWidget()
+        path = QHBoxLayout(path_widget)
+        path.setContentsMargins(0, 0, 0, 0)
+        path.addWidget(self.folder, 1)
+        path.addWidget(browse)
+        form.addRow("Agent", self.agent)
+        form.addRow("Project name", self.name)
+        form.addRow("Working folder", path_widget)
+        if project is not None:
+            self.agent.setCurrentIndex(self.agent.findData(project.agent))
+            self.name.setText(project.name)
+            self.folder.setText(project.folder)
+        self.feedback = FeedbackLabel()
+        layout.addWidget(self.feedback)
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        self.test = buttons.addButton("Test connection", QDialogButtonBox.ActionRole)
+        self.test.clicked.connect(self._test)
+        self.task: asyncio.Task | None = None
+        self.finished.connect(self._cancel_test)
+
+        def save() -> None:
+            chosen = self.project()
+            if (
+                not chosen.name
+                or not Path(chosen.folder).is_absolute()
+                or not Path(chosen.folder).is_dir()
+            ):
+                self.feedback.set_status(
+                    "Enter a project name and choose an existing absolute folder.", "error"
+                )
+            elif any(
+                p != project
+                and (p.agent, p.name.casefold()) == (chosen.agent, chosen.name.casefold())
+                for p in parent.projects
+            ):
+                self.feedback.set_status(
+                    "This agent already has a project with that name.", "error"
+                )
+            else:
+                self.accept()
+
+        buttons.accepted.connect(save)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def project(self) -> ACPProject:
+        return ACPProject(
+            self.agent.currentData(), self.name.text().strip(), self.folder.text().strip()
+        )
+
+    def _browse(self) -> None:
+        browser = QFileDialog(self, "Choose project folder", self.folder.text())
+        browser.setFileMode(QFileDialog.Directory)
+        browser.setAttribute(Qt.WA_DeleteOnClose)
+
+        def select(folder: str) -> None:
+            self.folder.setText(folder)
+            if not self.name.text().strip():
+                self.name.setText(Path(folder).name)
+
+        browser.fileSelected.connect(select)
+        open_dialog(browser)
+
+    def _cancel_test(self) -> None:
+        if self.task is not None:
+            self.task.cancel()
+
+    def _test(self) -> None:
+        self.test.setEnabled(False)
+        self.feedback.set_status("Opening an ACP session…", "neutral")
+        self.task = asyncio.create_task(self._probe(self.project()))
+
+    async def _probe(self, project: ACPProject) -> None:
+        try:
+            await test_connection(project)
+        except asyncio.CancelledError:
+            return
+        except Exception as exc:
+            self.feedback.set_status(str(exc) or "Connection timed out.", "error")
+        else:
+            self.feedback.set_status(f"Session opened in {project.folder}.", "success")
+        self.test.setEnabled(True)

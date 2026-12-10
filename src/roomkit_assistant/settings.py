@@ -96,6 +96,7 @@ _DEFAULTS = {
     "mcp_servers": "[]",
     # JSON array of {enabled, name, command, description, seed_help, help_depth, timeout}
     "cli_tools": "[]",
+    "acp_projects": "[]",
     # Tool Search (toolset.tool_search_options): "auto" | "on" | "off", and the
     # thresholds "auto" decides on; roomkit's defaults
     "tool_search_mode": "auto",

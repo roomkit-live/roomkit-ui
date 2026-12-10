@@ -57,6 +57,18 @@ wheels = [
 ]
 
 [[package]]
+name = "agent-client-protocol"
+version = "0.12.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9d/95/2c28ca34e545ce0282e88272aa3a8abdf8f3f926a0492f567ea11acd071b/agent_client_protocol-0.12.1.tar.gz", hash = "sha256:9963ccb590ed96d7dc542c9c023e90676fc76b1c6562e21a9ee112f4fbcb0095", size = 130605, upload-time = "2026-08-16T14:08:22.545Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/21/61/0a2186c8ca53cf464767d4c4fb7fd9e23f48ce4547c2fa0d1c83a4d52410/agent_client_protocol-0.12.1-py3-none-any.whl", hash = "sha256:aaf3cc301ed87d9e2c4ccb91adfe1cd58784355f6ce7e513f50e7ca2391862ef", size = 85929, upload-time = "2026-08-16T14:08:21.307Z" },
+]
+
+[[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
 source = { registry = "https://pypi.org/simple" }
@@ -3519,6 +3531,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+acp = [
+    { name = "agent-client-protocol" },
+]
 anthropic = [
     { name = "anthropic" },
 ]
@@ -3602,7 +3617,7 @@ dependencies = [
     { name = "mcp" },
     { name = "pyside6-essentials" },
     { name = "qasync" },
-    { name = "roomkit", extra = ["local-audio", "webrtc-aec"] },
+    { name = "roomkit", extra = ["acp", "local-audio", "webrtc-aec"] },
     { name = "roomkit-devices", extra = ["call"], marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine != 'arm64' and extra == 'extra-17-roomkit-assistant-qwen3-tts' and extra == 'extra-17-roomkit-assistant-smart-turn') or (sys_platform != 'darwin' and extra == 'extra-17-roomkit-assistant-qwen3-tts' and extra == 'extra-17-roomkit-assistant-smart-turn')" },
     { name = "roomkit-tools" },
 ]
@@ -3735,6 +3750,7 @@ requires-dist = [
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
     { name = "pytest-qt", marker = "extra == 'dev'", specifier = ">=4.4" },
     { name = "qasync", specifier = ">=0.27" },
+    { name = "roomkit", extras = ["acp", "local-audio", "webrtc-aec"], git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["anthropic"], marker = "extra == 'anthropic'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["azure-speech"], marker = "extra == 'azure-speech'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["deepgram", "realtime-deepgram"], marker = "extra == 'deepgram'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
@@ -3742,7 +3758,6 @@ requires-dist = [
     { name = "roomkit", extras = ["gemini", "realtime-gemini"], marker = "extra == 'gemini'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["gradium"], marker = "extra == 'gradium'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["llamacpp"], marker = "extra == 'llamacpp'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["local-audio", "webrtc-aec"], git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["meta-stt"], marker = "extra == 'meta-stt'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["openai", "realtime-openai"], marker = "extra == 'openai'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
     { name = "roomkit", extras = ["pocket-tts"], marker = "extra == 'pocket-tts'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },

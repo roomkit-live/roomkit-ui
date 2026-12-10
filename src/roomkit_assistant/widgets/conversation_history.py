@@ -52,6 +52,27 @@ class ConversationHistory(QObject):
         self._session: dict = {}
         self._details_changed = False
 
+    def agent_result(self, room: str, project: str, status: str, output: str) -> None:
+        text = f"{project} — {status}"
+        if output:
+            text += f"\n\n{output}"
+        if self.current is not None and self.current.id == room:
+            self.window._chat.add_agent_result(text)
+            self.save()
+            return
+        conversation = self.store.get(room)
+        if conversation is None:
+            return  # The user deleted the originating conversation.
+        entry = {"kind": "message", "role": "assistant", "text": text}
+        conversation.update([*conversation.entries, entry])
+        try:
+            self.store.save(conversation)
+        except Exception:
+            self.store.keep_unsaved(conversation)
+            logger.exception("Could not save the coding agent's result yet")
+        if not self.drawer.isHidden():
+            self._refresh()
+
     def session_started(self) -> None:
         """A new session: the last one's details stay until it says what it runs."""
         self._session = {}
@@ -269,6 +290,7 @@ class ConversationHistory(QObject):
 
     async def _delete(self, conversation_id: str) -> None:
         try:
+            await self.window._engine.cancel_project_tasks(conversation_id)
             await self.store.delete(conversation_id)
         except Exception:
             logger.exception("Could not delete conversation %s", conversation_id)

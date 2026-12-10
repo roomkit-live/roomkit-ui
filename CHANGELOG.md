@@ -12,6 +12,9 @@ Each released section is the source for that version's GitHub release notes.
 ## [Unreleased]
 
 ### Added
+- Delegate coding tasks from text or voice to a named local project with roomkit-code,
+  Claude Code or Codex over ACP. Answer permission requests in the app and receive the
+  result in the original conversation, even after hangup.
 - **Licenses of the local models and of third-party software** — each model shows its
   author and license before you download it, and what restricts its use. Settings → About
   lists them all, with the licenses of the libraries roomkit assistant runs on. The built

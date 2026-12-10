@@ -445,6 +445,8 @@ class VoiceChannelMixin:
         # own, with the session's tools (ToolSet.turn_config); its result
         # comes back as a turn the agent speaks.
         self._vc_agent.setup_background(session, ai_channel)
+        if llm_provider_name != "local" or settings.get("vc_local_tools", True):
+            session.setup_acp(ai_channel, self._room_id)
         await ensure_room(kit, self._room_id, channels=("voice", "ai"))
         if store is not None and not self._memory_recap:
             # The AI reads this session's turns only (memory.session_window):

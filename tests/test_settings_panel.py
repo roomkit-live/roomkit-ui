@@ -71,6 +71,7 @@ def test_integrations_groups_skills_servers_and_cli_tools(panel):
         "CLI tools",
         "Skills",
         "Tools",
+        "ACP agents",
     ]
     assert not {"skills", "mcp", "cli_tools", "tools"} & {spec.key for spec in PAGE_SPECS}
 
@@ -370,6 +371,7 @@ def test_navigation_refreshes_the_correct_page(panel, monkeypatch, key):
 
 def test_integrations_contributes_each_nested_page_once(panel):
     assert set(panel.page("integrations").get_settings()) == {
+        "acp_projects",
         "cli_tools",
         "mcp_servers",
         "skill_sources",

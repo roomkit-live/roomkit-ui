@@ -307,13 +307,21 @@ tabs. Filter models by use or download status, and components by installation st
 Downloads continue when you close Settings; reopening shows their current progress.
 Use downloaded files in Conversation, Dictation, Audio & voice or Wake Word.
 
-**Integrations** groups **MCP servers**, **CLI tools** and **Skills**. Search each list
-by name, use **Manage** on an entry to edit it, or add a new one. Skills shows installed
+**Integrations** groups **MCP servers**, **CLI tools**, **Skills**, **Tools** and
+**ACP agents**. Search each list by name, use **Manage** on an entry to edit it, or add a new one. Skills shows installed
 skills with a **Browse skills.sh** button at the top and a **Manage sources** link for
 folders/repositories. MCP and CLI editors keep
 environment variables and other advanced options in a disclosure below the main fields.
 An MCP server's page also says whether its skills and the instructions it publishes on
 using its tools reach the assistant (both on by default).
+
+In **ACP agents**, add a project name, its local folder and its coding agent. Install and
+configure `roomkit-code` for the project (use `/setup` in RoomKit Code), or choose an
+installed `claude-agent-acp` or `codex-acp` adapter. **Test connection** opens a project session without sending a prompt. In a text
+or voice conversation, ask the assistant to delegate a task for that project. Permission
+requests from the agent appear in the app. You can ask for progress or cancellation.
+While the app stays open, work continues after hangup. A notification announces completion
+and the result appears in the conversation where you asked.
 
 For an SSE or streamable HTTP server, select **Authentication** explicitly:
 

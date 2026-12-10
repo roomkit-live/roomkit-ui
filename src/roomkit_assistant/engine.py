@@ -22,11 +22,12 @@ import inspect
 import logging
 import weakref
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
+from roomkit_assistant.acp_projects import acp_projects
 from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
 from roomkit_assistant.cleanup import cleanup_stale_fds, post_cleanup_monitor, registered_fds
 from roomkit_assistant.cli_tools import CliToolManager
@@ -56,6 +57,9 @@ from roomkit_assistant.tool_catalog import group_of as tool_group_of
 from roomkit_assistant.toolset import ToolSet, reachable_mcp_tools, tool_summaries
 from roomkit_assistant.watchdog import SessionWatchdog
 from roomkit_assistant.web_tools import WEB_TOOL_NAMES, WebTools
+
+if TYPE_CHECKING:
+    from roomkit_assistant.acp_agents import ACPAgents
 
 logger = logging.getLogger(__name__)
 
@@ -179,6 +183,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     session_cost = Signal(dict)  # {cost_usd: float|None, input_tokens, output_tokens}
     attitude_changed = Signal(str)  # attitude name (empty string = cleared)
     speaker_named = Signal(str, str)  # voice ("Speaker A"), what it is called now
+    acp_permission = Signal(object)
+    acp_result = Signal(str, str, str, str)  # room, project, status, output
     skill_approval_requested = Signal(object)  # SkillApproval: may a program run?
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -187,6 +193,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         # over the conversation store, closed when the app quits (shutdown).
         # Each session attaches to it (_session_kit) and takes it all off.
         self._kit: Any = None
+        self._acp: ACPAgents | None = None
         # What the kit was built from (kit_config), and the durable store it
         # runs over (None: in memory, conversation memory off).
         self._kit_config: tuple | None = None
@@ -365,6 +372,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             await asyncio.sleep(0.02)
         self._standby_settings = None
         await self._standby.close()
+        await self._cancel_cleanup_monitor()
         for model_type in list(self._cached_models):
             await self._evict_cached(model_type)
         await self._close_kit()
@@ -714,6 +722,12 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             ],
             "skills": skill_info,
         }
+        if self._session_kit is not None and self._session_kit.acp_tools:
+            # A registered ACP tool takes precedence over an MCP namesake.
+            acp = tool_summaries(self._session_kit.acp_tools)
+            names = {item["name"] for item in acp}
+            info["tools"] = [t for t in info["tools"] if t["name"] not in names]
+            info["tools"].extend({**t, "group": "ACP agents"} for t in acp)
         if agent:
             info["agent"] = list(agent)
         if self._mcp and self._mcp.failed_servers:
@@ -746,7 +760,16 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         until the session's teardown: a realtime retry keeps it.
         """
         if self._session_kit is None:
-            self._session_kit = SessionKit(await self._app_kit(kit_cls, settings))
+            kit = await self._app_kit(kit_cls, settings)
+            session = self._session_kit = SessionKit(kit)
+            projects = acp_projects(settings)
+            if self._acp is None and projects:
+                from roomkit_assistant.acp_agents import ACPAgents
+
+                self._acp = ACPAgents(kit, self.acp_permission.emit, self.acp_result.emit)
+            if self._acp is not None:
+                session.acp = self._acp
+                session.projects = await self._acp.configure(projects, self.session_notice.emit)
         return self._session_kit, self._kit_store
 
     async def _app_kit(self, kit_cls: type, settings: dict | None) -> Any:
@@ -763,6 +786,11 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         config = kit_config(settings)
         if self._kit is not None and config == self._kit_config:
             return self._kit
+        if self._acp is not None and self._acp.running:
+            self.loading_status.emit(
+                "Waiting for coding agents before changing storage or telemetry…"
+            )
+            await self._acp.idle.wait()
         await self._close_kit()
         watched = registered_fds()
         kit, store = self._build_kit(kit_cls, settings)
@@ -774,10 +802,16 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         register_session_end(kit, self)
         return kit
 
+    async def cancel_project_tasks(self, room: str) -> None:
+        if self._acp is not None:
+            for task in self._acp.tasks_in(room):
+                await self._kit.cancel_task(task)
+
     async def _close_kit(self) -> None:
         """Close the app's kit: when the app quits, or before one built from
         other settings.  No session is attached to it then."""
         kit, self._kit = self._kit, None
+        self._acp = None
         self._kit_config = self._kit_store = None
         if kit is None:
             return
@@ -1174,6 +1208,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         await asyncio.sleep(0)
         await asyncio.sleep(0)
         keep = self._fds_before_session
+        if self._acp is not None:
+            keep = keep | self._acp.fds
         cleanup_stale_fds(keep=keep)
         # The orphaned anyio timers may only appear after the current
         # event-loop iteration completes (they re-create themselves via
