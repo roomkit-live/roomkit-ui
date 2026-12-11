@@ -57,6 +57,7 @@ _DEFAULTS = {
     "output_device": None,
     # Join a call (call_mode): the app recording from roomkit microphone
     "join_call": False,
+    "vc_call_transcription_only": False,
     "stt_enabled": True,
     "stt_hotkey": _DEFAULT_HOTKEY,
     # The language the user speaks (General): every conversation's STT, and

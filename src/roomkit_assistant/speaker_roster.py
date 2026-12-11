@@ -59,9 +59,9 @@ class SpeakerRoster:
     _names: dict[str, str] = field(default_factory=dict)
     _named_by_user: set[str] = field(default_factory=set)
     _seen: list[str] = field(default_factory=list)
-    _epoch: int = 0
+    _epochs: dict[str, int] = field(default_factory=dict)
 
-    def observe(self, label: str, epoch: int | None) -> Heard:
+    def observe(self, label: str, epoch: int | None, *, source: str = "local_microphone") -> Heard:
         """Note a labelled turn; the session's first voice may take the user's name.
 
         Only the first voice of the first stream: after a restart, whoever
@@ -69,11 +69,19 @@ class SpeakerRoster:
         """
         epoch = epoch or 0
         key = _key(label, epoch)
-        restarted = epoch > self._epoch
-        self._epoch = max(self._epoch, epoch)
+        local = source == "local_microphone"
+        if not local:
+            prefix = {"application_output": "Call", "mixed": "Mixed audio"}.get(
+                source, "Unknown input"
+            )
+            key = f"{prefix} · {key}"
+        first = source not in self._epochs
+        previous = self._epochs.get(source, 0)
+        restarted = epoch > previous
+        self._epochs[source] = max(previous, epoch)
         new = key not in self._seen
         if new:
-            if self.first_voice_is_user and not self._seen and epoch == 0:
+            if self.first_voice_is_user and local and first and epoch == 0:
                 self.name(key, self.user_name)
             self._seen.append(key)
         return Heard(key, new, restarted)
@@ -121,7 +129,10 @@ class SpeakerRoster:
             return ref
         bare = ref[len("speaker ") :] if ref.casefold().startswith("speaker ") else ref
         # The current stream's voice first: "B" after a restart is "Speaker B#1".
-        for key in (_key(bare.upper(), self._epoch), f"Speaker {bare.upper()}"):
+        for key in (
+            _key(bare.upper(), self._epochs.get("local_microphone", 0)),
+            f"Speaker {bare.upper()}",
+        ):
             if key in self._seen:
                 return key
         folded = ref.casefold()

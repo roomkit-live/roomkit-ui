@@ -229,7 +229,12 @@ class VoiceChannelMixin:
             backend = self._build_vc_backend(settings, aec, output_sample_rate)
             self._backend = backend  # type: ignore[attr-defined]
             if self._call_apps:
-                self.session_notice.emit(call_notice(self._call_apps))  # type: ignore[attr-defined]
+                self.session_notice.emit(  # type: ignore[attr-defined]
+                    call_notice(
+                        self._call_apps,
+                        transcription_only=settings.get("vc_call_transcription_only", False),
+                    )
+                )
             log_vc_audio_pipeline(aec, denoiser, input_sample_rate, output_sample_rate)
 
             # 6. VAD, diarization, interruption, turn detector → the pipeline
@@ -461,7 +466,14 @@ class VoiceChannelMixin:
         # No tools in the binding's metadata: they come with each turn
         # (ToolSet.turn_config), in this room and in a background task's.
         await kit.attach_channel(self._room_id, "ai", category=ChannelCategory.INTELLIGENCE)
-        register_vc_hooks(session, self, tts_filter=tts_filter)
+        register_vc_hooks(
+            session,
+            self,
+            tts_filter=tts_filter,
+            call_transcription_only=bool(
+                self._call_apps and settings.get("vc_call_transcription_only")
+            ),
+        )
         register_tool_intents(session, self._tool_intents)
         register_agent_hooks(session, self)
         if llm_provider_name == "local":
@@ -508,7 +520,27 @@ class VoiceChannelMixin:
         spare_audio_from_gc()
         mark = self._capture_since
         metadata = {"capture_since": mark} if mark is not None else None
-        session = await backend.connect(self._room_id, "local-user", "voice", metadata=metadata)
+        if self._call_apps and hasattr(backend, "connect_inputs"):
+            session, application = await backend.connect_inputs(
+                self._room_id,
+                "local-user",
+                "voice",
+                metadata=metadata,
+                application_participant_id="call-audio",
+            )
+            voice.bind_session(application, self._room_id, voice_binding)
+        elif self._call_apps:
+            # The released 0.1.0 backend only supplies a mix.
+            session = await backend.connect(self._room_id, "call-mix", "voice", metadata=metadata)
+            session.metadata["audio_source"] = "mixed"
+            self.session_notice.emit(
+                "This audio backend mixes both inputs. "
+                "Automatic microphone speaker identification is unavailable."
+            )
+        else:
+            session = await backend.connect(
+                self._room_id, "local-user", "voice", metadata=metadata
+            )
         self._session = session
         self._apply_mic_mute(session)  # type: ignore[attr-defined]
         voice.bind_session(session, self._room_id, voice_binding)
@@ -720,7 +752,10 @@ def _build_voice_channel(
     """
     from roomkit import VoiceChannel
 
-    return VoiceChannel(
+    from roomkit_assistant.call_channel import CallVoiceChannel
+
+    channel = CallVoiceChannel if hasattr(backend, "connect_inputs") else VoiceChannel
+    return channel(
         "voice",
         stt=stt,
         tts=tts,

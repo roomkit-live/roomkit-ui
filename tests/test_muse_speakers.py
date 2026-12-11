@@ -20,6 +20,7 @@ from roomkit.voice.pipeline import AudioPipelineConfig
 from roomkit.voice.stt import STTProvider
 from vc_harness import FakeEngine, TokenAI, until
 
+from roomkit_assistant.call_mode import register_call_routes
 from roomkit_assistant.engine_vc import VoiceChannelMixin, _build_voice_channel
 from roomkit_assistant.hooks import register_vc_hooks
 from roomkit_assistant.session_models import _config as built_config
@@ -72,8 +73,8 @@ class _DiarizingSTT(STTProvider):
             if not any(chunk.data) or not self._turns:
                 continue
             label, text = self._turns.pop(0)
-            segment = SpeakerSegment(speaker=label, text=text)
-            yield TranscriptionResult(text=text, is_final=True, segments=[segment])
+            segments = [SpeakerSegment(speaker=label, text=text)] if label else []
+            yield TranscriptionResult(text=text, is_final=True, segments=segments)
             answered += 1
             if self._restart_after is not None and answered >= self._restart_after:
                 self._restart_after = None
@@ -109,13 +110,13 @@ class _Session:
             )
             self.kit.register_channel(engine._ai_channel)
 
-    async def start(self) -> None:
+    async def start(self, *, call_transcription_only: bool = False) -> None:
         room = await self.kit.create_room()
         self.room_id = room.id
         await self.kit.attach_channel(room.id, "voice")
         if self._with_ai:
             await self.kit.attach_channel(room.id, "ai", category=ChannelCategory.INTELLIGENCE)
-        register_vc_hooks(self.kit, self.engine)
+        register_vc_hooks(self.kit, self.engine, call_transcription_only=call_transcription_only)
         self.session = await self.kit.join(room.id, "voice", participant_id="user-1")
 
     async def say(self, turns: int, *, pause: float = 0.0) -> None:
@@ -161,11 +162,13 @@ class _Session:
 async def labelled():
     sessions: list[_Session] = []
 
-    async def open_session(turns, *, restart_after=None, roster=None, ai=False) -> _Session:
+    async def open_session(
+        turns, *, restart_after=None, roster=None, ai=False, call_transcription_only=False
+    ) -> _Session:
         engine = FakeEngine()
         engine._speakers = roster or SpeakerRoster()
         session = _Session(_DiarizingSTT(turns, restart_after=restart_after), engine, ai=ai)
-        await session.start()
+        await session.start(call_transcription_only=call_transcription_only)
         sessions.append(session)
         return session
 
@@ -368,6 +371,96 @@ async def test_the_first_voice_is_the_user_and_only_it_gets_through(labelled):
         ("merci", "user", "Speaker A"),
     ]
     assert await vc.senders() == ["Sylvain", "Sylvain"]  # B's turn never reached the room
+
+
+@pytest.mark.parametrize("primary_only", [False, True])
+async def test_call_speaker_a_before_microphone_speaker_a(labelled, primary_only):
+    vc = await labelled(
+        [("A", "depuis Zoom"), ("A", "depuis mon micro"), ("A", "encore Zoom")],
+        roster=build_roster({**_PRIMARY, "primary_speaker_mode": primary_only}),
+        ai=True,
+    )
+    vc.engine._call_apps = [("us.zoom.xos", "Zoom")]
+    vc.engine._backend = vc.backend
+    register_call_routes(vc.kit, vc.engine)
+    vc.session.metadata["audio_source"] = "local_microphone"
+    call = await vc.kit.join(vc.room_id, "voice", participant_id="call-audio")
+    call.metadata["audio_source"] = "application_output"
+    for n, source in enumerate((call, vc.session, call), 1):
+        await vc.backend.simulate_audio_received(source, _FRAME)
+        await until(lambda n=n: len(vc.heard()) == n)
+
+    expected = ["Sylvain"] if primary_only else ["Call · Speaker A", "Sylvain", "Call · Speaker A"]
+    await until(lambda: len(vc.ai.contexts) == len(expected))
+    assert await vc.senders() == expected
+    assert vc.engine._speakers.display("Call · Speaker A") == "Call · Speaker A"
+    assert vc.engine._speakers.display("Speaker A") == "Sylvain"
+    events = await vc.kit.store.list_events(vc.room_id, offset=0, limit=50)
+    routes = [
+        e.metadata
+        for e in events
+        if e.type == EventType.MESSAGE and e.source.channel_id == "voice"
+    ]
+    assert [m["audio_source"] for m in routes] == [
+        "local_microphone" if name == "Sylvain" else "application_output" for name in expected
+    ]
+    assert all(m["audio_direction"] == "inbound" for m in routes)
+    assert [m.get("app_bundle_ids") for m in routes] == [
+        None if name == "Sylvain" else ["us.zoom.xos"] for name in expected
+    ]
+
+
+@pytest.mark.parametrize(
+    "source,track,speaker",
+    [
+        ("application_output", "Call audio", ""),
+        ("application_output", "Call audio", "A"),
+        ("mixed", "Mixed audio", ""),
+        (None, "Unknown input", ""),
+    ],
+)
+async def test_transcribe_only_keeps_call_words_out_of_every_model_turn(
+    labelled, source, track, speaker
+):
+    remote = "quartz violet"
+    local = "combien font deux et deux"
+    vc = await labelled(
+        [(speaker, remote), (speaker, local)], ai=True, call_transcription_only=True
+    )
+    if not speaker:
+        vc.engine._speakers = None
+    vc.engine._call_apps = [("us.zoom.xos", "Zoom")]
+    vc.session.metadata["audio_source"] = "local_microphone"
+    call = await vc.kit.join(vc.room_id, "voice", participant_id="call-audio")
+    if source:
+        call.metadata["audio_source"] = source
+    await vc.voice._fire_partial_transcription_hook(
+        call, TranscriptionResult(text="partial quartz", is_final=False), vc.room_id
+    )
+    await vc.backend.simulate_audio_received(call, _FRAME)
+    await until(lambda: len(vc.engine.finals("other")) == 1)
+    assert all("partial quartz" not in text for text, *_ in vc.engine.chat)
+    assert vc.engine.finals("other")[0][0] == remote
+    assert vc.engine.finals("other")[0][1].startswith(track)
+    assert await vc.senders() == []
+    assert vc.ai.contexts == []
+
+    await vc.backend.simulate_audio_received(vc.session, _FRAME)
+    await until(lambda: bool(vc.ai.contexts))
+    assert len(vc.ai.contexts) == 1
+    assert local in str(vc.ai.contexts[0].messages)
+    assert remote not in str(vc.ai.contexts[0])
+    assert len(await vc.senders()) == 1
+
+
+@pytest.mark.parametrize("source, label", [("mixed", "Mixed audio"), (None, "Unknown input")])
+async def test_unattributable_input_cannot_claim_the_user(labelled, source, label):
+    vc = await labelled([("A", "voix inconnue")], roster=build_roster(_PRIMARY))
+    vc.engine._call_apps = [("us.zoom.xos", "Zoom")]
+    vc.session.metadata["audio_source"] = source
+    await vc.say(1)
+    assert vc.engine.finals("other") == [("voix inconnue", f"{label} · Speaker A")]
+    assert await vc.senders() == []
 
 
 async def test_after_a_restart_the_user_reclaims_their_voice_with_a_click(labelled):

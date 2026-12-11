@@ -65,7 +65,7 @@ class VoiceParticipants:
         if names:
             current = {participant_id(session_id, held) for held in names}
             for other, room in list(self._joined.items()):
-                if other not in current:
+                if other.startswith(f"{PREFIX}{session_id}:") and other not in current:
                     await self._leave(room, other)
         return pid
 

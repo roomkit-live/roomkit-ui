@@ -505,7 +505,7 @@ class RealtimeMixin:
             spare_audio_from_gc()
             return await self._channel.start_session(  # type: ignore[attr-defined]
                 self._room_id,
-                "local-user",
+                "call-mix" if self._call_apps else "local-user",
                 connection=None,
                 metadata=metadata or None,
             )

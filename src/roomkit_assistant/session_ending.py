@@ -54,14 +54,29 @@ def register_session_end(kit: Any, engine: Any) -> None:
     session's end is not this one's.
     """
 
+    last_ended = None
+
     @kit.on("voice_session_ended")
     async def _on_session_ended(event: Any) -> None:
+        nonlocal last_ended
         reason = event.data.get("reason")
         if reason is None:
             return
         session = engine._session
-        if session is None or event.data.get("session_id") != getattr(session, "id", None):
+        ended_id = event.data.get("session_id")
+        if (
+            session is None
+            or not ended_id
+            or ended_id
+            not in (
+                getattr(session, "id", None),
+                (getattr(session, "metadata", None) or {}).get("application_session_id"),
+            )
+        ):
             return
+        if session.id == last_ended:
+            return
+        last_ended = session.id
         logger.info("roomkit ended the session: %s", reason)
         quiet = quiet_seconds(engine._session_settings)
         if reason == "silence" and quiet is not None:
