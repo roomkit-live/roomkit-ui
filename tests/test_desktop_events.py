@@ -8,6 +8,7 @@ import os
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
 from roomkit import RoomKit
 from roomkit.channels import AIChannel, WebSocketChannel
 from roomkit.models import EventReport, EventType, InboundMessage, InboundResult, TextContent
@@ -139,10 +140,48 @@ def test_a_low_priority_event_is_shown_and_read_by_no_agent() -> None:
     assert delivery is not None and delivery.silent and delivery.addressed_to is None
 
 
-def test_no_live_session_delivers_nothing() -> None:
+def test_no_live_session_delivers_nothing(caplog) -> None:
     engine = _engine(state=EngineState.IDLE)
-    assert decide(engine, _event("Build failed")) is None
+    with caplog.at_level("INFO", logger=desktop_events.__name__):
+        assert decide(engine, _event("Build failed")) is None
+    assert "Desktop event skipped" in caplog.text
+    assert "Build failed" not in caplog.text
     assert engine.notices == []
+
+
+def test_event_file_must_still_be_the_scanned_file(tmp_path) -> None:
+    source = FolderEventSource(tmp_path)
+    path = tmp_path / "note.txt"
+    path.write_text("ready")
+    original = source._files(tmp_path.stat())[path.name]
+    replacement = tmp_path / "new.txt"
+    replacement.write_text("updated")
+    replacement.replace(path)
+    assert source._message(path, original) is None
+    path.unlink()
+    assert source._message(path, original) is None
+
+
+def test_folder_scan_reports_original_files_once(tmp_path) -> None:
+    source = FolderEventSource(tmp_path)
+    note = tmp_path / "note.md"
+    note.write_text("ready")
+    try:
+        (tmp_path / "alias.md").symlink_to(note)
+    except OSError:
+        pytest.skip("Creating symbolic links requires permission on this filesystem")
+    assert set(source._files(tmp_path.stat())) == {note.name}
+
+
+def test_notification_size_is_bounded_even_if_a_file_grows(tmp_path) -> None:
+    source = FolderEventSource(tmp_path)
+    path = tmp_path / "notice.txt"
+    path.write_text("draft")
+    original = path.stat()
+    with path.open("ab") as stream:
+        stream.write(b"x" * desktop_events.MAX_TEXT_BYTES)
+    message = source._message(path, original)
+    assert message is not None and message.report.kind == "file_created"
 
 
 class _Kit:

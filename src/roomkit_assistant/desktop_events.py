@@ -39,6 +39,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import stat
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -88,7 +89,7 @@ class FolderEventSource(BaseSourceProvider):
 
     def __init__(self, folder: Path, *, poll: float = POLL_S, downloads: bool = False) -> None:
         super().__init__()
-        self._folder = folder
+        self._folder = folder.absolute()
         self._poll = poll
         # A downloads folder: every file is a download that finished, its
         # text never read as a notification.
@@ -103,56 +104,95 @@ class FolderEventSource(BaseSourceProvider):
         self._reset_stop()
         self._set_status(SourceStatus.CONNECTING)
         # Off the loop: a folder like Downloads may hold thousands of files.
-        seen = await asyncio.to_thread(self._files)
+        await asyncio.to_thread(self._folder.mkdir, parents=True, exist_ok=True)
+        root = await asyncio.to_thread(self._folder.stat)
+        seen = await asyncio.to_thread(self._files, root)
         # A download is reported once it has stopped changing for a poll: a
         # file written under its final name is still growing until then.
-        settling: dict[str, int] = {}
+        settling: set[str] = set()
         self._set_status(SourceStatus.CONNECTED)
         while not self._should_stop():
             await asyncio.sleep(self._poll)
-            files = await asyncio.to_thread(self._files)
-            changed = {n for n, written in files.items() if seen.get(n) != written}
+            files = await asyncio.to_thread(self._files, root)
+            changed = {
+                n
+                for n, written in files.items()
+                if n not in seen
+                or seen[n].st_mtime_ns != written.st_mtime_ns
+                or not os.path.samestat(seen[n], written)
+            }
             if self._downloads:
-                ready = {
+                ready = settling.intersection(files).difference(changed)
+                settling = changed
+                due = sorted(
                     n
-                    for n, written in settling.items()
-                    if n not in changed and files.get(n) == written
-                }
-                settling = {n: files[n] for n in changed} | {
-                    n: w for n, w in settling.items() if n not in ready and n in files
-                }
-                due = sorted(n for n in ready if _finished(self._folder / n))
+                    for n in ready
+                    if files[n].st_size and not (self._folder / (n + ".part")).exists()
+                )
             else:
                 due = sorted(changed)
             for name in due:
-                message = await asyncio.to_thread(self._message, self._folder / name)
+                message = await asyncio.to_thread(self._message, self._folder / name, files[name])
+                if message is None:
+                    continue
                 self._record_message()
                 result = await emit(message)
                 outcome = result.delivery_outcome
                 logger.info(
-                    "Desktop event %s: %s %s",
-                    name,
+                    "Desktop event delivery: %s",
                     outcome.status if outcome else ("blocked" if result.blocked else "entered"),
-                    (outcome.reason if outcome else result.reason) or "",
                 )
             seen = files
 
-    def _files(self) -> dict[str, int]:
-        """Each complete file of the folder, with when it was last written."""
-        self._folder.mkdir(parents=True, exist_ok=True)
-        with os.scandir(self._folder) as entries:
-            return {
-                entry.name: entry.stat().st_mtime_ns
-                for entry in entries
-                if entry.is_file()
-                and not entry.name.startswith(".")
-                and not entry.name.lower().endswith(_PARTIAL_SUFFIXES)
-            }
+    def _files(self, root: os.stat_result) -> dict[str, os.stat_result]:
+        """Snapshot regular entries in the selected directory, ignoring links and removals."""
+        found = {}
+        try:
+            with contextlib.ExitStack() as stack:
+                directory: int | Path = self._folder
+                if os.scandir in os.supports_fd:
+                    directory = os.open(self._folder, os.O_RDONLY | os.O_DIRECTORY)
+                    stack.callback(os.close, directory)
+                    if not os.path.samestat(root, os.fstat(directory)):
+                        return {}
+                elif not os.path.samestat(root, self._folder.stat()):
+                    return {}
+                entries = stack.enter_context(os.scandir(directory))
+                for entry in entries:
+                    if entry.name.startswith(".") or entry.name.lower().endswith(
+                        _PARTIAL_SUFFIXES
+                    ):
+                        continue
+                    try:
+                        # Windows DirEntry.stat omits the file identity used for the read.
+                        info = (
+                            entry.stat(follow_symlinks=False)
+                            if isinstance(directory, int)
+                            else (self._folder / entry.name).lstat()
+                        )
+                    except OSError:
+                        continue
+                    if stat.S_ISREG(info.st_mode):
+                        found[entry.name] = info
+                if not isinstance(directory, int) and not os.path.samestat(
+                    root, self._folder.stat()
+                ):
+                    return {}
+        except OSError:
+            return {}
+        return found
 
-    def _message(self, path: Path) -> InboundMessage:
-        if self._downloads:
-            return _download(path)
-        text = _text_of(path)
+    def _message(self, path: Path, expected: os.stat_result) -> InboundMessage | None:
+        try:
+            if not os.path.samestat(expected, path.lstat()):
+                return None
+            if self._downloads:
+                return _download(path)
+            text = _text_of(path, expected)
+        except PermissionError:
+            text = ""
+        except OSError:
+            return None
         return InboundMessage(
             channel_id=SOURCE_ID,
             sender_id=SOURCE_ID,
@@ -169,7 +209,7 @@ class FolderEventSource(BaseSourceProvider):
 def _download(path: Path) -> InboundMessage:
     """A file that finished downloading, named by its absolute path: the file
     tools take one."""
-    where = str(path.resolve())
+    where = str(path.absolute())
     return InboundMessage(
         channel_id=DOWNLOADS_CHANNEL,
         sender_id=SOURCE_ID,
@@ -179,32 +219,22 @@ def _download(path: Path) -> InboundMessage:
     )
 
 
-def _finished(path: Path) -> bool:
-    """Whether *path* is a whole download: Firefox writes an empty file under
-    the final name beside ``<name>.part`` until it is done."""
-    try:
-        if path.stat().st_size == 0:
-            return False
-    except OSError:
-        return False
-    return not path.with_name(path.name + ".part").exists()
-
-
 def _priority(name: str) -> Any:
     lowered = name.lower()
     return next((p for prefix, p in _PRIORITIES if lowered.startswith(prefix)), "normal")
 
 
-def _text_of(path: Path) -> str:
-    """The text of a small text file, "" for any other."""
-    if path.suffix.lower() not in _TEXT_SUFFIXES:
+def _text_of(path: Path, expected: os.stat_result) -> str:
+    """Read at most one small regular file, verified on its open descriptor."""
+    if path.suffix.lower() not in _TEXT_SUFFIXES or expected.st_size > MAX_TEXT_BYTES:
         return ""
-    try:
-        if path.stat().st_size > MAX_TEXT_BYTES:
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags | getattr(os, "O_BINARY", 0)), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(expected, opened):
             return ""
-        return path.read_text(encoding="utf-8", errors="replace").strip()
-    except OSError:
-        return ""
+        data = stream.read(MAX_TEXT_BYTES + 1)
+    return data.decode("utf-8", errors="replace").strip() if len(data) <= MAX_TEXT_BYTES else ""
 
 
 def _summary(text: str, limit: int = 120) -> str:
@@ -244,9 +274,8 @@ def decide(engine: Any, message: InboundMessage) -> SourceDelivery | None:
     """The integrator's decision for one desktop event (RFC §6.5): to the
     live session's agent after the speech under way, a ``low`` one silent;
     nothing outside a Live session."""
-    text = getattr(message.content, "body", "") or ""
     if engine.state != EngineState.ACTIVE or engine.is_text or engine._session is None:
-        logger.info("Desktop event with no live session, not delivered: %s", _summary(text))
+        logger.info("Desktop event skipped because there is no active voice session")
         return None
     silent = message.report is not None and message.report.priority == "low"
     # The Voice Channel's agent is its AIChannel, which a report names; a
@@ -327,7 +356,7 @@ class DesktopEvents:
         folder, downloads = (self._folder, self._downloads) if self._given else chosen_sources()
         if folder is None and downloads is None:
             return
-        logger.info("Desktop events from %s, downloads from %s", folder, downloads)
+        logger.info("Attaching desktop event sources to the live session")
         sources = []
         if folder is not None:
             sources.append((SOURCE_ID, FolderEventSource(folder)))
