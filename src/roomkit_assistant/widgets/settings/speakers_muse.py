@@ -19,9 +19,9 @@ _HINT = (
 )
 
 _FIRST_VOICE_HINT = (
-    "You open the session, so the first voice is usually yours. Whoever speaks "
-    "first is taken as you, though: with someone else talking first, click the "
-    "names to put it right."
+    "Give your name to the first voice heard on your local microphone. "
+    "In a joined call, voices from the call application are labelled separately. "
+    "If someone else speaks into your microphone first, click the label to correct it."
 )
 
 

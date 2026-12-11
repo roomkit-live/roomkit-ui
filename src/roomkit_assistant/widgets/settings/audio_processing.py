@@ -219,6 +219,18 @@ class AudioSettings(QWidget):
             "roomkit microphone."
         )
         section.add_row("Join a call", description, self.join_call)
+        label = "Transcribe call audio only"
+        self.call_transcription_only = SettingsToggle(
+            label, bool(settings.get("vc_call_transcription_only"))
+        )
+        self.call_transcription_only.setEnabled(self.join_call.isChecked())
+        self.join_call.toggled.connect(self.call_transcription_only.setEnabled)
+        section.add_row(
+            label,
+            "In Voice Channel, show the call application's words in the transcript. "
+            "Only your local microphone can send a voice turn to the language model.",
+            self.call_transcription_only,
+        )
 
     def refresh_models(self, vad: str | None = None, turn: str | None = None) -> None:
         from roomkit_assistant.model_manager import (
@@ -336,4 +348,5 @@ class AudioSettings(QWidget):
             "input_device": self.input_combo.currentData(),
             "output_device": self.output_combo.currentData(),
             "join_call": self.join_call.isChecked(),
+            "vc_call_transcription_only": self.call_transcription_only.isChecked(),
         }

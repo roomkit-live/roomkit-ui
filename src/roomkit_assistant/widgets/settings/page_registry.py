@@ -213,6 +213,12 @@ PAGE_SPECS = (
                 (("tabs", 0),),
             ),
             SearchTarget(
+                "Transcribe call audio only",
+                "STT transcription réunion Voice Channel",
+                "processing.call_transcription_only",
+                (("tabs", 0),),
+            ),
+            SearchTarget(
                 "Echo cancellation", "AEC écho webrtc speex", "processing.aec", (("tabs", 0),)
             ),
             SearchTarget(

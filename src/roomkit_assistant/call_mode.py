@@ -6,7 +6,8 @@ system driver is installed separately. Device imports stay lazy on every platfor
 The setting (``join_call``) turns the feature on; then nothing is to pick or switch. The
 call is whichever app records from roomkit microphone (the user picks it as the microphone in
 the call): a session started meanwhile joins it, any other is a conversation here as usual.
-The assistant hears that app and the user's microphone, mixed, and speaks into roomkit
+Voice Channel takes that app and the user's microphone as separate inputs when the backend
+supports it. Realtime takes a mix. The assistant speaks into roomkit
 microphone and the session's output (the user hears it too). The user's voice reaches the
 call through ``CallRelay``, open while a call records from roomkit microphone, session or
 not; roomkit microphone carries the sum of both. In headphones the microphone never hears
@@ -46,7 +47,7 @@ def unavailable_reason() -> str | None:
     if not rd.virtual_microphone_installed():
         return (
             "To install RoomKit Microphone, download Source code from "
-            "github.com/roomkit-live/roomkit-devices/releases/tag/v0.1.0 and run "
+            "github.com/roomkit-live/roomkit-devices/releases/tag/v0.2.0 and run "
             "./scripts/driver.sh install in the extracted folder."
         )
     return None
@@ -199,13 +200,58 @@ def relayed_microphone(settings: dict) -> str | bool:
         return True
 
 
-def call_notice(apps: list[tuple[str, str]]) -> str:
+def call_notice(apps: list[tuple[str, str]], *, transcription_only: bool = False) -> str:
     """What the chat says when a session joins the call."""
     names = ", ".join(name for _, name in apps)
+    if transcription_only:
+        return (
+            f"Joined the call in {names}. Call audio goes to the transcript. "
+            "The assistant responds to voice turns from the local microphone. "
+            "A combined input is transcribed in full and kept out of the language model."
+        )
     return (
         f"Joined the call in {names}: the assistant hears it and you, and speaks into it; "
         "you hear it here too. Wear headphones: on speakers, the call hears it twice."
     )
+
+
+def input_source(engine: Any, session: Any) -> str:
+    """The physical route of this transcript. Older call backends delivered one mix."""
+    metadata = getattr(session, "metadata", None) or {}
+    source = metadata.get("audio_source")
+    if source in ("local_microphone", "application_output", "mixed"):
+        return str(source)
+    if source is not None:
+        return "unknown"
+    if not getattr(engine, "_call_apps", None):
+        return "local_microphone"
+    return "unknown"
+
+
+def register_call_routes(kit: Any, engine: Any) -> None:
+    """Keep the capture source with the stored words, including after a speaker is named."""
+    from roomkit import HookResult
+    from roomkit.models import EventType, HookTrigger
+
+    @kit.hook(HookTrigger.BEFORE_BROADCAST, event_types={EventType.MESSAGE})
+    async def _call_audio_route(event, context):
+        meta = event.metadata
+        if event.source.channel_id != "voice" or meta.get("source") not in (
+            "voice",
+            "realtime_voice",
+        ):
+            return HookResult.allow()
+        backend = engine._backend or engine._transport
+        session = backend.get_session(meta.get("voice_session_id", "")) if backend else None
+        outbound = meta.get("role") == "assistant"
+        if meta.get("source") == "realtime_voice":
+            source = "assistant" if outbound else "mixed"
+        else:
+            source = input_source(engine, session)
+        route = {"audio_source": source, "audio_direction": "outbound" if outbound else "inbound"}
+        if source in ("mixed", "application_output"):
+            route["app_bundle_ids"] = [bundle for bundle, _ in engine._call_apps]
+        return HookResult.modify(event.model_copy(update={"metadata": {**meta, **route}}))
 
 
 class CallRelay:

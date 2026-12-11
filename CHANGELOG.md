@@ -12,6 +12,9 @@ Each released section is the source for that version's GitHub release notes.
 ## [Unreleased]
 
 ### Added
+- Voice Channel distinguishes the local microphone from the meeting application's audio.
+  Enable **Transcribe call audio only** under **Audio & voice** to display meeting speech
+  and send only microphone turns to the conversation model.
 - Delegate coding tasks from text or voice to a named local project with roomkit-code,
   Claude Code or Codex over ACP. Track delegated tasks and their startup models in
   **Agent activity**, open the project's model settings in RoomKit Code, review

@@ -31,6 +31,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from roomkit_assistant.call_mode import input_source
 from roomkit_assistant.speaker_roster import NAME_MAX, USER_FALLBACK, SpeakerRoster
 from roomkit_assistant.vc_stt import labels_speakers
 
@@ -123,19 +124,22 @@ def labelled_turn(engine: Any, event: Any) -> Any:
     from roomkit import HookResult
 
     roster: SpeakerRoster = engine._speakers
+    source = input_source(engine, getattr(event, "session", None))
     key = None
     if event.speaker is not None:
-        heard = roster.observe(str(event.speaker), event.speaker_epoch)
+        heard = roster.observe(str(event.speaker), event.speaker_epoch, source=source)
         key = heard.key
         if heard.restarted:
             _notify(engine, RESTART_NOTICE)
-            if roster.primary_only:
+            if roster.primary_only and source == "local_microphone":
                 _notify(engine, RECLAIM_NOTICE.format(name=roster.user_name))
         if heard.new:
             # The chat learns the voice, and that a click can name it.
             _announce(engine, key, roster.display(key))
 
-    if not roster.may_reach_assistant(key):
+    if (roster.primary_only and source != "local_microphone") or not roster.may_reach_assistant(
+        key
+    ):
         try:
             engine.transcription.emit(str(event.text), "other", True, key or _UNATTRIBUTED)
         except Exception:

@@ -118,7 +118,7 @@ def test_unsupported_platform_keeps_call_mode_off(
 def test_without_the_driver_says_how_to_install_it(devices: SimpleNamespace) -> None:
     devices.installed = False
     reason = call_mode.unavailable_reason()
-    assert reason is not None and "driver.sh install" in reason and "releases/tag/v0.1.0" in reason
+    assert reason is not None and "driver.sh install" in reason and "releases/tag/v0.2.0" in reason
     assert call_mode.find_call(ON) == []
 
 
@@ -271,6 +271,36 @@ def test_without_a_call_a_session_is_a_conversation_here(
     assert isinstance(backend, LocalAudioBackend)  # the speakers and the microphone
 
 
+async def test_one_roomkit_reply_for_both_call_inputs() -> None:
+    from roomkit import RoomKit, TextContent, WebSocketChannel
+    from roomkit.voice.backends import MockVoiceBackend
+    from roomkit.voice.tts import MockTTSProvider
+
+    from roomkit_assistant.call_channel import CallVoiceChannel
+
+    backend, tts = MockVoiceBackend(), MockTTSProvider()
+    kit = RoomKit()
+    voice = CallVoiceChannel("voice", backend=backend, tts=tts)
+    try:
+        kit.register_channel(voice)
+        kit.register_channel(WebSocketChannel("text"))
+        room = await kit.create_room()
+        binding = await kit.attach_channel(room.id, "voice")
+        await kit.attach_channel(room.id, "text")
+        for who, direction in (("local-user", "bidirectional"), ("call-audio", "inbound")):
+            lane = await backend.connect(
+                room.id, who, "voice", metadata={"audio_direction": direction}
+            )
+            voice.bind_session(lane, room.id, binding)
+        await kit.send_event(room.id, "text", TextContent(body="Bonjour."))
+        assert [call["text"] for call in tts.calls] == ["Bonjour."]
+        assert len(backend.sent_audio) == 1
+        target = backend.get_session(backend.sent_audio[0][0])
+        assert target is not None and target.participant_id == "local-user"
+    finally:
+        await kit.close()
+
+
 def test_roomkit_microphone_is_no_microphone_for_the_app(
     devices: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -316,8 +346,15 @@ def test_the_switch_is_live_with_roomkit_devices(devices: SimpleNamespace, qapp:
 
     page = AudioSettings({}, ([], []))
     assert page.join_call.isEnabled() and not page.join_call.isChecked()
+    assert not page.call_transcription_only.isEnabled()
     page.join_call.setChecked(True)
     assert page.get_settings()["join_call"] is True
+    assert page.call_transcription_only.isEnabled()
+    assert page.get_settings()["vc_call_transcription_only"] is False
+    page.call_transcription_only.setChecked(True)
+    assert page.get_settings()["vc_call_transcription_only"] is True
+    restored = AudioSettings(page.get_settings(), ([], []))
+    assert restored.call_transcription_only.isChecked()
 
 
 def test_the_call_hears_the_microphone_chosen_in_settings(devices: SimpleNamespace) -> None:

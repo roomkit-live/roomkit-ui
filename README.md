@@ -109,12 +109,18 @@ xattr -cr "roomkit assistant.app"
 
 - **Join a call** (Apple silicon, macOS 14.2+) — both Live voice modes can hear you and the
   other participants and speak into the call. Install the
-  [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.1.0/README.md#installing-the-driver)
+  [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.2.0/README.md#installing-the-driver)
   once, enable **Settings → Audio & voice → Join a call**, and choose **RoomKit Microphone**
   in Zoom, Meet or Teams. Start **Live** while the call is using that microphone. Wear
   headphones and allow system audio recording when macOS asks. GPT-Live’s **While speaking**
   setting defaults to **Automatic**. In a joined call it pauses the assistant’s listening
   during audible replies. With headphones, choose **Keep listening** to speak over it.
+  Voice Channel transcribes the microphone and call application on separate streams.
+  Enable **Transcribe call audio only** in **Audio & voice** to keep the
+  application's words in the displayed transcript and send only microphone turns to the
+  language model. A backend with a single mixed input transcribes the entire mix in this mode.
+  “The first voice is me” applies to the local microphone. Realtime
+  uses one mixed stream. A voice heard through the local microphone may be anyone in the room.
 - **Text and images** — streaming replies, an input that grows to eight lines, image files, camera capture, clipboard paste and drag-and-drop; review attachments before sending
 - **Dictate a message** — speak into the input, edit the transcript, then send when ready
 - **Two conversation modes** — Speech-to-Speech (realtime) or Voice Channel (STT → LLM → TTS)

@@ -781,6 +781,10 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
             if self._acp is not None:
                 session.acp = self._acp
                 session.projects = await self._acp.configure(projects, self.session_notice.emit)
+            if self._call_apps:
+                from roomkit_assistant.call_mode import register_call_routes
+
+                register_call_routes(session, self)
         return self._session_kit, self._kit_store
 
     async def _app_kit(self, kit_cls: type, settings: dict | None) -> Any:

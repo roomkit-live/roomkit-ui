@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from roomkit_assistant.live_playback import LivePlayback
 
 from roomkit_assistant.acp_projects import is_project_room
+from roomkit_assistant.call_mode import input_source
 from roomkit_assistant.engine_state import EngineState
 from roomkit_assistant.engine_vc_helpers import LOCAL_TOOL_REFUSAL
 from roomkit_assistant.providers.llamacpp import context_overflow
@@ -78,18 +79,20 @@ def register_audio_hooks(kit: Any, engine: Any) -> None:
             pass
 
 
-def register_vc_hooks(kit: Any, engine: Any, *, tts_filter: Any = None) -> None:
+def register_vc_hooks(
+    kit: Any, engine: Any, *, tts_filter: Any = None, call_transcription_only: bool = False
+) -> None:
     """Register framework hooks for VoiceChannel UI callbacks.
 
     *tts_filter* is the channel's: the assistant bubble shows what is spoken.
     """
     register_audio_hooks(kit, engine)
-    _register_vc_user_hooks(kit, engine)
+    _register_vc_user_hooks(kit, engine, call_transcription_only=call_transcription_only)
     _register_vc_assistant_hooks(kit, engine, tts_filter)
     _register_vc_error_hooks(kit, engine)
 
 
-def _register_vc_user_hooks(kit: Any, engine: Any) -> None:
+def _register_vc_user_hooks(kit: Any, engine: Any, *, call_transcription_only: bool) -> None:
     """The user's side: who speaks, what they said, when they talk."""
     from roomkit.models import HookExecution, HookTrigger
 
@@ -111,12 +114,20 @@ def _register_vc_user_hooks(kit: Any, engine: Any) -> None:
     # the diarization stage heard the longest over that utterance.
     @kit.hook(HookTrigger.ON_TRANSCRIPTION, HookExecution.SYNC)
     async def _on_user_transcription(event, context):
-        result = _user_transcription(engine, event)
+        result = _user_transcription(
+            engine, event, call_transcription_only=call_transcription_only
+        )
         return await _as_its_voice(engine, voices, event, result, context)
 
     @kit.hook(HookTrigger.ON_PARTIAL_TRANSCRIPTION, HookExecution.ASYNC)
     async def _on_partial_transcription(event, context):
         # The speaker is known once the utterance ends: its final names it.
+        if (
+            call_transcription_only
+            and input_source(engine, getattr(event, "session", None)) != "local_microphone"
+        ):
+            # Keep provisional call text out of user bubbles and their saved snapshots.
+            return
         try:
             engine.transcription.emit(str(event.text), "user", False, "")
         except Exception:
@@ -280,28 +291,40 @@ def _register_vc_error_hooks(kit: Any, engine: Any) -> None:
 _UNKNOWN = "Unknown"
 
 
-def _user_transcription(engine: Any, event: Any) -> Any:
+def _user_transcription(engine: Any, event: Any, *, call_transcription_only: bool = False) -> Any:
     """ON_TRANSCRIPTION's verdict on a final: shown in the chat, then let
     through under its voice's name or held back from the assistant."""
     from roomkit import HookResult
 
-    if engine._speakers is not None:
-        # The STT labels the voices itself (Muse): speaker_naming names them.
+    source = input_source(engine, getattr(event, "session", None))
+    display_only = call_transcription_only and source != "local_microphone"
+    if engine._speakers is not None and not display_only:
         return labelled_turn(engine, event)
 
-    # roomkit passes a TranscriptionEvent (with .text) to VC-mode
-    # ON_TRANSCRIPTION hooks, not the raw string it used to hand them.
     text = str(event.text)
     speaker = _utterance_speaker(event)
+    if source != "local_microphone":
+        track = {"application_output": "Call audio", "mixed": "Mixed audio"}.get(
+            source, "Unknown input"
+        )
+        speaker = f"{track} · {speaker}" if speaker else track
+    elif getattr(engine, "_call_apps", None) and not speaker:
+        speaker = "Local microphone"
 
-    # Primary speaker mode: only the primary speaker triggers the AI.
-    # Everyone else (other enrolled speakers AND unknown voices) is blocked.
-    if not _primary_may_speak(engine, event):
+    # "other" is display-only, including in saved snapshots, titles and resume prompts.
+    # Blocking here stops RoomKit before it creates an inbound message for model history.
+    if (
+        display_only
+        or not _primary_may_speak(engine, event)
+        or (engine._primary_speaker_mode and source != "local_microphone")
+    ):
         try:
             engine.transcription.emit(text, "other", True, speaker or _UNKNOWN)
         except Exception:
             pass
-        return HookResult.block("non-primary speaker")
+        return HookResult.block(
+            "transcription-only call audio" if display_only else "non-primary speaker"
+        )
 
     # A user turn leaves the reply being spoken open: its end (AFTER_TTS)
     # or a barge-in closes it.
@@ -309,6 +332,10 @@ def _user_transcription(engine: Any, event: Any) -> Any:
         engine.transcription.emit(text, "user", True, speaker)
     except Exception:
         pass
+    if source != "local_microphone" and getattr(event, "speaker", None):
+        import dataclasses
+
+        return HookResult.modify(dataclasses.replace(event, sender_name=speaker))
     return _named_after_the_voice(event)
 
 
@@ -521,13 +548,14 @@ def _show_realtime_transcript(engine: Any, text: str, role: str, *, final: bool)
     Providers send partials as deltas while the chat wants the text so far:
     partials accumulate per role, and the final replaces them.
     """
+    label = "Mixed call audio" if role == "user" and getattr(engine, "_call_apps", None) else ""
     try:
         if final:
             engine._partial_buffers.pop(role, None)
-            engine.transcription.emit(text, role, True, "")
+            engine.transcription.emit(text, role, True, label)
         else:
             so_far = engine._partial_buffers.get(role, "") + text
             engine._partial_buffers[role] = so_far
-            engine.transcription.emit(so_far, role, False, "")
+            engine.transcription.emit(so_far, role, False, label)
     except Exception:
         pass
