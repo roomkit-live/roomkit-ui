@@ -323,6 +323,32 @@ environment variables and other advanced options in a disclosure below the main 
 An MCP server's page also says whether its skills and the instructions it publishes on
 using its tools reach the assistant (both on by default).
 
+**Desktop context** on macOS is off by default. In **Settings → Integrations → Tools → Desktop context**,
+turn on **Share desktop context** and choose apps from **Add an app…** or enter their
+bundle IDs. For example, add iTerm2 and Chrome, enter `google.com, www.google.com` under
+**Sites**, and enable **Browser keyboard activity**. **Terminal keyboard activity** is
+a separate choice. Leave **Sites** empty to skip browser automation. Chrome, Chromium,
+Edge and Brave can share exact hostnames after macOS grants Automation access.
+Private windows and denied access share no site.
+
+Start **Live** or send a first text message. Once **Stop desktop sharing** appears,
+bring Google to the front, let the tab settle, type, then return to iTerm2.
+Ask “Where was I typing?” The assistant can distinguish your current app from
+the last shared keyboard activity within two minutes. It cannot tell what you typed,
+which field received it or whether you submitted a search. Brief transitions can be missed.
+
+Text and Voice Channel include the current observation in the next model request.
+Realtime can call `get_desktop_context` when needed if **Read context in Realtime** is on.
+Changes alone never start a reply. The selected model, including a cloud provider, can
+receive this information. The assistant keeps no event log of desktop context. A reply
+that mentions a site can still appear in conversation history. Screen capture, window
+titles and clipboard access are separate tools with their own switches.
+
+Sharing continues between text messages. **Stop desktop sharing** clears local observations
+and stops the source for the rest of the session. Ending the session also clears them.
+Turn sharing off in Settings to disable it for future sessions. Joined calls and
+background tasks receive no desktop context.
+
 In **ACP agents**, add a project name, its local folder and its coding agent. Install and
 configure `roomkit-code` for the project (use `/setup` in RoomKit Code), or select **Codex** or **Claude Code** and click **Install adapter**.
 The dialog detects existing adapters. If Node.js and npm are missing, **Get Node.js…**

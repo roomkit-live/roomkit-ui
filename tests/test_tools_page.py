@@ -134,3 +134,32 @@ def test_desktop_events_turned_on_are_kept_after_a_save_and_reload(
         assert reloaded.get_settings()[desktop_events.FOLDER_SETTING] == ""
     finally:
         shiboken6.delete(reloaded)
+
+
+def test_desktop_context_requires_opt_in_and_keeps_exact_choices(page, monkeypatch):
+    from roomkit_assistant import desktop_context as desktop
+
+    monkeypatch.setattr(desktop, "SUPPORTED", True)
+    section = page.desktop_context
+    assert not section.sharing.isChecked()
+    assert not section.terminal.isChecked() and not section.browser.isChecked()
+    assert not section.apps.isEnabled() and not section.domains.isEnabled()
+    section.sharing.setChecked(True)
+    assert "bundle IDs" in section.feedback.text()
+    for name in ("iTerm2", "Chrome", "Chrome"):
+        section.add_app.activated.emit(section.add_app.findText(name))
+    assert section.apps.text() == "com.googlecode.iterm2, com.google.Chrome"
+    section.browser.setChecked(True)
+    assert "shared site" in section.feedback.text()
+    section.domains.setText("https://www.google.com/")
+    assert "exact hostnames" in section.feedback.text()
+    section.domains.setText("google.com, www.google.com")
+    assert not section.feedback.text()
+    save_settings(page.get_settings())
+    saved = load_settings()
+    assert saved[desktop.ENABLED] is True
+    assert saved[desktop.APPLICATIONS] == section.apps.text()
+    assert saved[desktop.DOMAINS] == section.domains.text()
+    assert not saved[desktop.TERMINAL_KEYS] and saved[desktop.BROWSER_KEYS]
+    section.sharing.setChecked(False)
+    assert not page.get_settings()[desktop.ENABLED]

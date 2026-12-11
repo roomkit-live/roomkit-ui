@@ -126,6 +126,8 @@ class MainWindow(QMainWindow):
         self._session_drawer = SessionDrawer(self._surface)
         self._header.history_requested.connect(self._history.show)
         self._info_bar.history_requested.connect(self._history.show)
+        self._info_bar.stop_sharing.clicked.connect(self._engine.stop_desktop_sharing)
+        self._engine.desktop_sharing_changed.connect(self._info_bar.stop_sharing.setVisible)
         self._info_bar.details_requested.connect(self._show_session_details)
         self._header.details_requested.connect(self._show_session_details)
 

@@ -9,6 +9,7 @@ from roomkit.voice.realtime import MockRealtimeTransport
 
 from roomkit_assistant import live_backend
 from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.desktop_context import TOOL as DESKTOP_CONTEXT_TOOL
 from roomkit_assistant.desktop_tools import DESKTOP_TOOL_NAMES
 from roomkit_assistant.engine import Engine
 from roomkit_assistant.engine_realtime import _RealtimeMedia
@@ -52,7 +53,9 @@ def test_every_builtin_has_its_words():
     description written for a model that can call it."""
     described = frozenset().union(*(served for served, _ in live_backend._BUILTIN_LINES))
 
-    names = {t["name"] for t in (*BUILTIN_TOOLS, RECALL_TOOL, GENERATE_IMAGE_TOOL)}
+    names = {
+        t["name"] for t in (*BUILTIN_TOOLS, RECALL_TOOL, GENERATE_IMAGE_TOOL, DESKTOP_CONTEXT_TOOL)
+    }
     app_tools = {*DESKTOP_TOOL_NAMES, *FILE_TOOL_NAMES, *WEB_TOOL_NAMES}
     assert names | app_tools == described
 

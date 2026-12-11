@@ -4,6 +4,7 @@ import json
 
 from roomkit_assistant import tool_catalog
 from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
+from roomkit_assistant.desktop_context import TOOL as DESKTOP_CONTEXT_TOOL
 from roomkit_assistant.desktop_tools import DESKTOP_TOOL_NAMES
 from roomkit_assistant.file_tools import FILE_TOOL_NAMES
 from roomkit_assistant.image_generation import GENERATE_IMAGE_TOOL
@@ -14,7 +15,9 @@ from roomkit_assistant.web_tools import WEB_TOOL_NAMES
 
 def test_every_tool_the_app_serves_has_its_switch():
     """A tool added without an entry could never be turned off."""
-    served = {t["name"] for t in (*BUILTIN_TOOLS, RECALL_TOOL, GENERATE_IMAGE_TOOL)}
+    served = {
+        t["name"] for t in (*BUILTIN_TOOLS, RECALL_TOOL, GENERATE_IMAGE_TOOL, DESKTOP_CONTEXT_TOOL)
+    }
     served |= {NAME_SPEAKER_TOOL["name"], *DESKTOP_TOOL_NAMES, *FILE_TOOL_NAMES, *WEB_TOOL_NAMES}
 
     names = [entry.name for entry in tool_catalog.CATALOG]

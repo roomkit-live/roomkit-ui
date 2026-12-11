@@ -28,6 +28,9 @@ Each released section is the source for that version's GitHub release notes.
   or send files to the Trash. It also offers web search and public page reading.
   You can ask the assistant to list cameras or take a photo. The photo appears
   in the conversation.
+- **Desktop context** on macOS can share selected apps, exact browser sites and
+  recent keyboard activity with a conversation. Enable it in **Integrations → Tools**
+  and stop sharing from the conversation header. Changes alone never start a reply.
 - **Desktop events** can notify a Live conversation when a download finishes or
   a file arrives in a folder you choose. Both sources start off. Downloads are
   reported by name and path. The event folder can also send small text files'

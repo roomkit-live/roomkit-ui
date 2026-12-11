@@ -116,6 +116,13 @@ _DEFAULTS = {
     "desktop_events_downloads": False,
     "desktop_events_downloads_folder": "",
     "desktop_events_folder": "",
+    # Desktop context is shared only in an open conversation, with separate
+    # consent for browser sites and each kind of keyboard activity.
+    "desktop_context_enabled": False,
+    "desktop_context_applications": "",
+    "desktop_context_domains": "",
+    "desktop_context_terminal_activity": False,
+    "desktop_context_browser_activity": False,
     # The web search's service (web_tools.py): "exa" | "openai"; OpenAI's model,
     # empty for the conversation's OpenAI model.
     "web_search_provider": "exa",

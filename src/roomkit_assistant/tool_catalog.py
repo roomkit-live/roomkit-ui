@@ -52,6 +52,12 @@ CATALOG: tuple[ToolEntry, ...] = (
         "Draw",
         "Draw an image or change one (Images tab).",
     ),
+    ToolEntry(
+        "get_desktop_context",
+        "Desktop",
+        "Read context in Realtime",
+        "Only when sharing is enabled below. Read the shared app, site and recent activity.",
+    ),
     ToolEntry("screen_capture", "Desktop", "Screen", "Look at the screen."),
     ToolEntry("camera_list", "Desktop", "Cameras", "The cameras a photo can be taken with."),
     ToolEntry("camera_capture", "Desktop", "Photo", "Take a photo with the camera."),

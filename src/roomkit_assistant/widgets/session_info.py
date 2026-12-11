@@ -48,6 +48,21 @@ class SessionInfoBar(QWidget):
         header.addWidget(self._history)
 
         header.addStretch()
+        self.stop_sharing = KeyboardButton("Stop desktop sharing")
+        self.stop_sharing.setAccessibleName("Stop sharing desktop context")
+        self.stop_sharing.setToolTip("Desktop context is shared. Stop for this session.")
+        self.stop_sharing.setCursor(Qt.PointingHandCursor)
+        self.stop_sharing.hide()
+        themed_style(
+            self.stop_sharing,
+            lambda c: (
+                f"QPushButton {{ background: {c['BG_SECONDARY']}; color: {c['TEXT_PRIMARY']};"
+                f"border: 1px solid {c['ACCENT_BRAND']};"
+                "border-radius: 12px; padding: 7px 12px; }"
+                f"QPushButton:hover {{ color: {c['ACCENT_BRAND']}; }}"
+            ),
+        )
+        header.addWidget(self.stop_sharing)
         self._details_button = KeyboardButton()
         self._details_button.setFixedSize(40, 40)
         self._details_button.setIconSize(QSize(20, 20))

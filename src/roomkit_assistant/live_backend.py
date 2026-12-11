@@ -50,6 +50,10 @@ _BUILTIN_LINES: tuple[tuple[frozenset[str], str], ...] = (
         "Your attitude: list the presets, switch to one.",
     ),
     (
+        frozenset({"get_desktop_context"}),
+        "The shared foreground app, site and recent typing activity, without taking a screenshot.",
+    ),
+    (
         frozenset({"screen_capture", "active_window", "selected_text"}),
         "The screen: look at it, name the window in front, read the selected text.",
     ),

@@ -50,6 +50,7 @@ SESSION_TOOLS = frozenset(
         "set_attitude",
         "list_attitudes",
         "name_speaker",
+        "get_desktop_context",
         "coding_task_models",
         *DESKTOP_TOOL_NAMES,
         *FILE_CHANGE_TOOL_NAMES,
@@ -194,6 +195,7 @@ def reachable_mcp_tools(
     used to drop every MCP tool through the no-MCP retry.
     """
     taken = {t["name"] for t in (*builtin, *cli)}
+    taken.add("get_desktop_context")  # reserved even when sharing is off
     kept: list[dict] = []
     dropped: list[str] = []
     for tool in mcp:

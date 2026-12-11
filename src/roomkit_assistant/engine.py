@@ -28,6 +28,7 @@ from uuid import uuid4
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
+from roomkit_assistant import desktop_context
 from roomkit_assistant.acp_model import MODEL_TOOL
 from roomkit_assistant.acp_projects import acp_projects
 from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
@@ -178,6 +179,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     tool_finished = Signal(object)  # ToolResult, matched by invocation ID
     images_shown = Signal(object)  # tuple[ImageAttachment, ...] the assistant drew or took
     mcp_status = Signal(str)  # MCP status message
+    desktop_sharing_changed = Signal(bool)
     session_notice = Signal(str)  # non-fatal session info shown in the chat
     session_timed_out = Signal(str)  # why a session nobody used is closing
     loading_status = Signal(str)  # loading progress message
@@ -205,6 +207,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._kit_store: Any = None
         # What the session attached to the kit: its channels, hooks, sources.
         self._session_kit: SessionKit | None = None
+        self._desktop_context: desktop_context.DesktopContext | None = None
         self._channel: Any = None
         self._ai_channel: Any = None
         # The conversation's LLM provider: the engine's to close, not the
@@ -497,7 +500,16 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     def _set_state(self, state: EngineState) -> None:
         """Assign the session state and notify the UI."""
         self._state = state
+        if state == EngineState.STOPPING and not self._cancelling_text_response:
+            self.stop_desktop_sharing()
         self.state_changed.emit(state)
+
+    def stop_desktop_sharing(self) -> None:
+        """Revoke this session's access, including its next typed turns."""
+        context, self._desktop_context = self._desktop_context, None
+        if context is not None:
+            context.close()
+            self.desktop_sharing_changed.emit(False)
 
     def set_mic_muted(self, muted: bool) -> None:
         self._mic_muted = muted
@@ -569,6 +581,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         from roomkit_assistant.call_mode import find_call
 
         self._call_apps = find_call(settings)
+        if self._call_apps:
+            self.stop_desktop_sharing()
         if self._call_apps and self._call_relay is not None:
             self._call_relay.poll()
         return self.in_call
@@ -619,6 +633,10 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._session_generation += 1
         self._room_id = conversation_id or f"conversation-{uuid4().hex}"
         if not reuse:
+            self._desktop_context = desktop_context.DesktopContext.for_session(
+                settings,
+                realtime=text is None and settings.get("conversation_mode") != "voice_channel",
+            )
             self._session_since = datetime.now(UTC)
             self._resume_context = resume_context
             self._resume_image_entries = list(resume_image_entries or [])
@@ -847,6 +865,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         if self._state != EngineState.CONNECTING:
             raise asyncio.CancelledError("the session start was stopped")
         self._set_state(EngineState.ACTIVE)
+        if self._desktop_context is not None and not self.in_call:
+            self._desktop_context.start(self)
 
     async def _fail_start(
         self, message: str, *, missing: str = "", key_missing: bool = False
@@ -897,6 +917,8 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         off = disabled_tools(settings)
         self._disabled_tools = off
         builtin = list(BUILTIN_TOOLS) + desktop_tools() + list(session_builtins or [])
+        if self._desktop_context is not None and self._desktop_context.realtime:
+            builtin.append(dict(desktop_context.TOOL))
         if acp_projects(settings) or (self._acp and self._acp.models_in(self._room_id)):
             builtin.append(MODEL_TOOL)
         # Declared only when a persistent store will actually answer it — a

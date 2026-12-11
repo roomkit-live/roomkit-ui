@@ -87,7 +87,7 @@ class TextMixin:
                     local_window(provider),
                 ),
                 tool_handler=self._handle_tool_call,  # type: ignore[attr-defined]
-                config_provider=toolset.turn_config(),
+                config_provider=self._conversation_turn_config(toolset),  # type: ignore[attr-defined]
                 skills=skills,
                 # The sentence the chat shows for each call (ToolCall.intent).
                 tool_call_intents=True,

@@ -30,6 +30,7 @@ from roomkit_assistant.widgets.settings.controls import (
     SettingsToggle,
     label,
 )
+from roomkit_assistant.widgets.settings.desktop_context_section import DesktopContextSection
 
 _GROUP_HINTS = {
     "Information": "",
@@ -69,7 +70,10 @@ class ToolsPage(QWidget):
                 self.first_toggle = self.first_toggle or toggle
                 section.add_row(entry.label, f"{entry.description} · {entry.name}", toggle)
             layout.addWidget(section)
-            if group == "Files":
+            if group == "Desktop":
+                self.desktop_context = DesktopContextSection(settings)
+                layout.addWidget(self.desktop_context)
+            elif group == "Files":
                 layout.addWidget(self._folders_section(settings))
                 layout.addWidget(self._events_section(settings))
             elif group == "Web":
@@ -243,6 +247,7 @@ class ToolsPage(QWidget):
             file_tools.SETTING: (
                 "" if self._folders_were_default else file_tools.stored(self.folders)
             ),
+            **self.desktop_context.get_settings(),
             desktop_events.DOWNLOADS_SETTING: self.downloads_events.isChecked(),
             desktop_events.DOWNLOADS_FOLDER_SETTING: self._downloads_folder,
             desktop_events.FOLDER_SETTING: self._events_folder,

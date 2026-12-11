@@ -368,7 +368,7 @@ class VoiceChannelMixin:
             # resume context; the rolling window contains this call only.
             memory=session_window(datetime.now(UTC), context_window=local_window(ai_provider)),
             tool_handler=self._handle_tool_call,  # type: ignore[attr-defined]
-            config_provider=self._vc_turn_config(toolset),
+            config_provider=self._conversation_turn_config(toolset),
             skills=skills_registry,
             retry_policy=_turn_retry_policy(),
             # The sentence the chat shows for each call (ToolCall.intent).
@@ -392,12 +392,14 @@ class VoiceChannelMixin:
             )
         return ai_channel, toolset.all, skills_registry
 
-    def _vc_turn_config(self, toolset: ToolSet) -> Any:
-        """Each turn's tools; with voices the STT tells apart, who is who too."""
+    def _conversation_turn_config(self, toolset: ToolSet) -> Any:
+        """Tools and any speaker and desktop notes for a text or Voice Channel turn."""
         provide = toolset.turn_config()
-        if self._speakers is None:
-            return provide
-        return with_speaker_note(provide, self)
+        if self._speakers is not None:
+            provide = with_speaker_note(provide, self)
+        if self._desktop_context is not None:
+            provide = self._desktop_context.turn_config(provide, self)
+        return provide
 
     def _announce_speakers(self) -> None:
         """Say in the chat what primary-speaker mode holds back until a

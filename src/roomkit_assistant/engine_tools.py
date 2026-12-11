@@ -14,6 +14,7 @@ import sqlite3
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
+from roomkit_assistant import desktop_context
 from roomkit_assistant.acp_projects import acp_projects
 from roomkit_assistant.builtin_tools import handle_builtin_tool
 from roomkit_assistant.cleanup import cleanup_stale_fds
@@ -81,6 +82,7 @@ class ToolMixin:
     _resume_context: str
     _memory_recap: str
     _session_settings: dict
+    _desktop_context: desktop_context.DesktopContext | None
     _ai_channel: Any
     _channel: Any
     _session: Any
@@ -183,6 +185,9 @@ class ToolMixin:
             except (ValueError, RecursionError):
                 body = None
             failed = isinstance(body, dict) and bool(body.get("error"))
+            if name == desktop_context.TOOL_NAME and not failed:
+                # The tool row is saved with the transcript. Keep the snapshot out of it.
+                text = '{"status": "Desktop context checked"}'
             self._show_tool_result(ToolResult(call.id, "failed" if failed else "completed", text))
             return output
 
@@ -228,6 +233,18 @@ class ToolMixin:
         """The built-ins that need the engine's state; None for any other tool."""
         from roomkit_assistant.desktop_tools import serves
 
+        if name == desktop_context.TOOL_NAME:
+            from roomkit import get_current_voice_session
+
+            context = self._desktop_context
+            if (
+                context is None
+                or not context.realtime
+                or self._session is None
+                or get_current_voice_session() is not self._session
+            ):
+                return '{"error": "Desktop context unavailable"}'
+            return context.snapshot()
         if serves(name):
             return await self._call_desktop_tool(name, arguments)
         for tools in (self._files, self._web):  # type: ignore[attr-defined]
