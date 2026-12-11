@@ -12,15 +12,31 @@ Each released section is the source for that version's GitHub release notes.
 ## [Unreleased]
 
 ### Added
+- **Continue with ChatGPT** in Settings → Providers & keys signs in through the
+  browser. Choose an account model for text chat, Voice Channel reasoning or
+  background tasks and use the ChatGPT plan for those requests.
+- **Coding projects** let you delegate work from text or voice to roomkit-code,
+  Claude Code or Codex. Settings can install the Codex and Claude Code adapters
+  and discover the model, reasoning effort and modes each agent offers. RoomKit
+  Code also offers Ask, Plan and YOLO and can open its own model settings.
+  **Agent activity** shows the project,
+  model when available, progress and pending approvals. The requesting assistant
+  summarizes the result in the original conversation, including after hangup.
+- **Settings → Integrations → Tools** lets you choose individual tools, grant
+  access to folders to read text and PDFs, move or copy files, create folders
+  or send files to the Trash. It also offers web search and public page reading.
+  You can ask the assistant to list cameras or take a photo. The photo appears
+  in the conversation.
+- **Desktop events** can notify a Live conversation when a download finishes or
+  a file arrives in a folder you choose. Both sources start off. Downloads are
+  reported by name and path. The event folder can also send small text files'
+  contents to the assistant.
+- The conversation's info panel remembers the last session's models, usage,
+  tools and skills. Tool calls show a readable description, links in replies
+  open in the browser, and voice cues appear as stage directions in chat.
 - Voice Channel distinguishes the local microphone from the meeting application's audio.
   Enable **Transcribe call audio only** under **Audio & voice** to display meeting speech
   and send only microphone turns to the conversation model.
-- Delegate coding tasks from text or voice to a named local project with roomkit-code,
-  Claude Code or Codex over ACP. Track delegated tasks and their startup models in
-  **Agent activity**, open the project's model settings in RoomKit Code, review
-  one-time permission requests in the app and receive the
-  result in the original conversation, even after hangup. Choose the mode per project,
-  including Ask, Plan and YOLO in RoomKit Code.
 - GPT-Live pauses listening during audible replies by default when it joins a call.
   Its live captions follow speaker playback. A quiet turn can stay quiet while a
   coding agent waits for approval.
@@ -37,6 +53,8 @@ Each released section is the source for that version's GitHub release notes.
   Dictation pastes through the same tools.
 
 ### Changed
+- Text chat and voice sessions now share one RoomKit instance for the lifetime of
+  the app. Dictation captures speech without starting a second instance.
 - Apple silicon installs now include the RoomKit Devices call backend. Install the
   RoomKit Microphone system driver once to use **Settings → Audio & voice → Join a call**
   with either Live voice mode on macOS 14.2 or later.
@@ -68,9 +86,8 @@ Each released section is the source for that version's GitHub release notes.
 - Smart Turn now waits for the end of an unfinished sentence. Its probability was misread,
   and at the default threshold every pause ended the turn. Set a Turn Threshold you had
   raised to compensate back to 0.5.
-- **GPT-Live's tools model is GPT-6.1 Terra by default** — newer than GPT-5.6 Terra and
-  half its price. A setting left on GPT-5.6 Terra moves to it once, with a notice; another
-  choice is kept.
+- **GPT-Live's default tools model is GPT-6.1 Terra**. A setting left on
+  GPT-5.6 Terra moves to the new default once, with a notice. Other choices are kept.
 - **Local speech runs on sherpa-onnx 2.0.4 or later**, which no longer embeds espeak-ng,
   a GPL library: its notice leaves Settings → About → Third-party licenses.
 - **Automatic hangup only ends conversations the wake phrase opened** — a conversation you
@@ -96,6 +113,10 @@ Each released section is the source for that version's GitHub release notes.
   `models--neuphonic--*` folders in `~/.cache/huggingface/hub` to free the space.
 
 ### Fixed
+- Deleting a conversation also writes the compacted history back to disk while
+  the app is still running.
+- **Agent activity** and **Settings** now have matching icon and label spacing
+  in the conversation drawer.
 - **"C'est bon, on va redescendre" no longer hangs up** — GPT-Live and its backend read
   "is done" in thanks before a request, and ended about 1 call in 5. Thanks or "that's
   good" followed by another request is now that request.
@@ -1188,7 +1209,7 @@ Each released section is the source for that version's GitHub release notes.
 - Initial release: RoomKit UI desktop voice assistant, with a cross-platform build
   script and a GitHub Actions workflow.
 
-[Unreleased]: https://github.com/roomkit-live/roomkit-ui/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/roomkit-live/roomkit-assistant/compare/v0.5.0...HEAD
 [0.5.0]: https://github.com/roomkit-live/roomkit-ui/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/roomkit-live/roomkit-ui/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/roomkit-live/roomkit-ui/compare/v0.3.0...v0.3.1
