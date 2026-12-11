@@ -487,7 +487,9 @@ class VoiceChannelMixin:
 
         Subscribed to the shared source, the session can replay what was
         said before it existed — the request that followed the wake word.
-        Joining a call, the call's backend instead (``call_mode``).
+        Joining a call, the call's backend instead (``call_mode``), which
+        lowers no other application; otherwise the session holds the app's
+        audio focus when Settings → Audio asks (``audio_focus``).
         """
         if self._call_apps:
             return build_call_backend(
@@ -508,6 +510,7 @@ class VoiceChannelMixin:
             aec=aec,
             mute_mic_during_playback=aec is None,
             source=usable_capture_source(self._capture_source, VC_INPUT_SAMPLE_RATE),
+            **self._audio_focus_option(settings),
         )
 
     async def _listen(self, backend: Any, voice: Any, voice_binding: Any) -> None:

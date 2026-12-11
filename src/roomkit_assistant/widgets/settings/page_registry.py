@@ -207,6 +207,18 @@ PAGE_SPECS = (
                 (("tabs", 0),),
             ),
             SearchTarget(
+                "Lower other apps",
+                "duck music volume quieter baisser musique son autres applications",
+                "processing.lower_other_apps",
+                (("tabs", 0),),
+            ),
+            SearchTarget(
+                "Other apps' level",
+                "duck level dB volume niveau autres applications",
+                "processing.lower_other_apps_level",
+                (("tabs", 0),),
+            ),
+            SearchTarget(
                 "Join a call",
                 "call meeting Zoom Meet Teams appel réunion roomkit microphone",
                 "processing.join_call",

@@ -31,6 +31,8 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from roomkit_assistant import desktop_context
 from roomkit_assistant.acp_model import MODEL_TOOL
 from roomkit_assistant.acp_projects import acp_projects
+from roomkit_assistant.audio_focus import SETTING_KEYS as AUDIO_FOCUS_SETTINGS
+from roomkit_assistant.audio_focus import OtherApps
 from roomkit_assistant.builtin_tools import BUILTIN_TOOLS
 from roomkit_assistant.cleanup import cleanup_stale_fds, post_cleanup_monitor, registered_fds
 from roomkit_assistant.cli_tools import CliToolManager
@@ -207,6 +209,9 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._kit_store: Any = None
         # What the session attached to the kit: its channels, hooks, sources.
         self._session_kit: SessionKit | None = None
+        # Other applications lowered while a Live session lasts (Settings → Audio): the
+        # app's one audio focus, closed when the app quits.
+        self._other_apps = OtherApps()
         self._desktop_context: desktop_context.DesktopContext | None = None
         self._channel: Any = None
         self._ai_channel: Any = None
@@ -384,6 +389,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         for model_type in list(self._cached_models):
             await self._evict_cached(model_type)
         await self._close_kit()
+        await self._other_apps.close()
 
     def _is_cached_instance(self, model_type: str, provider: Any) -> bool:
         """Whether *provider* is the instance the cache keeps for the next session."""
@@ -502,7 +508,30 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
         self._state = state
         if state == EngineState.STOPPING and not self._cancelling_text_response:
             self.stop_desktop_sharing()
+        if state == EngineState.ACTIVE and (notice := self._other_apps.failure_notice()):
+            self.session_notice.emit(notice)
         self.state_changed.emit(state)
+
+    def wake_word_heard(self) -> None:
+        """A session is starting because the phrase was heard: other applications go down
+        now, as Settings → Audio asks, before the session holds them down itself, until
+        :meth:`wake_word_start_ended`."""
+        from roomkit_assistant.settings import load_setting
+
+        self._other_apps.wake_word_heard({key: load_setting(key) for key in AUDIO_FOCUS_SETTINGS})
+
+    def wake_word_start_ended(self) -> None:
+        """The start the phrase began has ended. Live, the session holds the focus itself;
+        failed, cancelled or refused, nothing does and the others come back. Never on a
+        state change: from a ready text session the start stops it first."""
+        self._other_apps.release_wake_word()
+
+    def _audio_focus_option(self, settings: dict) -> dict:
+        """``audio_focus`` for a Live session's local transport, when Settings → Audio lowers
+        the other applications and this install can: never passed otherwise, so a roomkit
+        without the audio focus still opens the session."""
+        focus = self._other_apps.for_session(settings)
+        return {} if focus is None else {"audio_focus": focus}
 
     def stop_desktop_sharing(self) -> None:
         """Revoke this session's access, including its next typed turns."""

@@ -12,6 +12,12 @@ Each released section is the source for that version's GitHub release notes.
 ## [Unreleased]
 
 ### Added
+- **Lower other apps** in **Settings → Audio & voice → Devices** plays music and videos
+  from other apps quieter during Live, from the wake word on, and brings them back when
+  you hang up or a start fails. Choose how much quieter. Typing, dictation and a joined
+  call leave them as they are. It needs Apple silicon with macOS 14.2 or later, RoomKit
+  0.122 and a RoomKit Devices release with its ducking provider; until then the switch
+  says what is missing.
 - **Continue with ChatGPT** in Settings → Providers & keys signs in through the
   browser. Choose an account model for text chat, Voice Channel reasoning or
   background tasks and use the ChatGPT plan for those requests.

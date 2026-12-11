@@ -8,13 +8,16 @@ RoomKit UI installations. The Qwen3-TTS dependency update can ship separately.
 
 ## Audio ducking before release
 
-- Confirm the final integration against published packages. The current
-  `roomkit-devices[call]==0.2.0` wheel lacks `OutputDucker`. The
+- The integration is in: **Lower other apps** in Settings → Audio & voice →
+  Devices, through RoomKit's audio focus and the
   [SystemDucking provider](https://github.com/roomkit-live/roomkit-devices/blob/162f30b340202c918aeb12823afdb5d4ece035ff/python/roomkit_devices/focus.py)
-  needs a newer Devices wheel. If the integration uses this provider, install
-  `roomkit-devices[call,focus]` with RoomKit 0.122 or later on Apple silicon.
-- Update the dependency constraints and `uv.lock` together. Verify the public
-  wheels on Apple silicon and record the final behavior in the changelog.
+  (`audio_focus.py`). Its tests pass against the locked RoomKit 0.121, where the
+  switch says what is missing, and against RoomKit and RoomKit Devices main.
+- Publish RoomKit 0.122 and a RoomKit Devices release with `SystemDucking`
+  (`roomkit-devices[call]==0.2.0` lacks `OutputDucker`). Then raise the
+  constraints to `roomkit>=0.122` and `roomkit-devices[call,focus]` at that
+  release, and refresh `uv.lock` with them. Verify the public wheels on Apple
+  silicon and record the final behavior in the changelog.
 - Play music and start each Live mode. Check that the music gets quieter,
   the assistant stays at full volume and the music returns to its original
   level after hangup or a failed start. Repeat with audio capture permission

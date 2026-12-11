@@ -346,6 +346,7 @@ class MainWindow(QMainWindow):
     def _start_finished(self, task: asyncio.Future) -> None:
         self._request_task = None
         self._start_pending = False
+        self._engine.wake_word_start_ended()
         self._dictation.refresh()
         idle = self._engine.state in (EngineState.IDLE, EngineState.ERROR, EngineState.READY)
         self._history.drawer.set_busy(not idle)
@@ -364,7 +365,11 @@ class MainWindow(QMainWindow):
         replayed into it rather than lost to the handshake.
         """
         self._on_start(capture_since)
-        if not self._start_pending:
+        if self._start_pending:
+            # Other applications lowered from the phrase on (Settings → Audio),
+            # until the start ends (_start_finished).
+            self._engine.wake_word_heard()
+        else:
             # Refused (a component installing…).  The listener stood down when
             # it heard the phrase: it must hear the next one.  A start already
             # under way says so itself when it ends without a session.

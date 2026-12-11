@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from roomkit_assistant import audio_focus
 from roomkit_assistant.call_mode import unavailable_reason, virtual_microphone_name
 from roomkit_assistant.features import TURN_DETECTOR_FEATURES
 from roomkit_assistant.widgets.settings.controls import (
@@ -107,6 +108,7 @@ class AudioSettings(QWidget):
             if saved is not None and combo.findData(saved) < 0:
                 combo.addItem(f"Device {saved} (unavailable)", saved)
                 combo.setCurrentIndex(combo.count() - 1)
+        self._add_other_apps_rows(devices_section, settings)
         self._add_call_row(devices_section, settings)
 
         processing = SettingsSection(
@@ -205,6 +207,36 @@ class AudioSettings(QWidget):
         self._on_device_changed(self.inference_device.currentIndex())
 
         self.refresh_models(settings.get("vc_vad_model", ""), settings.get("vc_turn_detector", ""))
+
+    def _add_other_apps_rows(self, section: SettingsSection, settings: dict) -> None:
+        """Other applications lowered during Live (audio_focus). Stays switchable off when
+        this install cannot lower them."""
+        self.lower_other_apps = SettingsToggle("Lower other apps", audio_focus.enabled(settings))
+        reason = audio_focus.unavailable_reason()
+        self.lower_other_apps.setEnabled(reason is None or self.lower_other_apps.isChecked())
+        description = reason or (
+            "During Live, music and videos from other apps play quieter, from the wake word "
+            "on, and come back when you hang up. Typing and a joined call leave them as they "
+            "are. macOS asks once to let roomkit assistant record system audio."
+        )
+        section.add_row("Lower other apps", description, self.lower_other_apps)
+        self.lower_other_apps_level = QComboBox()
+        for name, level in audio_focus.LEVELS:
+            self.lower_other_apps_level.addItem(name, level)
+        self.lower_other_apps_level.setCurrentIndex(
+            self.lower_other_apps_level.findData(audio_focus.level_db(settings))
+        )
+        self.lower_other_apps_level.setMaximumWidth(280)
+        self.lower_other_apps_level.setEnabled(
+            reason is None and self.lower_other_apps.isChecked()
+        )
+        if reason is None:
+            self.lower_other_apps.toggled.connect(self.lower_other_apps_level.setEnabled)
+        section.add_row(
+            "Other apps' level",
+            "How much quieter they play while you talk with the assistant.",
+            self.lower_other_apps_level,
+        )
 
     def _add_call_row(self, section: SettingsSection, settings: dict) -> None:
         """Join a call: the app recording from roomkit microphone, when one does. Stays
@@ -347,6 +379,8 @@ class AudioSettings(QWidget):
             "inference_device": self._inference_providers[self.inference_device.currentIndex()][1],
             "input_device": self.input_combo.currentData(),
             "output_device": self.output_combo.currentData(),
+            "lower_other_apps": self.lower_other_apps.isChecked(),
+            "lower_other_apps_db": self.lower_other_apps_level.currentData(),
             "join_call": self.join_call.isChecked(),
             "vc_call_transcription_only": self.call_transcription_only.isChecked(),
         }

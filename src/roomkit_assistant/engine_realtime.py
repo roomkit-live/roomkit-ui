@@ -319,6 +319,7 @@ class RealtimeMixin:
                 output_device=settings.get("output_device"),
                 aec=transport_aec,
                 source=source,
+                **self._audio_focus_option(settings),
             )
         self._transport = transport
         # A mute pressed while connecting reaches the session once its

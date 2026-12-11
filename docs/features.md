@@ -228,6 +228,23 @@ locally and continuously; nothing leaves the machine until the phrase is heard.
 
 (`wakeword/`, `session_standby.py`, `session_ending.py`, `wakeword` extra)
 
+### Other apps lowered during Live (Settings → Audio & voice → Devices)
+
+"Lower other apps" (off by default) plays every other application quieter while a Live
+session lasts, at the level chosen below it (−10, −15 or −25 dB), and brings them back when
+the session ends, a failed start included. The wake word lowers them as soon as the phrase
+is heard, before the session exists. The assistant's voice and the app's sounds keep their
+level. Typed turns, dictation and a joined call leave the other apps as they are; with
+"Join a call" on, the wake word lowers nothing before the session knows whether it joins
+one. macOS asks once to let the app record system audio; refused, the session goes on and
+the chat says the others were not lowered. Nothing stays lowered if the app quits or dies.
+
+It is roomkit's audio focus (RFC §12.13) over roomkit-devices' `SystemDucking`: each Live
+session's local transport holds the app's one focus, and the wake word holds it under
+"wake-word" until the start ends. Needs Apple silicon with macOS 14.2 or later, roomkit
+0.122 and a roomkit-devices release with `SystemDucking`; without them the switch is off
+and says what is missing. (`audio_focus.py`)
+
 ### Conversation memory
 
 Settings → Privacy & memory → "Remember conversations", on by default. Each thread
