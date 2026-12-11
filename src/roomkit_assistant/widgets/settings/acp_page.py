@@ -30,7 +30,7 @@ from roomkit_assistant.acp_adapters import (
     adapter_install_plan,
     agent_command,
 )
-from roomkit_assistant.acp_model import SessionSettings
+from roomkit_assistant.acp_model import CODE_MODES, SessionChoice, SessionSettings
 from roomkit_assistant.acp_projects import ACPProject, acp_projects, test_connection
 from roomkit_assistant.component_installer import installer
 from roomkit_assistant.components import Installer
@@ -133,7 +133,12 @@ class _ProjectDialog(QDialog):
         form.addWidget(self.options_hint)
         self.selectors: dict[str, QComboBox] = {}
         self.option_labels = {}
-        for key, title in (("model", "Model"), ("effort", "Reasoning effort")):
+        for key, title in (
+            ("mode", "Mode"),
+            ("collaboration_mode", "Collaboration"),
+            ("model", "Model"),
+            ("effort", "Reasoning effort"),
+        ):
             combo = QComboBox()
             combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             combo.setMinimumContentsLength(18)
@@ -144,10 +149,7 @@ class _ProjectDialog(QDialog):
         self.choose_model = QPushButton("Choose model in RoomKit Code…")
         self.choose_model.clicked.connect(self._choose_model)
         form.addWidget(self.choose_model)
-        self.preferences = {
-            "model": project.model if project else "",
-            "effort": project.effort if project else "",
-        }
+        self.preferences = {key: getattr(project, key, "") for key in self.selectors}
         if project is not None:
             self.agent.setCurrentIndex(self.agent.findData(project.agent))
             self.name.setText(project.name)
@@ -204,8 +206,7 @@ class _ProjectDialog(QDialog):
             self.agent.currentData(),
             self.name.text().strip(),
             self.folder.text().strip(),
-            self.preferences["model"],
-            self.preferences["effort"],
+            **self.preferences,
         )
 
     def _browse(self) -> None:
@@ -220,46 +221,51 @@ class _ProjectDialog(QDialog):
                 self.name.setText(Path(folder).name)
 
     def _agent_changed(self) -> None:
-        self.preferences = {"model": "", "effort": ""}
+        self.preferences = dict.fromkeys(self.selectors, "")
         self._refresh_adapter()
 
     def _reset_options(self, valid_folder: bool = False) -> None:
         for key, combo in self.selectors.items():
             combo.hide()
             self.option_labels[key].hide()
+        if self.agent.currentData() == "roomkit-code":
+            self.selectors["mode"].setEnabled(True)
+            self._fill_option(
+                "mode", SessionChoice(None, "", CODE_MODES), self.preferences["mode"]
+            )
+        self.option_labels["mode"].setText("Mode")
         self.choose_model.hide()
-        saved = " · ".join(f"{key.capitalize()} {v}" for key, v in self.preferences.items() if v)
+        saved = " · ".join(
+            f"{self.option_labels[key].text()} {v}" for key, v in self.preferences.items() if v
+        )
         hint = f"Saved · {saved}" if saved else ""
         if not valid_folder:
-            hint = "Choose an existing working folder to see the model and reasoning effort."
+            hint = "Choose an existing working folder to see the agent’s settings."
         self.options_hint.setText(hint)
         self.options_hint.setVisible(bool(hint))
 
     def _show_options(
         self, settings: SessionSettings, project: ACPProject, changing: bool
     ) -> None:
-        for key, combo in self.selectors.items():
+        self.option_labels["mode"].setText(
+            "Access mode" if "collaboration_mode" in settings.choices else "Mode"
+        )
+        for key in self.selectors:
+            if key == "mode" and project.agent == "roomkit-code":
+                continue  # This launch option can be changed while discovery is running.
             option = settings.choices.get(key)
             unavailable = key in settings.unavailable
-            value = "" if changing and unavailable else getattr(project, key)
+            value = (
+                ""
+                if changing and unavailable and key in ("model", "effort")
+                else getattr(project, key)
+            )
             self.preferences[key] = value
-            combo.clear()
-            default = "Agent default"
-            if option and not value and option.current != "default":
-                default += f" ({option.values.get(option.current, option.current)})"
-            combo.addItem(default, "")
-            if option:
-                for option_id, name in option.values.items():
-                    combo.addItem(name, option_id)
-            if value and unavailable and combo.findData(value) < 0:
-                combo.addItem(f"{value} (unavailable)", value)
-            combo.setCurrentIndex(max(0, combo.findData(value)))
-            combo.setVisible(bool(option or value))
-            self.option_labels[key].setVisible(bool(option or value))
+            self._fill_option(key, option, value)
         missing = [
             label.text().lower()
             for key, label in self.option_labels.items()
-            if key not in settings.choices
+            if key != "collaboration_mode" and key not in settings.choices
         ]
         self.options_hint.setText(
             f"The agent manages {' and '.join(missing)} itself." if missing else ""
@@ -269,9 +275,27 @@ class _ProjectDialog(QDialog):
             project.agent == "roomkit-code" and "model" not in settings.choices
         )
 
+    def _fill_option(self, key: str, option: SessionChoice | None, value: str) -> None:
+        combo = self.selectors[key]
+        combo.clear()
+        default = "Agent default"
+        if option and not value and option.current and option.current != "default":
+            default += f" ({option.values.get(option.current, option.current)})"
+        combo.addItem(default, "")
+        if option:
+            for option_id, name in option.values.items():
+                combo.addItem(name, option_id)
+        if value and combo.findData(value) < 0:
+            combo.addItem(f"{value} (unavailable)", value)
+        combo.setCurrentIndex(max(0, combo.findData(value)))
+        combo.setVisible(bool(option or value))
+        self.option_labels[key].setVisible(bool(option or value))
+
     def _select(self, key: str) -> None:
         value = self.selectors[key].currentData()
-        if value != self.preferences[key]:
+        if key == "mode" and self.agent.currentData() == "roomkit-code":
+            self.preferences[key] = value
+        elif value != self.preferences[key]:
             self._start_probe(replace(self.project(), **{key: value}))
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
@@ -385,9 +409,9 @@ class _ProjectDialog(QDialog):
         # needs the agent's confirmation before it can be saved.
         changing = project != self.project()
         self.save_button.setEnabled(not changing)
-        for combo in self.selectors.values():
-            combo.setEnabled(False)
-        self.feedback.set_status("Loading model and reasoning effort…", "neutral")
+        for key, combo in self.selectors.items():
+            combo.setEnabled(key == "mode" and project.agent == "roomkit-code")
+        self.feedback.set_status("Loading agent settings…", "neutral")
         self.task = asyncio.create_task(test_connection(project))
         self.task.add_done_callback(partial(self._probe_finished, project, changing))
 
@@ -411,10 +435,13 @@ class _ProjectDialog(QDialog):
             self._show_options(settings, project, changing)
             detail = f"Model · {settings.model.label}" if settings.model else "Model not reported."
             if settings.unavailable:
-                names = " and ".join(settings.unavailable)
-                if changing:
+                reset = [key for key in settings.unavailable if not self.preferences[key]]
+                kept = [key for key in settings.unavailable if self.preferences[key]]
+                if reset:
+                    names = " and ".join(reset)
                     detail += f" Using the agent default for {names}. Review before saving."
-                else:
+                if kept:
+                    names = " and ".join(self.option_labels[key].text().lower() for key in kept)
                     detail += f" Saved {names} unavailable. Choose a replacement or Agent default."
             self.feedback.set_status(
                 f"Connected. {detail}", "neutral" if settings.unavailable else "success"

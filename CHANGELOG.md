@@ -16,7 +16,11 @@ Each released section is the source for that version's GitHub release notes.
   Claude Code or Codex over ACP. Track delegated tasks and their startup models in
   **Agent activity**, open the project's model settings in RoomKit Code, review
   one-time permission requests in the app and receive the
-  result in the original conversation, even after hangup.
+  result in the original conversation, even after hangup. Choose the mode per project,
+  including Ask, Plan and YOLO in RoomKit Code.
+- GPT-Live can pause listening during playback, including when it joins a call.
+  Voice transcripts display spoken headings at conversation size and distinguish
+  overlapping speech from an interrupted reply.
 - **Licenses of the local models and of third-party software** — each model shows its
   author and license before you download it, and what restricts its use. Settings → About
   lists them all, with the licenses of the libraries roomkit assistant runs on. The built

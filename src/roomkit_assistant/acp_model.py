@@ -1,4 +1,4 @@
-"""Read and configure the model and reasoning effort of an ACP session."""
+"""Read and configure the project settings of an ACP session."""
 
 from __future__ import annotations
 
@@ -15,6 +15,12 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from roomkit_assistant.acp_projects import ACPProject
+
+CODE_MODES = {
+    "ask": "Ask · Confirm actions",
+    "plan": "Plan · Explore and propose changes",
+    "yolo": "YOLO · Run tools without routine approvals",
+}
 
 MODEL_TOOL = {
     "name": "coding_task_models",
@@ -91,7 +97,7 @@ def _code_session(folder: str, session_id: str) -> AgentModel | None:
 
 @dataclass(frozen=True)
 class SessionChoice:
-    id: str
+    id: str | None
     current: str
     values: dict[str, str]
 
@@ -108,7 +114,11 @@ def _choices(opened: Any) -> dict[str, SessionChoice]:
     for option in getattr(opened, "config_options", None) or ():
         if option.type != "select":
             continue
-        if option.category == "model" or option.id == "model":
+        if option.id == "collaboration_mode":
+            key = "collaboration_mode"
+        elif option.category == "mode" or option.id == "mode":
+            key = "mode"
+        elif option.category == "model" or option.id == "model":
             key = "model"
         elif option.category == "thought_level" or option.id in (
             "effort",
@@ -126,6 +136,10 @@ def _choices(opened: Any) -> dict[str, SessionChoice]:
             for entry in getattr(item, "options", (item,))
         }
         choices.setdefault(key, SessionChoice(option.id, option.current_value, values))
+    if "mode" not in choices and (modes := getattr(opened, "modes", None)):
+        choices["mode"] = SessionChoice(
+            None, modes.current_mode_id, {mode.id: mode.name for mode in modes.available_modes}
+        )
     return choices
 
 
@@ -134,28 +148,40 @@ async def configure_session(
 ) -> SessionSettings:
     choices = _choices(opened)
     # Setting a model can replace the effort menu. Read it back before setting effort.
-    for key in ("model", "effort"):
+    preferences = ("mode", "model", "collaboration_mode", "effort")
+    for key in preferences:
         value = getattr(project, key)
-        if not value:
+        if not value or (key == "mode" and project.agent == "roomkit-code"):
             continue
         option = choices.get(key)
         if option and value in option.values and value != option.current:
+            if option.id is None:
+                await connection.set_session_mode(session_id=opened.session_id, mode_id=value)
+                opened.modes.current_mode_id = value
+                choices = _choices(opened)
+                continue
             updated = await connection.set_config_option(
                 session_id=opened.session_id, config_id=option.id, value=value
             )
             opened.config_options = updated.config_options
             choices = _choices(opened)
 
+    if project.agent == "roomkit-code":
+        # Code accepts --mode at launch for every session in this worker.
+        choices["mode"] = SessionChoice(None, project.mode, CODE_MODES)
     unavailable = tuple(
         key
-        for key in ("model", "effort")
+        for key in preferences
         if (value := getattr(project, key))
-        and (key not in choices or choices[key].current != value)
+        and (
+            key not in choices or choices[key].current != value or value not in choices[key].values
+        )
     )
     if unavailable and not preview:
         key = unavailable[0]
+        label = key.replace("_", " ")
         raise ValueError(
-            f"{project.label} cannot use the selected {key} “{getattr(project, key)}”. "
+            f"{project.label} cannot use the selected {label} “{getattr(project, key)}”. "
             "Review the project in Settings → Integrations → ACP agents."
         )
     model = None

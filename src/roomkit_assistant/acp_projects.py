@@ -10,7 +10,12 @@ from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
 from roomkit_assistant.acp_adapters import ADAPTER_PACKAGES, AGENTS, agent_command
-from roomkit_assistant.acp_model import SessionSettings, code_state_env, configure_session
+from roomkit_assistant.acp_model import (
+    CODE_MODES,
+    SessionSettings,
+    code_state_env,
+    configure_session,
+)
 from roomkit_assistant.cli_exec import search_path
 
 
@@ -43,6 +48,8 @@ class ACPProject:
     folder: str
     model: str = ""
     effort: str = ""
+    mode: str = ""
+    collaboration_mode: str = ""
 
     @property
     def label(self) -> str:
@@ -52,8 +59,12 @@ class ACPProject:
     def channel_id(self) -> str:
         # Changing a folder never retargets a task that is already running.
         identity = [self.agent, self.name, self.folder]
-        if self.model or self.effort:
+        if self.model or self.effort or self.mode or self.collaboration_mode:
             identity.extend((self.model, self.effort))
+        if self.mode or self.collaboration_mode:
+            identity.append(self.mode)
+        if self.collaboration_mode:
+            identity.append(self.collaboration_mode)
         return "acp-" + uuid5(NAMESPACE_URL, json.dumps(identity)).hex
 
     def command(self) -> list[str]:
@@ -67,6 +78,10 @@ class ACPProject:
                     "Settings → Integrations → ACP agents."
                 )
             raise ValueError(f"Install roomkit-code to use {self.label}.")
+        if self.agent == "roomkit-code" and self.mode:
+            if self.mode not in CODE_MODES:
+                raise ValueError(f"Unknown RoomKit Code mode “{self.mode}”.")
+            return [*argv, "--mode", self.mode]
         return argv
 
 
@@ -94,16 +109,12 @@ def acp_projects(settings: dict | None) -> list[ACPProject]:
             and isinstance(folder, str)
             and folder.strip()
         ):
-            model, effort = row.get("model", ""), row.get("effort", "")
-            projects.append(
-                ACPProject(
-                    agent,
-                    name.strip(),
-                    folder,
-                    model if isinstance(model, str) else "",
-                    effort if isinstance(effort, str) else "",
-                )
-            )
+            preferences = {
+                key: value
+                for key in ("model", "effort", "mode", "collaboration_mode")
+                if isinstance(value := row.get(key), str)
+            }
+            projects.append(ACPProject(agent, name.strip(), folder, **preferences))
     return list(dict.fromkeys(projects))
 
 

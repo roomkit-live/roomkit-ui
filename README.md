@@ -112,7 +112,8 @@ xattr -cr "roomkit assistant.app"
   [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.1.0/README.md#installing-the-driver)
   once, enable **Settings → Audio & voice → Join a call**, and choose **RoomKit Microphone**
   in Zoom, Meet or Teams. Start **Live** while the call is using that microphone. Wear
-  headphones and allow system audio recording when macOS asks.
+  headphones and allow system audio recording when macOS asks. If GPT-Live hears
+  its own voice, enable **Pause listening while the assistant speaks** in its voice settings.
 - **Text and images** — streaming replies, an input that grows to eight lines, image files, camera capture, clipboard paste and drag-and-drop; review attachments before sending
 - **Dictate a message** — speak into the input, edit the transcript, then send when ready
 - **Two conversation modes** — Speech-to-Speech (realtime) or Voice Channel (STT → LLM → TTS)
@@ -324,6 +325,10 @@ effort choices load automatically when the agent is installed and the working fo
 is set. Choose a model to refresh its effort levels, then **Save**. Use
 **Test connection** to retry if the agent is unavailable. The next conversation uses these settings
 when it delegates a task. **Agent default** follows the agent’s own configuration.
+Choose **Mode** per project. RoomKit Code offers **Ask** for approval before actions,
+**Plan** for exploration and **YOLO** to run tools without routine approvals.
+Other adapters list the modes they support. Codex exposes **Access mode** and
+**Collaboration** separately, so you can choose Plan with the access level you want.
 For RoomKit Code versions that manage the model in their own settings, **Choose model
 in RoomKit Code…** opens the workspace. Under **Settings → Agents**, select the profile
 and save its model, or use **/agents → Change model** in the terminal. In a text

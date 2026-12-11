@@ -277,7 +277,7 @@ class ChatView(QScrollArea):
         if reply is None:
             # Always stream assistant text — a provider that hands the
             # full transcript at once (Grok, OpenAI) still rolls out.
-            reply = ChatBubble("", role="assistant", speaker_name=speaker_name)
+            reply = ChatBubble("", role="assistant", speaker_name=speaker_name, spoken=True)
             self._insert_bubble(reply)
             self._reply = self._last_assistant_bubble = reply
             reply.start_streaming(text)
@@ -501,7 +501,10 @@ class ChatView(QScrollArea):
                     bubble = AgentResultBubble(agent_result)
                 else:
                     bubble = ChatBubble(
-                        entry["text"], role=entry["role"], speaker_name=entry.get("speaker", "")
+                        entry["text"],
+                        role=entry["role"],
+                        speaker_name=entry.get("speaker", ""),
+                        spoken=bool(entry.get("spoken")),
                     )
                 bubble.restore(entry)
                 self._hide_live_prompt()

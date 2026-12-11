@@ -194,6 +194,9 @@ def test_realtime_integrated_audio_model_and_voice(name):
     assert "Voice · " in parts[0]["description"]
     assert parts[-1]["role"] == "Speaking decision"
     if name == "openai_live":
+        assert parts[-1]["model"] == "Full duplex"
+        _, paused = _realtime(name, openai_live_half_duplex=True)
+        assert paused[-1]["model"] == "Half duplex"
         assert parts[1]["model"] == provider.delegation.model
         assert provider.delegation.reasoning_effort in parts[1]["description"]
     elif name == "openai":

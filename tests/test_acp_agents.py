@@ -20,11 +20,16 @@ PEER = """
 import json
 import sys
 
-model, effort = "test-model", "low"
+model, effort, mode, collaboration = "test-model", "low", "ask", "default"
 
 def options():
     efforts = ["low", "high"] if model == "other-model" else ["low"]
     return [
+        {"id": "access", "name": "Permissions", "category": "mode", "type": "select",
+         "currentValue": mode, "options": [{"value": m, "name": m} for m in ["ask", "plan"]]},
+        {"id": "collaboration_mode", "name": "Collaboration", "type": "select",
+         "currentValue": collaboration,
+         "options": [{"value": c, "name": c} for c in ["default", "plan"]]},
         {"id": "engine", "name": "Model", "category": "model", "type": "select",
          "currentValue": model, "options": [{"group": "test", "name": "Test", "options": [
              {"value": value, "name": value} for value in ["test-model", "other-model"]]}]},
@@ -48,7 +53,11 @@ for line in sys.stdin:
     elif method == "session/set_config_option":
         op = msg["params"]
         assert op["sessionId"] == "project-session"
-        if op["configId"] == "engine":
+        if op["configId"] == "access":
+            mode = op["value"]
+        elif op["configId"] == "collaboration_mode":
+            collaboration = op["value"]
+        elif op["configId"] == "engine":
             model, effort = op["value"], "low"
         else:
             assert op["configId"] == "depth" and model == "other-model"
@@ -777,7 +786,12 @@ async def test_project_model_controls_open_the_workspace_and_report_the_probe(
     monkeypatch.setattr("roomkit_assistant.widgets.settings.acp_page.test_connection", discover)
     editor.show()
     qtbot.waitUntil(lambda: editor.task is not None)
+    picker = editor.selectors["mode"]
+    assert picker.isEnabled()
+    picker.setCurrentIndex(picker.findData("plan"))
+    picker.activated.emit(picker.currentIndex())
     await editor.task
+    assert editor.project().mode == "plan" and picker.currentData() == "plan"
     assert "Uzu · model-1" in editor.feedback.text()
     assert editor.choose_model.isVisible()
     editor.choose_model.click()
@@ -806,7 +820,7 @@ async def test_project_selectors_follow_the_model_and_persist_confirmed_choices(
     monkeypatch.setattr(
         "roomkit_assistant.widgets.settings.acp_page.agent_command", lambda _: [sys.executable]
     )
-    project = ACPProject("roomkit-code", "Test", str(tmp_path))
+    project = ACPProject("codex", "Test", str(tmp_path))
     page = ACPPage({"acp_projects": json.dumps([asdict(project)])})
     qtbot.addWidget(page)
     page._edit(0)
@@ -817,7 +831,12 @@ async def test_project_selectors_follow_the_model_and_persist_confirmed_choices(
     model, effort = dialog.selectors["model"], dialog.selectors["effort"]
     assert model.isVisible() and dialog.choose_model.isHidden()
     assert effort.findData("high") == -1
-    for combo, value in ((model, "other-model"), (effort, "high")):
+    for combo, value in (
+        (dialog.selectors["mode"], "plan"),
+        (dialog.selectors["collaboration_mode"], "plan"),
+        (model, "other-model"),
+        (effort, "high"),
+    ):
         index = combo.findData(value)
         assert index > 0
         combo.setCurrentIndex(index)
@@ -827,7 +846,9 @@ async def test_project_selectors_follow_the_model_and_persist_confirmed_choices(
     assert "Effort high" in dialog.feedback.text()
     dialog.save_button.click()
     (saved,) = acp_projects(page.get_settings())
-    assert saved == replace(project, model="other-model", effort="high")
+    assert saved == replace(
+        project, model="other-model", effort="high", mode="plan", collaboration_mode="plan"
+    )
     assert saved.channel_id != project.channel_id
     assert "Unhandled error while handling notification" not in caplog.text
 
@@ -839,7 +860,7 @@ async def test_project_selectors_follow_the_model_and_persist_confirmed_choices(
     editor.selectors["model"].setCurrentIndex(0)
     editor.selectors["model"].activated.emit(0)
     await editor.task
-    assert editor.project() == project
+    assert editor.project() == replace(project, mode="plan", collaboration_mode="plan")
     assert "agent default for effort" in editor.feedback.text()
 
 
@@ -938,3 +959,72 @@ async def test_opening_a_project_preserves_an_unavailable_saved_model(
     await editor.task
     assert editor.selectors["model"].currentText() == "retired (unavailable)"
     assert editor.project() == project
+
+
+def test_roomkit_code_mode_is_selected_per_project_without_a_connection(
+    qtbot, tmp_path, monkeypatch
+):
+    from dataclasses import replace
+
+    from roomkit_assistant.acp_projects import acp_projects
+    from roomkit_assistant.widgets.settings.acp_page import ACPPage, _ProjectDialog
+
+    monkeypatch.setattr(
+        "roomkit_assistant.acp_projects.agent_command", lambda _: ["code", "--acp"]
+    )
+    project = ACPProject("roomkit-code", "Dev", str(tmp_path))
+    page = ACPPage(
+        {
+            "acp_projects": json.dumps(
+                [{"agent": project.agent, "name": project.name, "folder": project.folder}]
+            )
+        }
+    )
+    qtbot.addWidget(page)
+    original_id = page.projects[0].channel_id
+    assert page.projects == [project]
+    assert project.command() == ["code", "--acp"]
+    page._edit(0)
+    dialog = page.findChild(_ProjectDialog)
+    picker = dialog.selectors["mode"]
+    assert picker.isVisible()
+    assert [picker.itemData(i) for i in range(picker.count())] == ["", "ask", "plan", "yolo"]
+    picker.setCurrentIndex(picker.findData("yolo"))
+    picker.activated.emit(picker.currentIndex())
+    dialog.save_button.click()
+    (saved,) = acp_projects(page.get_settings())
+    assert saved.command() == ["code", "--acp", "--mode", "yolo"]
+    assert saved.channel_id != original_id
+    with pytest.raises(ValueError, match="Unknown RoomKit Code mode"):
+        replace(saved, mode="obsolete").command()
+
+
+async def test_legacy_session_mode_is_applied_before_prompt_and_retired_modes_fail_closed(
+    tmp_path,
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+
+    from roomkit_assistant.acp_agents import _ProjectConnection
+
+    modes = SimpleNamespace(
+        current_mode_id="ask",
+        available_modes=[
+            SimpleNamespace(id="ask", name="Ask"),
+            SimpleNamespace(id="plan", name="Plan"),
+        ],
+    )
+    opened = SimpleNamespace(session_id="new", config_options=[], modes=modes)
+    peer = AsyncMock()
+    peer.new_session.return_value = opened
+    worker = _ProjectConnection(
+        peer, ACPProject("codex", "Dev", str(tmp_path), mode="plan"), Mock()
+    )
+    assert await worker.new_session(cwd=str(tmp_path)) is opened
+    peer.set_session_mode.assert_awaited_once_with(session_id="new", mode_id="plan")
+    peer.set_config_option.assert_not_awaited()
+    modes.available_modes.pop()
+    modes.current_mode_id = "ask"
+    with pytest.raises(ValueError, match="selected mode"):
+        await worker.new_session(cwd=str(tmp_path))
+    peer.prompt.assert_not_awaited()

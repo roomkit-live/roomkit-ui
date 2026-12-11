@@ -31,7 +31,7 @@ def open_link(url: str) -> bool:
     return QDesktopServices.openUrl(link)
 
 
-def _markdown_to_html(text: str, c: dict[str, str]) -> str:
+def _markdown_to_html(text: str, c: dict[str, str], *, spoken: bool = False) -> str:
     """Convert Markdown to the inline-styled HTML used by the chat.
 
     Qt renders a subset of HTML. Inline styles keep code, links and tables
@@ -45,7 +45,12 @@ def _markdown_to_html(text: str, c: dict[str, str]) -> str:
     # Voice cues ([laughs], <whisper>) show as stage directions, never as
     # Markdown: each goes through as a placeholder, put back after the styles.
     marked, cues = audio_cues.mark(text)
-    body = md.render(marked)
+    tokens = md.parse(marked)
+    if spoken:
+        for token in tokens:
+            if token.type in ("heading_open", "heading_close"):
+                token.tag = "p"
+    body = md.renderer.render(tokens, md.options, {})
 
     code_bg = c["CODE_BG"]
     accent = c["ACCENT_BLUE"]
@@ -164,7 +169,7 @@ class _InterruptedMark(QWidget):
         layout.addWidget(self._icon)
         layout.addWidget(self._text)
         layout.addStretch()
-        self.setToolTip("You spoke over this reply")
+        self.setToolTip("This reply was interrupted")
         themed_style(
             self._text,
             lambda c: (
@@ -173,6 +178,11 @@ class _InterruptedMark(QWidget):
             ),
         )
         bind_theme(self, self._render_icon)
+
+    def show_overlap(self) -> None:
+        self._text.setText("Speech overlapped")
+        self.setToolTip("Both voices were transcribed at the same time")
+        self.show()
 
     def _render_icon(self) -> None:
         color = colors()["TEXT_SECONDARY"]
@@ -193,9 +203,13 @@ class ChatBubble(QFrame):
         parent=None,
         speaker_name: str = "",
         images: tuple[ImageAttachment, ...] = (),
+        *,
+        spoken: bool = False,
     ) -> None:
         super().__init__(parent)
         self._role = role
+        self._spoken = spoken
+        self._overlap = False
         self._speaker_name = speaker_name
         # The voice the turn came from, when the STT tells voices apart
         # ("Speaker B"): the chat relabels it once it has a name.
@@ -365,9 +379,14 @@ class ChatBubble(QFrame):
             "text": self._raw_text,
             "speaker": self._speaker_name,
             "time": self.toolTip(),
-            "interrupted": self._interrupted_label is not None
+            "interrupted": not self._overlap
+            and self._interrupted_label is not None
             and not self._interrupted_label.isHidden(),
         }
+        if self._spoken:
+            entry["spoken"] = True
+        if self._overlap:
+            entry["overlap"] = True
         if self._images:
             entry["images"] = [image.snapshot() for image in self._images]
         return entry
@@ -395,7 +414,11 @@ class ChatBubble(QFrame):
         self._complete_finalize()
         self.setToolTip(entry.get("time", ""))
         if self._interrupted_label is not None:
-            self._interrupted_label.setVisible(bool(entry.get("interrupted")))
+            if entry.get("overlap"):
+                self._overlap = True
+                self._interrupted_label.show_overlap()
+            else:
+                self._interrupted_label.setVisible(bool(entry.get("interrupted")))
 
     def set_speaker_name(self, name: str) -> None:
         self._speaker_name = name
@@ -444,9 +467,12 @@ class ChatBubble(QFrame):
         the timer instead of snapping the text into place.
         """
         self._raw_text = full_text
-        self._stream_words = _reveal_words(full_text)
+        display = (
+            re.sub(r"(?m)^ {0,3}#{1,6}(?:[ \t]+|$)", "", full_text) if self._spoken else full_text
+        )
+        self._stream_words = _reveal_words(display)
         if not self._stream_words:
-            self._label.setText(full_text)
+            self._label.setText(display)
             return
         if self._stream_index == 0:
             # First words show immediately — the bubble must not sit empty.
@@ -525,12 +551,13 @@ class ChatBubble(QFrame):
         there: its entry ends with the mark.  Nothing was cut, so its words
         keep revealing at their pace."""
         if self._interrupted_label is not None:
-            self._interrupted_label.setVisible(True)
+            self._overlap = True
+            self._interrupted_label.show_overlap()
         self.finalize()
 
     def _refresh_markdown(self) -> None:
         if self._finalized and self._role not in ("user", "other"):
-            self._label.setText(_markdown_to_html(self._raw_text, colors()))
+            self._label.setText(_markdown_to_html(self._raw_text, colors(), spoken=self._spoken))
 
     def _complete_finalize(self) -> None:
         self._finalize_pending = False
@@ -546,7 +573,7 @@ class ChatBubble(QFrame):
         if self._role not in ("user", "other"):
             try:
                 c = colors()
-                html = _markdown_to_html(self._raw_text, c)
+                html = _markdown_to_html(self._raw_text, c, spoken=self._spoken)
                 self._label.setTextFormat(Qt.RichText)
                 self._label.setText(html)
                 self._label.setTextInteractionFlags(

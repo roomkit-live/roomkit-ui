@@ -128,6 +128,7 @@ def build_call_backend(
     output_sample_rate: int,
     block_duration_ms: int,
     source: Any = None,
+    pause_on_playback: bool = False,
 ) -> Any:
     """The session's backend for the call in *apps* (``find_call``).
 
@@ -136,8 +137,26 @@ def build_call_backend(
     """
     from roomkit_devices.call import CallAudioBackend
 
+    backend = CallAudioBackend
+    if pause_on_playback:
+        from dataclasses import replace
+
+        from roomkit.voice import AudioFrame, AudioReceivedCallback, VoiceSession
+
+        class PausedDuringPlayback(CallAudioBackend):
+            def on_audio_received(self, callback: AudioReceivedCallback) -> None:
+                def receive(session: VoiceSession, frame: AudioFrame) -> None:
+                    # Silence only the mix sent to the assistant. Keep the audio
+                    # clock running and the person's relay to the call independent.
+                    if self.is_playing(session):
+                        frame = replace(frame, data=bytes(len(frame.data)))
+                    callback(session, frame)
+
+                super().on_audio_received(receive)
+
+        backend = PausedDuringPlayback
     output = settings.get("output_device")
-    return CallAudioBackend(
+    return backend(
         app_bundle_ids=[bundle for bundle, _ in apps],
         input_sample_rate=input_sample_rate,
         output_sample_rate=output_sample_rate,

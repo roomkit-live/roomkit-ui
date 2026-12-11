@@ -75,6 +75,12 @@ def devices(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         def __init__(self, **kwargs: Any) -> None:
             state.backend_kwargs = kwargs
 
+        def on_audio_received(self, callback):
+            state.receive = callback
+
+        def is_playing(self, session):
+            return state.playing
+
     call.CallAudioBackend = CallAudioBackend  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "roomkit_devices", rd)
     monkeypatch.setitem(sys.modules, "roomkit_devices.call", call)
@@ -340,3 +346,28 @@ def test_a_relay_that_keeps_failing_says_so_once(devices: SimpleNamespace, caplo
     devices.start_error = None
     relay.poll()
     assert relay.running
+
+
+def test_joined_call_pauses_only_the_assistants_mix_while_playing(devices):
+    from roomkit.voice import AudioFrame
+
+    backend = call_mode.build_call_backend(
+        {},
+        [("browser", "Browser")],
+        relayed=True,
+        input_sample_rate=24000,
+        output_sample_rate=24000,
+        block_duration_ms=20,
+        pause_on_playback=True,
+    )
+    session = object()
+    frames = []
+    backend.on_audio_received(lambda who, frame: frames.append((who, frame)))
+    captured = AudioFrame(data=b"\x04\x00" * 480, sample_rate=24000, timestamp_ms=120)
+    for devices.playing in (False, True, False):
+        devices.receive(session, captured)
+    assert frames[0] == frames[2] == (session, captured)
+    who, quiet = frames[1]
+    assert who is session and quiet.timestamp_ms == 120 and quiet.sample_rate == 24000
+    assert quiet.data == bytes(len(captured.data))
+    assert devices.backend_kwargs["passthrough"] is False  # the separate relay owns it

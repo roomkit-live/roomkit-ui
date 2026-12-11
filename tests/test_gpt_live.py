@@ -180,7 +180,10 @@ def test_gpt_live_combos_come_from_its_catalogs_and_round_trip(section):
     assert "brise" in voices and "sillage" in voices  # its French voices (roomkit 0.116)
     assert fields.model.findText("gpt-live-1.1") >= 0
     assert fields.model.findText("gpt-live-1") >= 0
+    assert not fields.half_duplex.isChecked()
+    fields.half_duplex.setChecked(True)
     out = page.get_settings()
+    assert section(**out)._gpt_live.half_duplex.isChecked()
     assert out["provider"] == "openai_live"
     assert out["openai_live_voice"] == "cedar"
     assert out["openai_live_model"] == "gpt-live-1.1"

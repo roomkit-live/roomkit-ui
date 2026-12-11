@@ -102,10 +102,11 @@ class ToolMixin:
             self._base_system_prompt += (
                 "\n\nWhen delegating coding work, ask the agent to put its findings and blockers "
                 "first. When its result arrives, answer the user's original request "
-                "in your own words and in their language. Lead with the outcome and what it "
+                "in your own words and in their language. Start with the finding and what it "
                 "means for them. If a completed report is truncated, use task_status for that "
                 "task when you need the rest. Mention incomplete work explicitly. Give "
-                "technical details when requested. In voice, keep the initial summary short."
+                "technical details when requested. In voice, give the finding directly in one or "
+                "two spoken sentences. Omit report headings, Markdown and acknowledgements."
             )
         if voice_note:
             self._base_system_prompt = f"{self._base_system_prompt}\n\n{voice_note}"

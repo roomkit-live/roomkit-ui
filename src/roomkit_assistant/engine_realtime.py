@@ -36,7 +36,7 @@ from roomkit_assistant.missing_key import MissingKeyError
 from roomkit_assistant.realtime_providers import (
     build_provider_config,
     build_realtime_provider,
-    deepgram_half_duplex,
+    pause_listening_during_playback,
     realtime_sample_rate,
     transport_audio_profile,
 )
@@ -99,15 +99,15 @@ class RealtimeMixin:
         try:
             provider_name = settings.get("provider", "gemini")
             system_prompt = self._compose_session_prompt(settings)  # type: ignore[attr-defined]
-            # Half-duplex (Deepgram escape hatch): the mic is muted while the
+            # Half-duplex: the mic is muted while the
             # agent speaks, so there is no echo to cancel — no AEC, and its
             # absence arms the playback gate (see _build_realtime_media).
             aec_mode = settings.get("aec_mode", "webrtc")
             if self._find_call(settings):  # type: ignore[attr-defined]
-                # The voice goes into the call, never the speakers: no echo to cancel.
+                # The call backend handles its own microphone and local monitor.
                 aec_mode = "none"
-            elif deepgram_half_duplex(provider_name, settings):
-                logger.info("Deepgram half-duplex: mic muted during playback, AEC skipped")
+            elif pause_listening_during_playback(provider_name, settings):
+                logger.info("%s: listening paused during playback", provider_name)
                 aec_mode = "none"
             denoise_mode = settings.get("denoise", "none")
             if denoise_mode != "none":
@@ -263,6 +263,7 @@ class RealtimeMixin:
                 settings,
                 self._call_apps,
                 relayed=self._call_relayed,
+                pause_on_playback=pause_listening_during_playback(provider_name, settings),
                 input_sample_rate=sample_rate,
                 output_sample_rate=sample_rate,
                 block_duration_ms=_BLOCK_MS,
