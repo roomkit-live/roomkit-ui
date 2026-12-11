@@ -22,6 +22,7 @@ import inspect
 import logging
 import weakref
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -185,6 +186,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
     attitude_changed = Signal(str)  # attitude name (empty string = cleared)
     speaker_named = Signal(str, str)  # voice ("Speaker A"), what it is called now
     acp_permission = Signal(object)
+    summary_progress = Signal(str, str, str)  # room, delegated task id, reply phase
     text_followup = Signal(str, str)  # room, assistant commentary on a proactive delivery
     acp_activity = Signal(object)  # ACPTask from the application's workers
     acp_result = Signal(str, str, str, str)  # room, project, status, output
@@ -770,7 +772,11 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
                 from roomkit_assistant.acp_agents import ACPAgents
 
                 self._acp = ACPAgents(
-                    kit, self.acp_permission.emit, self.acp_result.emit, self.acp_activity.emit
+                    kit,
+                    self.acp_permission.emit,
+                    self.acp_result.emit,
+                    self.acp_activity.emit,
+                    partial(self._safe_emit, self.summary_progress),
                 )
             if self._acp is not None:
                 session.acp = self._acp

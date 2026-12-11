@@ -2,22 +2,87 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from roomkit_assistant.acp_result import AgentResult
 from roomkit_assistant.icons import svg_icon
 from roomkit_assistant.theme import colors
 from roomkit_assistant.theme_live import bind_theme, themed_style
 from roomkit_assistant.widgets.chat_bubble import ChatBubble
-from roomkit_assistant.widgets.tool_activity import ElidedLabel
+from roomkit_assistant.widgets.tool_activity import ActivityIcon, ElidedLabel
 
 _STATES = {
     "completed": ("Task completed", "check", "ACCENT_GREEN"),
     "failed": ("Task failed", "x-mark", "ACCENT_RED"),
     "cancelled": ("Task cancelled", "stop", "TEXT_SECONDARY"),
 }
+
+
+class SummaryIndicator(QWidget):
+    """Transient feedback above the composer, shared by concurrent summaries in this room."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._preparing: set[str] = set()
+        self._awaiting_voice: set[str] = set()
+        # A Live provider may accept an instruction without opening a voice turn.
+        self._voice_timer = QTimer(self)
+        self._voice_timer.setSingleShot(True)
+        self._voice_timer.setInterval(30_000)
+        self._voice_timer.timeout.connect(self.voice_reply)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(12, 4, 12, 4)
+        layout.setSpacing(7)
+        layout.addWidget(ActivityIcon(self))
+        self.label = QLabel()
+        self.label.setWordWrap(True)
+        layout.addWidget(self.label, 1)
+        themed_style(
+            self.label, lambda c: f"color: {c['TEXT_SECONDARY']}; background: transparent;"
+        )
+        self.hide()
+
+    def update_task(self, task: str, phase: str) -> None:
+        if phase == "preparing":
+            self._preparing.add(task)
+        elif phase == "awaiting_voice":
+            if task not in self._preparing:
+                return  # The room closed while the provider accepted the instruction.
+            self._preparing.remove(task)
+            self._awaiting_voice.add(task)
+            self._voice_timer.start()
+        else:
+            self._preparing.discard(task)
+            self._awaiting_voice.discard(task)
+        self._refresh()
+
+    def voice_audio(self, level: float) -> None:
+        if self._awaiting_voice and level > 0:
+            self.voice_reply()
+
+    def voice_reply(self) -> None:
+        if self._awaiting_voice:
+            self._awaiting_voice.clear()
+            self._refresh()
+
+    def clear(self) -> None:
+        self._preparing.clear()
+        self._awaiting_voice.clear()
+        self._refresh()
+
+    def _refresh(self) -> None:
+        if not self._awaiting_voice:
+            self._voice_timer.stop()
+        text = (
+            "Assistant is preparing your summary…"
+            if self._preparing
+            else "Waiting for the assistant to speak…"
+        )
+        self.label.setText(text)
+        self.setAccessibleName(text)
+        self.setVisible(bool(self._preparing or self._awaiting_voice))
 
 
 class AgentResultBubble(ChatBubble):

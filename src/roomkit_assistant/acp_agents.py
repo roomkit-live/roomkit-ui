@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from typing import Any
 
-from roomkit import ACPChannel, StdioACPTransport, WaitForIdle
+from roomkit import ACPChannel, DeliveryContext, DeliveryOutcome, StdioACPTransport, WaitForIdle
 from roomkit.models import HookExecution, HookTrigger
 from roomkit.tasks import (
     DelegateHandler,
@@ -70,9 +70,43 @@ class _Permissions(PolicyExternalToolHandler):
         return ToolDecision(approved=await permission.future)
 
 
+class _SummaryDelivery(WaitForIdle):
+    """Observe the requesting assistant's turn, including time spent waiting for voice idle."""
+
+    def __init__(
+        self, workers: Collection[str], progress: Callable[[str, str, str], None]
+    ) -> None:
+        super().__init__()
+        self.workers = workers
+        self.progress = progress
+
+    async def deliver(self, ctx: DeliveryContext) -> DeliveryOutcome:
+        meta = ctx.metadata or {}
+        task = meta.get("task_id")
+        agent = meta.get("agent_id")
+        if not (
+            ctx.instruction
+            and isinstance(task, str)
+            and isinstance(agent, str)
+            and agent in self.workers
+        ):
+            return await super().deliver(ctx)
+        self.progress(ctx.room_id, task, "preparing")
+        phase = "finished"
+        try:
+            outcome = await super().deliver(ctx)
+            # Text and TTS return when the assistant's turn settles. Live
+            # returns as soon as its provider accepts the instruction.
+            if ctx.session_id and outcome.status == "sent":
+                phase = "awaiting_voice"
+            return outcome
+        finally:
+            self.progress(ctx.room_id, task, phase)
+
+
 class _ProjectDelegation(DelegateHandler):
-    def __init__(self, kit: Any, room: str) -> None:
-        super().__init__(kit, delivery_strategy=WaitForIdle())
+    def __init__(self, kit: Any, room: str, delivery: _SummaryDelivery) -> None:
+        super().__init__(kit, delivery_strategy=delivery)
         self.room = room
 
     async def handle(self, room_id: str, calling_agent_id: str, arguments: dict) -> dict:
@@ -154,11 +188,13 @@ class ACPAgents:
         ask: Callable[[ACPPermission], None],
         completed: Callable[[str, str, str, str], None],
         activity: Callable[[ACPTask], None],
+        summary_progress: Callable[[str, str, str], None],
     ) -> None:
         self.kit = kit
         self.ask = ask
         self.activity = activity
         self.workers: dict[str, _ProjectTransport] = {}
+        self.delivery = _SummaryDelivery(self.workers.keys(), summary_progress)
         self.running: dict[str, ACPTask] = {}
         self.finished_models: dict[str, list[dict]] = {}
         self.idle = asyncio.Event()
@@ -287,7 +323,7 @@ class ACPAgents:
     ) -> dict:
         tool = build_delegate_tool(list(targets))
         tool.parameters["properties"].pop("share_channels", None)
-        handler = _ProjectDelegation(self.kit, room)
+        handler = _ProjectDelegation(self.kit, room, self.delivery)
         if realtime:
             setup_realtime_delegation(channel, handler, tool=tool)
         else:

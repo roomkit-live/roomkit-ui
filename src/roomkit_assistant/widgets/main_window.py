@@ -25,6 +25,7 @@ from roomkit_assistant.tool_events import ToolCall, ToolResult
 from roomkit_assistant.update_check import update_service
 from roomkit_assistant.widgets.acp_permission import ACPPermissions
 from roomkit_assistant.widgets.agent_activity import AgentActivity, AgentActivityButton
+from roomkit_assistant.widgets.agent_result import SummaryIndicator
 from roomkit_assistant.widgets.chat_view import ChatView
 from roomkit_assistant.widgets.composer_dictation import ComposerDictation
 from roomkit_assistant.widgets.conversation_composer import ConversationComposer
@@ -109,10 +110,11 @@ class MainWindow(QMainWindow):
         root.addWidget(self._vu)
 
         # ── Composer ──
+        self._summary_indicator = SummaryIndicator()
         self._activity_link = AgentActivityButton()
         self._acp_permissions = ACPPermissions()
         self._controls = ConversationComposer(
-            above_input=(self._activity_link, self._acp_permissions)
+            above_input=(self._activity_link, self._summary_indicator, self._acp_permissions)
         )
         root.addWidget(self._controls)
         self._start_pending = False
@@ -168,6 +170,8 @@ class MainWindow(QMainWindow):
         self._engine.acp_permission.connect(self._acp_permissions.ask)
         self._engine.acp_activity.connect(self._agent_activity.update_task)
         self._engine.acp_result.connect(self._history.agent_result)
+        self._engine.summary_progress.connect(self._on_summary_progress)
+        self._engine.speaker_audio_level.connect(self._summary_indicator.voice_audio)
         self._engine.text_followup.connect(self._history.assistant_followup)
         self._chat.speaker_clicked.connect(self._ask_voice_name)
 
@@ -434,6 +438,7 @@ class MainWindow(QMainWindow):
             self._history.suggest_title(ended=True)
             self._info_bar.show()
         elif state in (EngineState.IDLE, EngineState.ERROR):
+            self._summary_indicator.clear()
             self._conversation_stack.setCurrentWidget(self._chat)
             has_conversation = bool(self._chat.snapshot())
             self._chat.end_session()
@@ -459,6 +464,15 @@ class MainWindow(QMainWindow):
             self._vu.stop()
         self._header.set_details_available(bool(self._history.saved_details()))
 
+    def _on_summary_progress(self, room: str, task: str, phase: str) -> None:
+        thread = self._history.current
+        if (
+            thread
+            and thread.id == room
+            and self._engine.state not in (EngineState.IDLE, EngineState.ERROR)
+        ):
+            self._summary_indicator.update_task(task, phase)
+
     def _on_transcription(
         self, text: str, role: str, is_final: bool, speaker_name: str = ""
     ) -> None:
@@ -471,6 +485,8 @@ class MainWindow(QMainWindow):
         if self._engine.is_text and role == "assistant":
             self._chat.add_text_reply(text, is_final)
         else:
+            if role == "assistant" and text:
+                self._summary_indicator.voice_reply()
             self._chat.add_transcription(text, role, is_final, speaker_name)
         self._history.changed()
         if is_final:
@@ -672,6 +688,7 @@ class MainWindow(QMainWindow):
         self._history.changed()
 
     def _on_error(self, msg: str) -> None:
+        self._summary_indicator.voice_reply()
         logger.error("Engine error: %s", msg)
         self._chat.add_error(msg)
 

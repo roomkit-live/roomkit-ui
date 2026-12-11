@@ -94,7 +94,14 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
         if task.last_action == "read README.md":
             step_reported.set()
 
-    workers = ACPAgents(kit, questions.put_nowait, lambda *args: results.put_nowait(args), update)
+    progress = []
+    workers = ACPAgents(
+        kit,
+        questions.put_nowait,
+        lambda *args: results.put_nowait(args),
+        update,
+        lambda *args: progress.append(args),
+    )
     try:
         session = SessionKit(kit)
         session.acp = workers
@@ -153,6 +160,7 @@ async def test_delegation_returns_to_its_room_after_hangup(tmp_path, monkeypatch
             "completed",
             "allow" if allow else "deny",
         )
+        assert not progress
         assert not next_model.calls
         assert not workers.running
         assert workers.models_in("original")[0]["model_at_start"] == "other-model"
@@ -184,6 +192,8 @@ async def test_realtime_returns_to_the_requesting_session(qapp, tmp_path, monkey
     results = asyncio.Queue()
     engine.acp_permission.connect(questions.put_nowait)
     engine.acp_result.connect(lambda *args: results.put_nowait(args))
+    phases = []
+    engine.summary_progress.connect(lambda *args: phases.append(args))
 
     async def call(name, args):
         await provider.simulate_tool_call(voice, name, name, args)
@@ -226,6 +236,8 @@ async def test_realtime_returns_to_the_requesting_session(qapp, tmp_path, monkey
             await provider.simulate_response_start(voice)
             await provider.simulate_response_end(voice)
             await until(lambda: any("worker_output" in row[1] for row in provider.injected_texts))
+            await until(lambda: (room, task_id, "awaiting_voice") in phases)
+            assert phases == [(room, task_id, "preparing"), (room, task_id, "awaiting_voice")]
             (injection,) = [row for row in provider.injected_texts if "worker_output" in row[1]]
             assert (
                 injection[0] == voice.id and "allow" in injection[1] and injection[2] == "system"
@@ -318,12 +330,42 @@ def test_empty_agent_result_is_just_a_status_header(qtbot):
     assert card._label.isHidden() and card.accessibleName() == "Task completed · dev"
 
 
-@pytest.mark.parametrize("streaming", [True, False])
+def test_summary_feedback_tracks_overlapping_reports_and_live_silence(qtbot):
+    from roomkit_assistant.widgets.agent_result import SummaryIndicator
+
+    indicator = SummaryIndicator()
+    qtbot.addWidget(indicator)
+    indicator.update_task("a", "preparing")
+    indicator.update_task("b", "preparing")
+    indicator.update_task("a", "finished")
+    assert indicator.isVisible()
+    indicator.update_task("b", "awaiting_voice")
+    assert indicator.accessibleName() == "Waiting for the assistant to speak…"
+    indicator.voice_audio(0.0)
+    assert indicator.isVisible()
+    indicator.update_task("c", "preparing")
+    indicator.voice_audio(0.2)
+    assert indicator.isVisible()  # The second report is still being prepared.
+    indicator.update_task("c", "finished")
+    assert indicator.isHidden()
+
+    indicator._voice_timer.setInterval(1)
+    indicator.update_task("d", "preparing")
+    indicator.update_task("d", "awaiting_voice")
+    qtbot.waitUntil(indicator.isHidden)
+    indicator.update_task("e", "preparing")
+    indicator.clear()
+    indicator.update_task("e", "awaiting_voice")
+    assert indicator.isHidden()
+
+
+@pytest.mark.parametrize("streaming, interrupted", [(True, False), (False, False), (True, True)])
 async def test_text_assistant_comments_on_the_worker_result_between_turns(
-    qtbot, tmp_path, monkeypatch, streaming
+    qtbot, tmp_path, monkeypatch, streaming, interrupted
 ):
     from unittest.mock import AsyncMock
 
+    from roomkit import HookResult, HookTrigger
     from vc_harness import until
 
     from roomkit_assistant.engine_state import EngineState
@@ -371,7 +413,32 @@ async def test_text_assistant_comments_on_the_worker_result_between_turns(
         await engine.start(settings, text="Vérifie la documentation", conversation_id=room)
         approval = await asyncio.wait_for(questions.get(), 5)
         assert engine.state == EngineState.READY
+        indicator = window._summary_indicator
+        assert indicator.isHidden()
+        generating, release = asyncio.Event(), asyncio.Event()
+
+        @engine._kit.hook(HookTrigger.BEFORE_AI_GENERATION)
+        async def pause_summary(_event, _context):
+            generating.set()
+            await release.wait()
+            return HookResult.block("Summary interrupted") if interrupted else HookResult.allow()
+
         approval.answer(True)
+        try:
+            await asyncio.wait_for(generating.wait(), 5)
+            assert not indicator.isHidden()
+            assert indicator.accessibleName() == "Assistant is preparing your summary…"
+            assert summary not in [e["text"] for e in window._chat.snapshot()]
+            assert engine.state == EngineState.READY
+            window._chat.set_text_pending(True)
+            window._chat.finish_text_turn()
+            assert not indicator.isHidden()
+        finally:
+            release.set()
+        await until(indicator.isHidden)
+        if interrupted:
+            assert summary not in [e["text"] for e in window._chat.snapshot()]
+            return
         await until(lambda: summary in [e["text"] for e in window._chat.snapshot()])
         assert [e["text"] for e in window._chat.snapshot()] == [
             ack,
