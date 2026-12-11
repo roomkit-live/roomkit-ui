@@ -65,7 +65,7 @@ Each released section is the source for that version's GitHub release notes.
 - **RoomKit UI is now roomkit assistant** — the app shows the name "roomkit assistant" and
   writes the brand in lowercase. The package is `roomkit-assistant` on PyPI, its command
   `roomkit-assistant` (`roomkit-ui` still starts it for now), the module
-  `roomkit_assistant`, the Homebrew cask `roomkit-assistant`, the built app
+  `roomkit_assistant`, the built app
   `roomkit assistant.app` (`com.roomkit.assistant`), and the repository
   [roomkit-live/roomkit-assistant](https://github.com/roomkit-live/roomkit-assistant).
   The first start moves what RoomKit UI kept, once: its folder (models, skills, speakers,
@@ -78,8 +78,7 @@ Each released section is the source for that version's GitHub release notes.
   most, then stays where it was. macOS also asks again for the microphone, the camera,
   Accessibility and screen recording. An install made as `roomkit-ui` (uv tool, pipx,
   pip) moves with its next update, and Settings → About shows the two commands that
-  reinstall it under the new name; `brew upgrade` moves the cask. See "Moving from
-  RoomKit UI" in the README.
+  reinstall it under the new name. See "Moving from RoomKit UI" in the README.
 - **The wake phrase is typed, no longer recorded** — write one or more French phrases
   in Settings → Wake Word ("Hey Nova, OK Nova"), download their model (~57 MB, free for
   noncommercial use only) and say one. It replaces the recorded phrase, which is deleted
@@ -206,6 +205,12 @@ Each released section is the source for that version's GitHub release notes.
 - MCP Apps cannot reach this computer through an IPv4 address written as IPv6
   (`[::127.0.0.1]`), and one app no longer keeps another from loading.
 - Typing in the recordings search no longer stops the playback.
+
+### Known limitations
+- The optional `qwen3-tts` extra currently requires dependencies with known
+  security advisories. The core, `[all]` and desktop downloads exclude this extra.
+- The macOS DMG uses an ad hoc signature and lacks Apple notarization.
+  macOS may block the first launch. The Homebrew cask requires notarization.
 
 ## [0.5.0] - 2026-11-29
 

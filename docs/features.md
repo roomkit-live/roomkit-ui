@@ -712,10 +712,9 @@ sequenceDiagram
 - The Voice Channel agent's add-ons (speaking decision, thinking, background work) are
   Voice Channel only: a realtime model takes its own turns. A session ended while a
   background task runs cancels it.
-- The pre-built binaries carry neither Smart Turn, Pocket TTS, Vui nor Qwen3-TTS (outside
-  the `all` extra); install their optional components from source. Their Voice
-  Channel speaks through a cloud TTS. Vui needs Python 3.12 and an NVIDIA GPU, and speaks
-  English only.
+- The pre-built binaries include Smart Turn and use a cloud TTS for Voice Channel.
+  Pocket TTS, Vui and Qwen3-TTS are optional extras for Python installations.
+  Vui needs Python 3.12 and an NVIDIA GPU and speaks English only.
 - Azure MAI-Transcribe, Meta Muse and Gemini STT are not offered for dictation.
 - MCP Apps require QtWebEngine (the tool's activity and text result remain available without it).
 - The main window stays compact; Settings is resizable. History searches conversation

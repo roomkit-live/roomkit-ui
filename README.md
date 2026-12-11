@@ -17,9 +17,11 @@ A native desktop assistant for **text, images and Live voice**, built with [PySi
 [Explore the interface](https://www.roomkit.live/roomkit-ui/) ·
 [Feature guide](docs/features.md) · [Changelog](CHANGELOG.md)
 
-This README and the screenshots describe the current `main` branch. Features under
-**Unreleased** in the changelog are coming in the next release; use a source checkout
-to try them today.
+This README describes `main`. [Run from source](#run-from-source) to try
+**Unreleased** features. The installation commands below use the new package
+name introduced in 0.6.0. While [RoomKit UI 0.5.0](https://github.com/roomkit-live/roomkit-assistant/releases/tag/v0.5.0)
+is the latest release, use `uv tool install --python 3.12 "roomkit-ui[all]"`
+and run `roomkit-ui`.
 
 ## Install with uv (recommended)
 
@@ -32,10 +34,10 @@ uv tool install --python 3.12 "roomkit-assistant[all]"
 roomkit-assistant
 ```
 
-- `[all]` brings every AI backend. Without it you get the core alone (the window, the
-  microphone pipeline, MCP and CLI tools), and add the backends you use, for example
-  `"roomkit-assistant[anthropic,meta-stt,elevenlabs]"`; `roomkit-assistant --doctor` lists
-  what this install carries.
+- `[all]` includes the cloud providers and common local components. The core
+  includes the window, microphone pipeline, MCP and CLI tools. You can select
+  individual backends with `"roomkit-assistant[anthropic,meta-stt,elevenlabs]"`.
+  Run `roomkit-assistant --doctor` to see which components are installed.
 - Four extras stay out of `all`: `qwen3-tts` and `smart-turn` pin conflicting
   `transformers` versions, so take at most one of them (`"roomkit-assistant[all,smart-turn]"`),
   and `pocket-tts` and `vui` pull in torch. `vui` installs on Python 3.12 only:
@@ -70,7 +72,6 @@ to the new name once, and RoomKit UI's settings file stays where it was.
   With pipx: `pipx uninstall roomkit-ui`, then `pipx install "roomkit-assistant[all]"`.
   Uninstall first: both packages install the `roomkit-ui` command, which the new one keeps
   for now beside `roomkit-assistant`.
-- **Homebrew** — `brew upgrade` moves the `roomkit-ui` cask to `roomkit-assistant`.
 - **Downloaded app** — download roomkit assistant from the
   [Releases](https://github.com/roomkit-live/roomkit-assistant/releases) page and start it
   once, then delete `RoomKit UI.app` (or the `RoomKit UI` folder).
@@ -85,25 +86,10 @@ Pre-built binaries are available for macOS, Linux, and Windows on the [Releases]
 
 ### macOS
 
-```bash
-brew install --cask roomkit-live/tap/roomkit-assistant
-```
-
-Apple Silicon, macOS 13 (Ventura) or later. Grant microphone permission when
-prompted on first launch.
-
-The cask is only published for a release whose app is notarized: the build
-workflow checks the DMG with `xcrun stapler validate` and leaves the tap
-untouched otherwise. A release built without the Apple signing credentials
-ships its DMG on the Releases page only.
-
-Downloading the DMG by hand works too. If that build was produced without
-signing credentials, macOS blocks it as unnotarized — clear the quarantine
-attribute before opening it:
-
-```bash
-xattr -cr "roomkit assistant.app"
-```
+The DMG requires Apple silicon and macOS 13 (Ventura) or later. macOS may
+block the first launch of a build without Apple notarization. You can
+[install with uv](#install-with-uv-recommended) independently of the DMG.
+Grant microphone permission when prompted.
 
 ## Features
 
@@ -216,9 +202,11 @@ A plain `pip install roomkit-assistant` installs the core only, with no AI backe
 `qwen3-tts` and `smart-turn` **cannot be installed together** — they pin conflicting
 `transformers` versions (qwen-tts `4.57.3`, Smart Turn `>=5.5`): pick at most one.
 `qwen3-tts`, `pocket-tts` and `vui` also pull torch, several GB (Pocket TTS and Vui take
-the CUDA build on Linux). None of the four is in `all`, so the pre-built binaries carry
-none of them. `vui` installs on Python 3.12
-only (vui-tts refuses 3.13): on another Python, `--doctor` and Settings say so.
+the CUDA build on Linux). The desktop binaries include Smart Turn and exclude
+the three optional voices. `vui` requires Python 3.12.
+
+**Qwen3-TTS** is an optional Python install. Its current dependencies have
+[open security advisories](docs/release-0.6.0.md#qwen3-tts-follow-up).
 
 To see what the current install carries and what completes it:
 
