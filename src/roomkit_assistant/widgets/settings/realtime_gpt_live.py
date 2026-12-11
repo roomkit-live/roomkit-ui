@@ -7,7 +7,9 @@ roomkit's offline catalogs, like the other realtime providers' combos.
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLabel, QWidget
+from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QWidget
+
+from roomkit_assistant.realtime_providers import live_listening_mode
 
 LIVE_MODELS = ["gpt-live-1.1", "gpt-live-1"]  # used only if roomkit's catalog cannot be read
 LIVE_VOICES = ["marin"]
@@ -77,30 +79,33 @@ class GPTLiveFields:
         index = self.backend_effort.findData(settings.get("openai_live_backend_effort", "low"))
         self.backend_effort.setCurrentIndex(max(index, 0))
 
-        self.half_duplex = QCheckBox("Pause listening while the assistant speaks")
-        self.half_duplex.setChecked(bool(settings.get("openai_live_half_duplex")))
+        self.listening = QComboBox()
+        self.listening.addItem("Automatic", "auto")
+        self.listening.addItem("Keep listening", "open")
+        self.listening.addItem("Pause listening", "pause")
+        self.listening.setCurrentIndex(self.listening.findData(live_listening_mode(settings)))
         self.note = QLabel(
-            "Turn this on if the assistant hears its own voice. You can speak again when "
-            "its reply ends. During a joined call this also pauses its listening to the call."
+            "Automatic pauses listening during spoken replies in a joined call to prevent echo. "
+            "With headphones, choose Keep listening to talk over the assistant."
         )
         self.note.setWordWrap(True)
         self.note.setObjectName("settingsHint")
-        self.widgets: list[QWidget] = [self.half_duplex, self.note]
+        self.widgets: list[QWidget] = [self.note]
         for label_text, field in (
             ("Model", self.model),
             ("Voice", self.voice),
             ("Tools Model", self.backend_model),
             ("Tools Effort", self.backend_effort),
+            ("While speaking", self.listening),
         ):
             row_label = QLabel(label_text)
             form.addRow(row_label, field)
             self.widgets += [row_label, field]
-        form.addRow("", self.half_duplex)
         form.addRow("", self.note)
 
     def get_settings(self) -> dict:
         return {
-            "openai_live_half_duplex": self.half_duplex.isChecked(),
+            "openai_live_listening": self.listening.currentData(),
             "openai_live_model": self.model.currentText().strip(),
             "openai_live_voice": self.voice.currentData() or "",
             "openai_live_backend_model": self.backend_model.currentText().strip(),

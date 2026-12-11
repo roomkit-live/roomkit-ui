@@ -18,7 +18,9 @@ Each released section is the source for that version's GitHub release notes.
   one-time permission requests in the app and receive the
   result in the original conversation, even after hangup. Choose the mode per project,
   including Ask, Plan and YOLO in RoomKit Code.
-- GPT-Live can pause listening during playback, including when it joins a call.
+- GPT-Live pauses listening during audible replies by default when it joins a call.
+  Its live captions follow speaker playback. A quiet turn can stay quiet while a
+  coding agent waits for approval.
   Voice transcripts display spoken headings at conversation size and distinguish
   overlapping speech from an interrupted reply.
 - **Licenses of the local models and of third-party software** — each model shows its

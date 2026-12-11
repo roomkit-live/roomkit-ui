@@ -36,7 +36,10 @@ class _PermissionCard(QFrame):
         layout.setContentsMargins(14, 10, 14, 10)
         layout.setSpacing(5)
         header = QHBoxLayout()
-        header.addWidget(ElidedLabel(request.project.label, self), 1)
+        agent = ElidedLabel(f"{request.project.name} is waiting for approval", self)
+        agent.setAccessibleDescription(request.project.label)
+        agent.setToolTip(request.project.label)
+        header.addWidget(agent, 1)
         if task := request.task:
             view = QPushButton("View task ›")
             view.setObjectName("viewTask")
@@ -55,8 +58,10 @@ class _PermissionCard(QFrame):
         has_command = bool(command)
         target = command if has_command else args.get("path") or args.get("file_path")
         if isinstance(target, str) and target:
-            lines = target.splitlines()
-            preview = ElidedLabel(lines[0] + (" …" if len(lines) > 1 else ""), self)
+            # Only the one-line preview is needed on the voice event loop.
+            first = target[:160].splitlines()
+            line = first[0] if first else ""
+            preview = ElidedLabel(line + (" …" if len(line) < len(target) else ""), self)
             preview.setObjectName("actionPreview")
             preview.setToolTip("")
             layout.addWidget(preview)
@@ -65,15 +70,6 @@ class _PermissionCard(QFrame):
         details.setAccessibleName("Exact action and working folder")
         details.setReadOnly(True)
         details.setMaximumHeight(108)
-        sections = [request.project.folder, request.tool]
-        if has_command:
-            sections.append(command)
-            args = {k: v for k, v in args.items() if k != "command"}
-        if args:
-            sections.append(json.dumps(args, ensure_ascii=False, indent=2))
-        if request.task:
-            sections.append(request.task.instruction)
-        details.setPlainText("\n\n".join(sections))
         layout.addWidget(details)
         details.hide()
         actions = QHBoxLayout()
@@ -82,10 +78,23 @@ class _PermissionCard(QFrame):
         toggle.setObjectName("approvalDetails")
         self.setFocusProxy(toggle)
         toggle.setCheckable(True)
-        toggle.toggled.connect(details.setVisible)
-        toggle.toggled.connect(
-            lambda open_: toggle.setText(f"Hide {noun}" if open_ else f"Show {noun}")
-        )
+
+        def show_details(open_: bool) -> None:
+            if open_ and details.document().isEmpty():
+                sections = [request.project.folder, request.tool]
+                other = args
+                if has_command:
+                    sections.append(command)
+                    other = {k: v for k, v in args.items() if k != "command"}
+                if other:
+                    sections.append(json.dumps(other, ensure_ascii=False, indent=2))
+                if request.task:
+                    sections.append(request.task.instruction)
+                details.setPlainText("\n\n".join(sections))
+            details.setVisible(open_)
+            toggle.setText(f"Hide {noun}" if open_ else f"Show {noun}")
+
+        toggle.toggled.connect(show_details)
         actions.addWidget(toggle)
         actions.addStretch()
         for label, approved in (("Deny", False), ("Allow once", True)):

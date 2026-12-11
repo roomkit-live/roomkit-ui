@@ -95,11 +95,22 @@ def _deepgram_listen_stage(settings: dict) -> tuple[str, str | None, str | None]
     return model, version, language
 
 
-def pause_listening_during_playback(provider_name: str, settings: dict) -> bool:
-    """The local playback gate selected for this realtime provider."""
+def live_listening_mode(settings: dict) -> str:
+    mode = settings.get("openai_live_listening")
+    if mode in ("auto", "open", "pause"):
+        return str(mode)
+    return "pause" if settings.get("openai_live_half_duplex") else "auto"
+
+
+def pause_listening_during_playback(
+    provider_name: str, settings: dict, *, joined_call: bool = False, aec_available: bool = True
+) -> bool:
     if provider_name == "deepgram":
         return bool(settings.get("deepgram_agent_half_duplex"))
-    return provider_name == "openai_live" and bool(settings.get("openai_live_half_duplex"))
+    if provider_name == "openai_live":
+        mode = live_listening_mode(settings)
+        return mode == "pause" or (mode == "auto" and (joined_call or not aec_available))
+    return False
 
 
 def transport_audio_profile(

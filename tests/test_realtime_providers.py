@@ -118,6 +118,15 @@ def test_half_duplex_is_per_provider_and_defaults_off():
     assert pause_listening_during_playback("openai_live", {"openai_live_half_duplex": True})
     assert not pause_listening_during_playback("openai_live", {"deepgram_agent_half_duplex": True})
     assert not pause_listening_during_playback("deepgram", {"openai_live_half_duplex": True})
+    assert pause_listening_during_playback("openai_live", {}, joined_call=True)
+    assert not pause_listening_during_playback("openai_live", {})
+    assert pause_listening_during_playback("openai_live", {}, aec_available=False)
+    assert not pause_listening_during_playback(
+        "openai_live", {"openai_live_listening": "open"}, aec_available=False
+    )
+    assert not pause_listening_during_playback(
+        "openai_live", {"openai_live_listening": "open"}, joined_call=True
+    )
     assert pause_listening_during_playback("deepgram", {}) is False
     assert (
         pause_listening_during_playback("deepgram", {"deepgram_agent_half_duplex": True}) is True

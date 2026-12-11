@@ -101,7 +101,9 @@ class ToolMixin:
         if acp_projects(settings):
             self._base_system_prompt += (
                 "\n\nWhen delegating coding work, ask the agent to put its findings and blockers "
-                "first. When its result arrives, answer the user's original request "
+                "first. While the worker runs or waits for approval, continue the current "
+                "conversation and respond to new requests. When its result arrives, answer "
+                "the user's original request "
                 "in your own words and in their language. Start with the finding and what it "
                 "means for them. If a completed report is truncated, use task_status for that "
                 "task when you need the rest. Mention incomplete work explicitly. Give "

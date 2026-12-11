@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable, Collection, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, replace
@@ -22,6 +23,8 @@ from roomkit_assistant.acp_model import AgentModel, code_state_env, configure_se
 from roomkit_assistant.acp_projects import ACPProject, accept_auth_status, action_summary
 from roomkit_assistant.cleanup import app_sockets, registered_fds
 from roomkit_assistant.cli_exec import search_path
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -67,7 +70,16 @@ class _Permissions(PolicyExternalToolHandler):
             self.project, tool_name, tool_input, asyncio.get_running_loop().create_future()
         )
         self.ask(permission, kwargs.get("room_id", ""))
-        return ToolDecision(approved=await permission.future)
+        task_id = permission.task.id if permission.task else "unknown"
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        logger.info("ACP task %s waiting for approval", task_id)
+        try:
+            return ToolDecision(approved=await permission.future)
+        finally:
+            logger.info(
+                "ACP task %s left approval wait after %.2f s", task_id, loop.time() - started
+            )
 
 
 class _SummaryDelivery(WaitForIdle):

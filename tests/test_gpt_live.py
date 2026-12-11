@@ -180,10 +180,11 @@ def test_gpt_live_combos_come_from_its_catalogs_and_round_trip(section):
     assert "brise" in voices and "sillage" in voices  # its French voices (roomkit 0.116)
     assert fields.model.findText("gpt-live-1.1") >= 0
     assert fields.model.findText("gpt-live-1") >= 0
-    assert not fields.half_duplex.isChecked()
-    fields.half_duplex.setChecked(True)
+    assert fields.listening.currentData() == "auto"
+    fields.listening.setCurrentIndex(fields.listening.findData("open"))
     out = page.get_settings()
-    assert section(**out)._gpt_live.half_duplex.isChecked()
+    assert section(**out)._gpt_live.listening.currentData() == "open"
+    assert section(openai_live_half_duplex=True)._gpt_live.listening.currentData() == "pause"
     assert out["provider"] == "openai_live"
     assert out["openai_live_voice"] == "cedar"
     assert out["openai_live_model"] == "gpt-live-1.1"
@@ -200,3 +201,32 @@ def test_the_builds_bundle_tiktokens_encoding_plugin():
     assert importlib.util.find_spec("tiktoken_ext.openai_public") is not None
     script = (ROOT / "scripts" / "build_app.sh").read_text()
     assert re.search(r"--hidden-import=tiktoken_ext\.openai_public\b", script)
+
+
+@pytest.mark.parametrize("full_duplex", [False, True])
+async def test_watchdog_respects_the_live_providers_turn_taking(qapp, monkeypatch, full_duplex):
+    from roomkit.voice.realtime import MockRealtimeProvider
+
+    from roomkit_assistant.engine import Engine
+    from roomkit_assistant.engine_realtime import _RealtimeMedia
+    from roomkit_assistant.engine_state import EngineState
+
+    engine = Engine()
+    media = _RealtimeMedia(
+        MockRealtimeProvider(full_duplex=full_duplex),
+        "test",
+        "test",
+        MockRealtimeTransport(),
+        None,
+        None,
+        24000,
+    )
+    monkeypatch.setattr(engine, "_build_realtime_media", lambda *_: media)
+    try:
+        await engine.start(
+            {"provider": "openai_live", "aec_mode": "none", "conversation_memory": False}
+        )
+        assert engine.state == EngineState.ACTIVE
+        assert engine._watchdog._timer.isActive() is (not full_duplex)
+    finally:
+        await engine.shutdown()

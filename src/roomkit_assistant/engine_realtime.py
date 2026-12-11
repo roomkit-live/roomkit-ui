@@ -15,7 +15,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from roomkit_assistant.call_mode import build_call_backend, call_notice
 from roomkit_assistant.engine_audio import (
@@ -43,6 +43,9 @@ from roomkit_assistant.realtime_providers import (
 from roomkit_assistant.session_ending import session_ending
 from roomkit_assistant.session_models import realtime_models
 from roomkit_assistant.toolset import ToolSet, tool_search_options
+
+if TYPE_CHECKING:
+    from roomkit_assistant.live_playback import LivePlayback
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +75,7 @@ class _RealtimeMedia:
     sample_rate: int
     # What GPT-Live is told of its backend's tools: filled in with the attempt's.
     backend_tools: list[str] = field(default_factory=list)
+    playback: LivePlayback | None = None
 
 
 class RealtimeMixin:
@@ -129,7 +133,13 @@ class RealtimeMixin:
             # included): said once, in whichever session opens first.
             for notice in take_model_notices():
                 self.session_notice.emit(notice)  # type: ignore[attr-defined]
-            notify_missing_aec(aec_mode, media.aec, self.session_notice.emit)  # type: ignore[attr-defined]
+            notify_missing_aec(
+                aec_mode,
+                media.aec,
+                self.session_notice.emit,  # type: ignore[attr-defined]
+                pause_on_playback=provider_name != "openai_live"
+                or pause_listening_during_playback(provider_name, settings, aec_available=False),
+            )
             if self._call_apps:
                 self.session_notice.emit(call_notice(self._call_apps))  # type: ignore[attr-defined]
 
@@ -159,16 +169,21 @@ class RealtimeMixin:
                 skills=skills_registry,
             )
 
+            full_duplex = bool(getattr(media.provider, "full_duplex", False))
             register_realtime_hooks(
                 self._session_kit,  # type: ignore[attr-defined]
                 self,
-                full_duplex=bool(getattr(media.provider, "full_duplex", False)),
+                full_duplex=full_duplex,
+                playback=media.playback,
             )
 
             self._spk_rms_queue.clear()  # type: ignore[attr-defined]
             self._spk_timer.start()  # type: ignore[attr-defined]
             self._pending_tool_calls = 0  # type: ignore[attr-defined]
-            self._watchdog.start()  # type: ignore[attr-defined]
+            # A full-duplex provider can choose to listen in silence. A mic-level
+            # timeout injected repeated "I’m listening" responses into real calls.
+            if not full_duplex:
+                self._watchdog.start()  # type: ignore[attr-defined]
 
             self._enter_active()  # type: ignore[attr-defined]
 
@@ -185,6 +200,8 @@ class RealtimeMixin:
                     voice=media.voice,
                     settings=settings,
                     provider_config=provider_config,
+                    joined_call=bool(self._call_apps),  # type: ignore[attr-defined]
+                    aec_available=media.aec is not None,
                 ),
             )
 
@@ -258,23 +275,45 @@ class RealtimeMixin:
         # makes the pipeline skip its own stage.  No AEC at all arms the
         # playback gate (half-duplex).
         source = usable_capture_source(getattr(self, "_capture_source", None), sample_rate)
+        playback = None
+        if provider_name == "openai_live":
+            from roomkit_assistant.live_playback import LivePlayback
+
+            playback = LivePlayback()
+            provider.on_response_start(playback.start_reply)
+            provider.on_audio(playback.received)
         if self._call_apps:
             transport = build_call_backend(
                 settings,
                 self._call_apps,
                 relayed=self._call_relayed,
-                pause_on_playback=pause_listening_during_playback(provider_name, settings),
+                pause_on_playback=pause_listening_during_playback(
+                    provider_name, settings, joined_call=True
+                ),
+                playback=playback,
                 input_sample_rate=sample_rate,
                 output_sample_rate=sample_rate,
                 block_duration_ms=_BLOCK_MS,
                 source=source,
             )
         else:
-            transport = LocalAudioBackend(
+            local: Callable[..., LocalAudioBackend] = LocalAudioBackend
+            local_options: dict = {"mute_mic_during_playback": aec is None}
+            if playback is not None:
+                from roomkit_assistant.live_local import LiveLocalBackend
+
+                local = LiveLocalBackend
+                local_options = {
+                    "playback": playback,
+                    "pause_on_playback": pause_listening_during_playback(
+                        provider_name, settings, aec_available=aec is not None
+                    ),
+                }
+            transport = local(
                 input_sample_rate=sample_rate,
                 output_sample_rate=sample_rate,
                 block_duration_ms=_BLOCK_MS,
-                mute_mic_during_playback=aec is None,
+                **local_options,
                 rt_prebuffer_ms=prebuffer_ms,
                 input_device=settings.get("input_device"),
                 output_device=settings.get("output_device"),
@@ -295,7 +334,7 @@ class RealtimeMixin:
         )
         self._register_callbacks(provider, transport)  # type: ignore[attr-defined]
         return _RealtimeMedia(
-            provider, voice, model, transport, pipeline, aec, sample_rate, backend_tools
+            provider, voice, model, transport, pipeline, aec, sample_rate, backend_tools, playback
         )
 
     async def _open_realtime_session(

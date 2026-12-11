@@ -263,7 +263,8 @@ _DEFAULTS = {
     # OpenAI GPT-Live (roomkit 0.70+, full-duplex): the live model talks, a backend
     # model OpenAI hosts reasons and calls the tools
     "openai_live_model": "gpt-live-1.1",  # roomkit's default since 0.116
-    "openai_live_half_duplex": False,
+    "openai_live_half_duplex": False,  # Legacy playback preference
+    "openai_live_listening": "",
     "openai_live_voice": "marin",
     "openai_live_backend_model": "gpt-6.1-terra",
     "openai_live_backend_effort": "low",  # low | medium | high

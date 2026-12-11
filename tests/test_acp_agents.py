@@ -190,6 +190,7 @@ async def test_realtime_returns_to_the_requesting_session(qapp, tmp_path, monkey
 
     from roomkit_assistant.acp_model import MODEL_TOOL
     from roomkit_assistant.engine import Engine
+    from roomkit_assistant.hooks import register_realtime_hooks
 
     script = tmp_path / "peer.py"
     script.write_text(PEER)
@@ -210,11 +211,12 @@ async def test_realtime_returns_to_the_requesting_session(qapp, tmp_path, monkey
         return json.loads(next(row[2] for row in provider.tool_results if row[1] == name))
 
     try:
+        transport = MockRealtimeTransport()
         voice = await engine._start_session(
             RoomKit,
             RealtimeVoiceChannel,
             provider,
-            MockRealtimeTransport(),
+            transport,
             "",
             "mock",
             24000,
@@ -222,11 +224,27 @@ async def test_realtime_returns_to_the_requesting_session(qapp, tmp_path, monkey
             engine._handle_tool_call,
             settings={"conversation_memory": False, "acp_projects": json.dumps([asdict(project)])},
         )
+        transcripts = []
+        engine.transcription.connect(lambda text, role, *_: transcripts.append((role, text)))
+        register_realtime_hooks(engine._session_kit, engine)
         created = await call(
             "delegate_task", {"agent": project.channel_id, "task": "Check the docs"}
         )
         task_id = created["task_id"]
         approval = await asyncio.wait_for(questions.get(), 5)
+        # Leave the permission open through another complete foreground exchange.
+        packet = b"\x04\x01" * 480
+        await transport.simulate_client_audio(voice, packet)
+        await until(lambda: (voice.id, packet) in provider.sent_audio)
+        await provider.simulate_transcription(voice, "Tu m’entends ?", "user", True)
+        await provider.simulate_response_start(voice)
+        await provider.simulate_audio(voice, packet)
+        await provider.simulate_transcription(voice, "Oui.", "assistant", True)
+        await provider.simulate_response_end(voice)
+        await until(lambda: (voice.id, packet) in transport.sent_audio)
+        await until(lambda: ("assistant", "Oui.") in transcripts)
+        assert ("user", "Tu m’entends ?") in transcripts
+        assert not approval.future.done()
         models = await call("coding_task_models", {})
         assert models[0]["model_at_start"] == "test-model"
         assert models[0]["task_id"] == task_id
@@ -685,7 +703,7 @@ async def test_activity_board_tracks_concurrent_tasks_and_routes_approvals(qtbot
     assert card.request is requests[1]
     assert card.findChild(QLabel, "approvalTitle").text() == "Run a terminal command?"
     source = card.findChild(QPlainTextEdit)
-    assert source.isHidden()
+    assert source.isHidden() and source.document().isEmpty()
     card.findChild(QPushButton, "approvalDetails").click()
     assert source.isVisible() and "git status" in source.toPlainText()
     assert project.folder in source.toPlainText()
