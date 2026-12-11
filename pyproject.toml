@@ -4,8 +4,21 @@ build-backend = "hatchling.build"
 
 [project]
 name = "roomkit-assistant"
-version = "0.5.0"
+version = "0.6.0"
 description = "Voice Assistant — PySide6 desktop app wrapping roomkit"
+license = "MIT"
+readme = { content-type = "text/markdown", text = """
+# roomkit assistant
+
+A desktop assistant for text, images and live voice. Choose cloud or local
+models, bring your own tools, and delegate coding tasks from a conversation.
+
+Install with `uv tool install --python 3.12 "roomkit-assistant[all]"` and run
+`roomkit-assistant`. The app can also be installed using pipx or pip.
+
+[Installation and migration from RoomKit UI](https://github.com/roomkit-live/roomkit-assistant#readme) ·
+[Release notes](https://github.com/roomkit-live/roomkit-assistant/releases)
+""" }
 requires-python = ">=3.12"
 # The core is what it takes to open the window, capture the mic and talk to a
 # provider you have installed.  Every backend beyond that is an extra — see
@@ -19,7 +32,7 @@ dependencies = [
     "qasync>=0.27",
     "roomkit[acp,local-audio,webrtc-aec]>=0.121.0",
     "roomkit-devices[call]==0.2.0 ; sys_platform == 'darwin' and platform_machine == 'arm64'",
-    "mcp>=2.0",
+    "mcp>=2.2.0",
     "markdown-it-py[linkify]>=3.0",
     "httpx>=0.27",
     # Root certificates where the macOS build's OpenSSL has none (ca_bundle).
@@ -92,9 +105,8 @@ smart-turn = ["roomkit[smart-turn]>=0.121.0"]
 # ── Desktop features ──────────────────────────────────────────────────────
 # Global hotkey + system-wide dictation. Needs a local STT model to transcribe.
 dictation = ["roomkit-assistant[local-voice]", "pynput>=1.7"]
-# PySide6-Addons carries QtWebEngine (MCP App web UIs), QtWebChannel (the
-# JSON-RPC bridge) and QtMultimedia (notification sounds, audio-debug preview).
-mcp-apps = ["PySide6-Addons>=6.7"]
+# The metapackage installs WebEngine both before and after Qt 6.12 split it out of Addons.
+mcp-apps = ["PySide6>=6.7"]
 # Still-photo capture from the composer; shares Qt Multimedia with desktop media.
 camera = ["PySide6-Addons>=6.7"]
 # Wake word: sherpa-onnx runs the recognizer that hears the phrase.
@@ -142,6 +154,13 @@ dev = [
     "pytest-qt>=4.4",
 ]
 
+[dependency-groups]
+desktop-build = ["pyinstaller>=6", "Pillow>=13", "CairoSVG>=2.8"]
+
+[project.urls]
+Repository = "https://github.com/roomkit-live/roomkit-assistant"
+Issues = "https://github.com/roomkit-live/roomkit-assistant/issues"
+
 [project.scripts]
 roomkit-assistant = "roomkit_assistant.app:main"
 # The app's former command, kept while installs move to the new name.
@@ -163,6 +182,7 @@ roomkit-devices = { url = "https://github.com/roomkit-live/roomkit-devices/relea
 # at install time.
 conflicts = [
     [{ extra = "smart-turn" }, { extra = "qwen3-tts" }],
+    [{ group = "desktop-build" }, { extra = "qwen3-tts" }],
 ]
 
 # ── Ruff ──────────────────────────────────────────────────────────────────

@@ -69,7 +69,8 @@ def test_number_field_steppers_sit_inside_its_frame(qapp, monkeypatch, tmp_path)
         for button in (up, down):
             assert button.width() > 0 and button.height() > 0
             assert spin.rect().contains(button)
-            assert button.left() > text.right()
+            # Qt 6.12 includes the shared frame edge in both subcontrol rects.
+            assert button.left() >= text.right()
         assert up.bottom() <= down.top()
     finally:
         shiboken6.delete(dialog)

@@ -22,12 +22,7 @@ cd "$(dirname "$0")/.."
 # pull GBs of torch.  transformers loads WhisperFeatureExtractor
 # lazily, hence its modules among the hidden imports below.
 echo "==> Installing dependencies..."
-if command -v uv &>/dev/null; then
-    uv sync --extra all --extra smart-turn
-    uv pip install pyinstaller
-else
-    pip install -e ".[dev]"
-fi
+uv sync --locked --group desktop-build --extra all --extra smart-turn
 
 # OS-specific separator for --add-data
 SEP=":"
@@ -44,12 +39,12 @@ elif [[ "$OSTYPE" == "linux"* ]]; then
 fi
 
 echo "==> Collecting third-party notices..."
-uv run python scripts/write_notices.py
+uv run --no-sync python scripts/write_notices.py
 
 echo "==> Running PyInstaller..."
 # The same flags as both build steps of .github/workflows/build.yml — the
 # release builds; tests/test_build_flags.py fails when they drift.
-uv run pyinstaller \
+uv run --no-sync pyinstaller \
     --name "roomkit assistant" \
     --noconfirm \
     --clean \

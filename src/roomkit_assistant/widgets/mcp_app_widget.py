@@ -10,8 +10,8 @@ MCP Apps expect to run inside an iframe and communicate with the host via
 
 1. A lightweight ``http://127.0.0.1`` server hosts the wrapper and app HTML
    (``file://`` origins break ES-module width measurement in Chromium).
-2. The wrapper loads ``qrc:///qtwebchannel/qwebchannel.js`` (Qt-provided)
-   and contains the bridge script connecting ``QWebChannel`` ↔ ``postMessage``.
+2. The host injects Qt's WebChannel client into the wrapper's main frame.
+   The wrapper connects ``QWebChannel`` to ``postMessage``.
 3. The MCP App HTML is loaded inside an ``<iframe>`` in the wrapper.
 4. ``postMessage`` between the iframe and wrapper works natively; the wrapper
    forwards messages to/from the Python ``MCPAppBridge`` via ``QWebChannel``.
@@ -23,7 +23,7 @@ import logging
 import secrets
 from typing import Any
 
-from PySide6.QtCore import QUrl, Signal
+from PySide6.QtCore import QFile, QIODevice, QUrl, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QDialog, QFrame, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 # Try importing WebEngine — it's an optional heavy dependency.
 try:
     from PySide6.QtWebChannel import QWebChannel
-    from PySide6.QtWebEngineCore import QWebEngineProfile
+    from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEngineScript
     from PySide6.QtWebEngineWidgets import QWebEngineView
 
     from roomkit_assistant.widgets.mcp_app_web import (
@@ -152,6 +152,19 @@ class MCPAppWidget(QFrame):
         self._request_interceptor = AppRequestInterceptor(self)
         profile.setUrlRequestInterceptor(self._request_interceptor)
         page = AppPage(profile, self)
+        # Qt 6.12 blocks HTTP pages from loading qrc: scripts. Only the host
+        # document needs the trusted WebChannel client, before its inline JS runs.
+        resource = QFile(":/qtwebchannel/qwebchannel.js")
+        if not resource.open(QIODevice.ReadOnly):
+            raise RuntimeError("Qt WebChannel client is unavailable")
+        script = QWebEngineScript()
+        script.setName("Qt WebChannel")
+        script.setSourceCode(bytes(resource.readAll().data()).decode("utf-8"))
+        resource.close()
+        script.setInjectionPoint(QWebEngineScript.DocumentCreation)
+        script.setWorldId(QWebEngineScript.MainWorld)
+        script.setRunsOnSubFrames(False)
+        page.scripts().insert(script)
         self._page = page
         page.js_error.connect(self._on_js_error)
 

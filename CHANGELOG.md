@@ -19,6 +19,7 @@ Each released section is the source for that version's GitHub release notes.
   Claude Code or Codex. Settings can install the Codex and Claude Code adapters
   and discover the model, reasoning effort and modes each agent offers. RoomKit
   Code also offers Ask, Plan and YOLO and can open its own model settings.
+  Project settings show the agent version when it reports one.
   **Agent activity** shows the project,
   model when available, progress and pending approvals. The requesting assistant
   summarizes the result in the original conversation, including after hangup.
@@ -113,6 +114,12 @@ Each released section is the source for that version's GitHub release notes.
   `models--neuphonic--*` folders in `~/.cache/huggingface/hub` to free the space.
 
 ### Fixed
+- Installing the MCP Apps component or `[all]` includes Qt WebEngine on
+  PySide6 6.12, so embedded tool views can open.
+- Desktop event notifications read small regular files from the selected
+  folder and skip links. Notification contents stay out of the delivery log.
+- Remote MCP connections now require Python SDK 2.2.0 or later, which includes
+  fixes for HTTP redirect handling and OAuth credential routing.
 - Deleting a conversation also writes the compacted history back to disk while
   the app is still running.
 - **Agent activity** and **Settings** now have matching icon and label spacing

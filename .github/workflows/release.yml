@@ -71,6 +71,7 @@ jobs:
           uv venv /tmp/verify
           VIRTUAL_ENV=/tmp/verify uv pip install "$(ls dist/*.whl)[all]"
           VIRTUAL_ENV=/tmp/verify QT_QPA_PLATFORM=offscreen /tmp/verify/bin/roomkit-assistant --doctor
+          /tmp/verify/bin/python -c "from PySide6.QtWebEngineWidgets import QWebEngineView"
 
       - uses: actions/upload-artifact@v4
         with:

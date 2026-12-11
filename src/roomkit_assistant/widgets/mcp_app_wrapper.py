@@ -15,7 +15,6 @@ WRAPPER_HTML = """\
                 background: {bg_color}; }}
   iframe {{ width: 100%; height: 100%; border: none; box-sizing: border-box; }}
 </style>
-<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 </head>
 <body>
 <iframe id="app" src="{app_url}"></iframe>

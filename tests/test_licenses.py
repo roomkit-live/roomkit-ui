@@ -53,7 +53,7 @@ def test_a_built_app_reads_the_notices_written_for_it(tmp_path, monkeypatch):
 def test_the_builds_collect_the_notices_before_they_package():
     for path in ("scripts/build_app.sh", ".github/workflows/build.yml"):
         text = (ROOT / path).read_text()
-        assert text.index("scripts/write_notices.py") < text.index("uv run pyinstaller")
+        assert text.index("scripts/write_notices.py") < text.index("uv run --no-sync pyinstaller")
 
 
 def test_about_opens_the_models_and_third_party_licenses(qapp, monkeypatch):

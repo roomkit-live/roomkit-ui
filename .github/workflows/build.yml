@@ -123,16 +123,15 @@ jobs:
       # pocket-tts — the two would add several GB of torch.
       - name: Install Python dependencies
         run: |
-          uv sync --extra all --extra smart-turn
-          uv pip install pyinstaller Pillow cairosvg
+          uv sync --locked --group desktop-build --extra all --extra smart-turn
 
       # Generate app icons from SVG
       - name: Generate icons
-        run: uv run python scripts/generate_icons.py
+        run: uv run --no-sync python scripts/generate_icons.py
 
       # The licenses of what the app bundles: PyInstaller leaves them behind.
       - name: Collect third-party notices
-        run: uv run python scripts/write_notices.py
+        run: uv run --no-sync python scripts/write_notices.py
 
       # macOS / Linux. The PyInstaller flags here, in the Windows step and in
       # scripts/build_app.sh must match: tests/test_build_flags.py fails when
@@ -154,7 +153,7 @@ jobs:
               ICON_ARG="--icon=assets/icon.png"
             fi
           fi
-          uv run pyinstaller \
+          uv run --no-sync pyinstaller \
             --name "roomkit assistant" \
             --noconfirm \
             --clean \
@@ -309,7 +308,7 @@ jobs:
             "--add-data", "src/roomkit_assistant;roomkit_assistant",
             "src/roomkit_assistant/__main__.py"
           )
-          uv run pyinstaller @args
+          uv run --no-sync pyinstaller @args
 
       # Package artifacts
       - name: Archive (macOS)

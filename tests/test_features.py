@@ -77,7 +77,10 @@ def test_exclusive_extras_mirror_the_uv_conflicts():
     """The doctor says "install at most one" of exactly the extras uv keeps apart."""
     data = tomllib.loads(PYPROJECT.read_text())
     in_conflicts = {
-        member["extra"] for group in data["tool"]["uv"]["conflicts"] for member in group
+        member["extra"]
+        for group in data["tool"]["uv"]["conflicts"]
+        if all("extra" in member for member in group)
+        for member in group
     }
 
     assert in_conflicts == EXCLUSIVE_EXTRAS

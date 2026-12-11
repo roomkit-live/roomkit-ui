@@ -35,7 +35,7 @@ jobs:
         run: uv python install 3.12
 
       - name: Install dependencies
-        run: uv sync --extra dev
+        run: uv sync --locked --extra dev
 
       # The locked ruff, not whatever uvx resolves today: a new release adds
       # rules and reformats code, and CI would disagree with "uv run ruff".
@@ -85,7 +85,7 @@ jobs:
           pactl info
 
       - name: Install dependencies
-        run: uv sync --extra dev
+        run: uv sync --locked --extra dev
 
       - name: Pytest
         run: uv run pytest -v
@@ -112,7 +112,7 @@ jobs:
       # Deliberately bare: this installs the core only, so the job doubles as
       # the check that the app still starts with every backend extra absent.
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --locked
 
       - name: Import the app
         run: uv run python -c "import roomkit_assistant.app"
