@@ -15,6 +15,20 @@ from roomkit_assistant.secret_store import (
 )
 
 
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_teardown():
+    """Deliver deferred deletions after pytest-qt closes the test's widgets.
+
+    The tests pump Qt with processEvents(). Between tests there is no outer
+    Qt event loop to finish deleteLater() and retire the widgets' timers.
+    """
+    try:
+        return (yield)
+    finally:
+        if QCoreApplication.instance() is not None:
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 class _NoChatGptAccounts:
     """The ChatGPT account manager of a computer where nobody signed in."""
 
