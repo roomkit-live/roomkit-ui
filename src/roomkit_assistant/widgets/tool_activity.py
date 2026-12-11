@@ -7,7 +7,7 @@ import re
 from dataclasses import asdict
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtCore import QEvent, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFontDatabase, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame,
@@ -79,21 +79,25 @@ def _preview(text: str) -> str:
     return text or "No content returned."
 
 
-class _Title(QLabel):
+class ElidedLabel(QLabel):
     def __init__(self, text: str, parent: QWidget) -> None:
         super().__init__(text, parent)
-        self._full_text = text
         self.setTextFormat(Qt.PlainText)
         self.setMinimumWidth(0)
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.set_full_text(text)
+
+    def set_full_text(self, text: str) -> None:
+        self._full_text = text
         self.setToolTip(text)
+        self.setText(self.fontMetrics().elidedText(text, Qt.ElideRight, self.width()))
 
     def resizeEvent(self, event) -> None:  # noqa: N802
         self.setText(self.fontMetrics().elidedText(self._full_text, Qt.ElideRight, self.width()))
         super().resizeEvent(event)
 
 
-class _ActivityIcon(QWidget):
+class ActivityIcon(QWidget):
     """A small spinner only while the call is running and its row is visible."""
 
     def __init__(self, parent: QWidget) -> None:
@@ -106,12 +110,14 @@ class _ActivityIcon(QWidget):
         self._timer.timeout.connect(self._tick)
 
     def set_status(self, status: str) -> None:
+        if self.status == status:
+            return
         self.status = status
         self._animate()
         self.update()
 
     def _animate(self) -> None:
-        if self.status == "running" and self.isVisible():
+        if self.status == "running" and self.isVisible() and self.isEnabled():
             self._timer.start()
         else:
             self._timer.stop()
@@ -123,6 +129,11 @@ class _ActivityIcon(QWidget):
     def hideEvent(self, event) -> None:  # noqa: N802
         self._timer.stop()
         super().hideEvent(event)
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        super().changeEvent(event)
+        if event.type() == QEvent.EnabledChange:
+            self._animate()
 
     def _tick(self) -> None:
         self._angle = (self._angle + 30) % 360
@@ -141,7 +152,12 @@ class _ActivityIcon(QWidget):
             painter.setPen(pen)
             painter.drawArc(QRectF(2, 2, 14, 14), -self._angle * 16, 250 * 16)
         else:
-            name = {"completed": "check", "failed": "information-circle", "cancelled": "stop"}
+            name = {
+                "completed": "check",
+                "failed": "information-circle",
+                "cancelled": "stop",
+                "waiting": "information-circle",
+            }
             svg_icon(name[self.status], color, 18).paint(painter, self.rect())
         painter.end()
 
@@ -172,8 +188,8 @@ class ToolActivity(QFrame):
         header_layout = QHBoxLayout(self._header)
         header_layout.setContentsMargins(12, 0, 12, 0)
         header_layout.setSpacing(10)
-        self._icon = _ActivityIcon(self._header)
-        self._title = _Title(call.intent or tool_title(call.name), self._header)
+        self._icon = ActivityIcon(self._header)
+        self._title = ElidedLabel(call.intent or tool_title(call.name), self._header)
         self._status = QLabel(self._header)
         self._chevron = QLabel(self._header)
         self._chevron.setFixedSize(14, 14)

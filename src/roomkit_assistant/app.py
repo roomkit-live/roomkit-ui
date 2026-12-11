@@ -292,6 +292,12 @@ def _wire_tray_and_dictation(
         window.raise_()
         window.activateWindow()
 
+    window._engine.acp_permission.connect(
+        lambda request: (
+            tray.agent_permission(request.project.label) if not window.isActiveWindow() else None
+        )
+    )
+    window._engine.acp_result.connect(tray.on_agent_result)
     tray.show_action.triggered.connect(_show_window)
     tray.dictate_action.triggered.connect(stt.toggle_recording)
 

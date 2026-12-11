@@ -13,6 +13,7 @@ import dataclasses
 import logging
 from typing import Any
 
+from roomkit_assistant.acp_projects import is_project_room
 from roomkit_assistant.engine_state import EngineState
 from roomkit_assistant.engine_vc import LOCAL_LLMS, _model_pricing
 from roomkit_assistant.engine_vc_helpers import local_window, reasoning_options, start_local_llm
@@ -46,10 +47,11 @@ class TextMixin:
 
     async def _start_text(self, settings: dict, text: str) -> None:
         from roomkit import RoomKit
-        from roomkit.channels import AIChannel, WebSocketChannel
+        from roomkit.channels import AIChannel
         from roomkit.models import ChannelCategory, HookExecution, HookTrigger, RetryPolicy
 
         from roomkit_assistant.memory import ensure_room
+        from roomkit_assistant.text_channel import DesktopTextChannel
 
         try:
             if reason := text_chat_unavailable(settings):
@@ -100,10 +102,12 @@ class TextMixin:
             )
             self._ai_channel = ai
             session.register_channel(ai)
+            if provider_name != "local" or settings.get("vc_local_tools", True):
+                session.setup_acp(ai, self._room_id)
             register_tool_intents(session, self._tool_intents)  # type: ignore[attr-defined]
             self._ai_pricing = _model_pricing(provider)
             await start_local_llm(provider, self.loading_status.emit)  # type: ignore[attr-defined]
-            channel = WebSocketChannel("text")
+            channel = DesktopTextChannel(session, self._room_id, self.text_followup.emit)  # type: ignore[attr-defined]
             session.register_channel(channel)
             self._channel = channel
             await ensure_room(kit, self._room_id, channels=("text", "ai"))
@@ -111,8 +115,8 @@ class TextMixin:
             await kit.attach_channel(self._room_id, "ai", category=ChannelCategory.INTELLIGENCE)
 
             @session.hook(HookTrigger.ON_AI_RESPONSE, HookExecution.ASYNC)
-            async def usage(event: Any, _context: Any) -> None:
-                if event.usage:
+            async def usage(event: Any, context: Any) -> None:
+                if event.usage and not is_project_room(context):
                     self._accumulate_usage(dict(event.usage))  # type: ignore[attr-defined]
 
             self._text_ready = True

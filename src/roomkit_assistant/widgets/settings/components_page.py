@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from roomkit_assistant.acp_adapters import ADAPTER_PACKAGES
 from roomkit_assistant.component_installer import UPDATE, installer, restart_app
 from roomkit_assistant.components import Component, Installer, components, install_plan
 from roomkit_assistant.theme import fixed_font_family
@@ -217,7 +218,9 @@ class _ComponentsPage(QWidget):
         runner = installer()
         running = runner.running
         # An app update runs on the same installer: its output is the About page's.
-        log = runner.log() if runner.current != UPDATE else []
+        log = (
+            [] if runner.current == UPDATE or runner.current in ADAPTER_PACKAGES else runner.log()
+        )
         self._log.setPlainText("\n".join(log))
         self._cancel.setVisible(running is not None)
         self._restart.setVisible(False)

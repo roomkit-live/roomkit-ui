@@ -71,8 +71,48 @@ def test_integrations_groups_skills_servers_and_cli_tools(panel):
         "CLI tools",
         "Skills",
         "Tools",
+        "ACP agents",
     ]
     assert not {"skills", "mcp", "cli_tools", "tools"} & {spec.key for spec in PAGE_SPECS}
+
+
+def test_acp_project_can_browse_cancel_edit_and_save_from_settings(
+    panel, qtbot, tmp_path, monkeypatch
+):
+    from unittest.mock import Mock
+
+    from PySide6.QtWidgets import QDialogButtonBox, QFileDialog, QPushButton
+
+    from roomkit_assistant.acp_projects import ACPProject, acp_projects
+    from roomkit_assistant.widgets.settings.acp_page import _ProjectDialog
+
+    panel.show()
+    panel._sidebar.select_page("integrations")
+    integrations = panel.page("integrations")
+    integrations.tabs.bar.setCurrentIndex(4)
+    qtbot.mouseClick(integrations.acp.catalog.empty.button, Qt.LeftButton)
+    editor = panel.findChild(_ProjectDialog)
+    browse = next(b for b in editor.findChildren(QPushButton) if b.text() == "Browse…")
+    choose = Mock(side_effect=[str(tmp_path), ""])
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", choose)
+    qtbot.mouseClick(browse, Qt.LeftButton)
+    assert editor.folder.text() == str(tmp_path)
+    assert editor.name.text() == tmp_path.name
+    qtbot.mouseClick(browse, Qt.LeftButton)
+    choose.assert_called_with(editor, "Choose project folder", str(tmp_path))
+    assert editor.folder.text() == str(tmp_path)
+
+    other = tmp_path / "dev"
+    other.mkdir()
+    editor.folder.selectAll()
+    qtbot.keyClicks(editor.folder, str(other))
+    editor.name.selectAll()
+    qtbot.keyClicks(editor.name, "dev")
+    qtbot.mouseClick(
+        editor.findChild(QDialogButtonBox).button(QDialogButtonBox.Save), Qt.LeftButton
+    )
+    qtbot.mouseClick(panel._done_button, Qt.LeftButton)
+    assert acp_projects(load_settings()) == [ACPProject("roomkit-code", "dev", str(other))]
 
 
 @pytest.mark.parametrize("key", [spec.key for spec in PAGE_SPECS])
@@ -370,6 +410,7 @@ def test_navigation_refreshes_the_correct_page(panel, monkeypatch, key):
 
 def test_integrations_contributes_each_nested_page_once(panel):
     assert set(panel.page("integrations").get_settings()) == {
+        "acp_projects",
         "cli_tools",
         "mcp_servers",
         "skill_sources",

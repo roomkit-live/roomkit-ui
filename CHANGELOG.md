@@ -12,6 +12,17 @@ Each released section is the source for that version's GitHub release notes.
 ## [Unreleased]
 
 ### Added
+- Delegate coding tasks from text or voice to a named local project with roomkit-code,
+  Claude Code or Codex over ACP. Track delegated tasks and their startup models in
+  **Agent activity**, open the project's model settings in RoomKit Code, review
+  one-time permission requests in the app and receive the
+  result in the original conversation, even after hangup. Choose the mode per project,
+  including Ask, Plan and YOLO in RoomKit Code.
+- GPT-Live pauses listening during audible replies by default when it joins a call.
+  Its live captions follow speaker playback. A quiet turn can stay quiet while a
+  coding agent waits for approval.
+  Voice transcripts display spoken headings at conversation size and distinguish
+  overlapping speech from an interrupted reply.
 - **Licenses of the local models and of third-party software** — each model shows its
   author and license before you download it, and what restricts its use. Settings → About
   lists them all, with the licenses of the libraries roomkit assistant runs on. The built
@@ -50,9 +61,10 @@ Each released section is the source for that version's GitHub release notes.
   with its model: type a phrase to use the wake word again. Phrases in other languages are
   no longer recognized. When the wake word is on and cannot listen, a notification says
   what is missing.
-- **roomkit assistant now requires roomkit 0.120.** Smart Turn waits for the end of an unfinished
-  sentence: its probability was misread, and at the default threshold every pause ended
-  the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
+- The assistant and all optional backends now require **roomkit 0.121.0 or later** from PyPI.
+- Smart Turn now waits for the end of an unfinished sentence. Its probability was misread,
+  and at the default threshold every pause ended the turn. Set a Turn Threshold you had
+  raised to compensate back to 0.5.
 - **GPT-Live's tools model is GPT-6.1 Terra by default** — newer than GPT-5.6 Terra and
   half its price. A setting left on GPT-5.6 Terra moves to it once, with a notice; another
   choice is kept.

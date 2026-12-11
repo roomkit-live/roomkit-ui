@@ -1,4 +1,4 @@
-"""Install a component, or update the app, while it runs: one at a time, for the whole app.
+"""Install components and coding adapters or update the app, one job at a time.
 
 The install outlives whatever asked for it — the Settings dialog is destroyed
 on close, a chat line scrolls away — so the runner is one object for the app
@@ -18,6 +18,13 @@ import sys
 from PySide6.QtCore import QCoreApplication, QObject, QProcess, QProcessEnvironment, Signal
 
 from roomkit_assistant import components, env_extras, features
+from roomkit_assistant.acp_adapters import (
+    ADAPTER_PACKAGES,
+    AGENTS,
+    adapter_install_plan,
+    agent_command,
+)
+from roomkit_assistant.cli_exec import child_env
 from roomkit_assistant.components import Component, Installer, InstallPlan, install_plan
 from roomkit_assistant.features import DISTRIBUTION
 from roomkit_assistant.updates import current_version
@@ -32,14 +39,14 @@ UPDATE = DISTRIBUTION  # the key an update runs under, where an install has its 
 class ComponentInstaller(QObject):
     """Runs one component install (or app update) at a time and reports how it went."""
 
-    started = Signal(str)  # extra, or UPDATE
+    started = Signal(str)  # component extra, agent id, or UPDATE
     output = Signal(str)  # one line of the installer's output
-    finished = Signal(str, bool, str)  # extra (or UPDATE), installed, what the user is told
+    finished = Signal(str, bool, str)  # job key, success, what the user is told
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._process: QProcess | None = None
-        self._key = ""  # the running (or last) job: an extra, or UPDATE
+        self._key = ""  # the running or last job
         self._component: Component | None = None
         self._log: list[str] = []
         self._pending = ""
@@ -60,7 +67,7 @@ class ComponentInstaller(QObject):
 
     @property
     def current(self) -> str:
-        """The running (or last) job's key: a component's extra, or UPDATE."""
+        """The key of the running or most recent job."""
         return self._key
 
     def log(self) -> list[str]:
@@ -75,6 +82,13 @@ class ComponentInstaller(QObject):
             return False
         self.last_result = None
         self._start(component.extra, component, plan)
+        return True
+
+    def install_adapter(self, agent: str) -> bool:
+        plan = adapter_install_plan(agent)
+        if self.busy or plan.how is not Installer.APP:
+            return False
+        self._start(agent, None, plan)
         return True
 
     def update(self, plan: InstallPlan) -> bool:
@@ -94,9 +108,14 @@ class ComponentInstaller(QObject):
         process.setProgram(plan.argv[0])
         process.setArguments(list(plan.argv[1:]))
         process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        env = QProcessEnvironment.systemEnvironment()
-        # pip buffers what it prints into a pipe: the user would see it in bursts.
-        env.insert("PYTHONUNBUFFERED", "1")
+        if key in ADAPTER_PACKAGES:
+            env = QProcessEnvironment()
+            for name, value in child_env().items():
+                env.insert(name, value)
+        else:
+            env = QProcessEnvironment.systemEnvironment()
+            # pip buffers what it prints into a pipe: the user would see it in bursts.
+            env.insert("PYTHONUNBUFFERED", "1")
         for name, value in plan.env:
             env.insert(name, value)
         process.setProcessEnvironment(env)
@@ -148,6 +167,17 @@ class ComponentInstaller(QObject):
             return
         self._process = None
         process.deleteLater()
+        if self._key in ADAPTER_PACKAGES:
+            title = f"{AGENTS[self._key][0]} adapter"
+            installed = ok and not self._cancelled and bool(agent_command(self._key))
+            if installed:
+                message = f"{title} installed."
+            elif ok:
+                message = f"RoomKit could not find the {title} after installation."
+            else:
+                message = f"Could not install the {title}. {self._last_line()}"
+            self.finished.emit(self._key, installed, message)
+            return
         features.refresh()
         env_extras.refresh()
         components.refresh()
@@ -203,7 +233,7 @@ def busy_reason() -> str:
     """Why no session starts now: an install or an update is changing the code
     a session would run ("" when none is)."""
     runner = installer()
-    if not runner.busy:
+    if not runner.busy or runner.current in ADAPTER_PACKAGES:
         return ""
     if runner.current == UPDATE:
         return "roomkit assistant is updating. Start again once the update is done."

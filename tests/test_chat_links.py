@@ -55,3 +55,26 @@ def test_a_finished_reply_lets_its_links_be_clicked(qapp, monkeypatch):
         assert 'href="https://example.com"' in bubble._label.text()
     finally:
         view.deleteLater()
+
+
+def test_assistant_followup_wraps_a_copyable_path_during_another_reply(qtbot):
+    view = ChatView()
+    qtbot.addWidget(view)
+    from roomkit_assistant.theme import get_stylesheet
+
+    view.setStyleSheet(get_stylesheet("dark"))
+    view.resize(320, 480)
+    path = "/Projects/" + "a" * 220
+    view.add_text_reply("Un instant", False)
+    view.add_assistant_followup(f"Dev a trouvé le fichier `{path}`.")
+    view.add_text_reply("Voilà la réponse à la deuxième question.", True)
+    view.show()
+    first, followup = view._bubbles()
+    qtbot.waitUntil(lambda: followup._label.viewport().width() > 0)
+    document = followup._label.document()
+    assert path in document.toPlainText()
+    assert document.firstBlock().layout().lineCount() > 2
+    assert view.horizontalScrollBar().maximum() == 0
+    assert followup._label.horizontalScrollBar().maximum() == 0
+    assert followup._label.verticalScrollBar().maximum() == 0
+    assert first.text() == "Voilà la réponse à la deuxième question."

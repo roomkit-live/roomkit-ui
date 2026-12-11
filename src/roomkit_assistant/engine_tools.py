@@ -14,6 +14,7 @@ import sqlite3
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
+from roomkit_assistant.acp_projects import acp_projects
 from roomkit_assistant.builtin_tools import handle_builtin_tool
 from roomkit_assistant.cleanup import cleanup_stale_fds
 from roomkit_assistant.tool_events import ToolCall, ToolResult
@@ -97,6 +98,18 @@ class ToolMixin:
         from roomkit_assistant.engine_audio import resolve_attitude
 
         self._base_system_prompt = settings.get("system_prompt", _DEFAULT_SYSTEM_PROMPT)
+        if acp_projects(settings):
+            self._base_system_prompt += (
+                "\n\nWhen delegating coding work, ask the agent to put its findings and blockers "
+                "first. While the worker runs or waits for approval, continue the current "
+                "conversation and respond to new requests. When its result arrives, answer "
+                "the user's original request "
+                "in your own words and in their language. Start with the finding and what it "
+                "means for them. If a completed report is truncated, use task_status for that "
+                "task when you need the rest. Mention incomplete work explicitly. Give "
+                "technical details when requested. In voice, give the finding directly in one or "
+                "two spoken sentences. Omit report headings, Markdown and acknowledgements."
+            )
         if voice_note:
             self._base_system_prompt = f"{self._base_system_prompt}\n\n{voice_note}"
         self._memory_recap = self._resume_context
@@ -232,6 +245,12 @@ class ToolMixin:
             return await self._generate_image(arguments)
         if name == "recall_conversations":
             return await self._recall_conversations(arguments)
+        if name == "coding_task_models":
+            from roomkit.tools.context import current_tool_room_id
+
+            room = current_tool_room_id()
+            acp = self._acp  # type: ignore[attr-defined]
+            return json.dumps(acp.models_in(room) if acp and room == self._room_id else [])
         return None
 
     async def _recall_conversations(self, arguments: dict[str, Any]) -> str:

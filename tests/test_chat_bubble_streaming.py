@@ -321,8 +321,11 @@ def test_words_said_after_the_user_spoke_over_a_full_duplex_reply_come_after(qap
         second = _assistant_bubbles(view)[-1]
         assert _pump_until(lambda: first.finalized and second.finalized)
         assert first._interrupted_label.isHidden() is False
-        assert first.snapshot()["interrupted"] is True
+        assert first.snapshot()["interrupted"] is False
+        assert first.snapshot()["overlap"] is True
         assert second._interrupted_label.isHidden() is True
+        view.restore(view.snapshot())
+        assert _assistant_bubbles(view)[0]._interrupted_label._text.text() == "Speech overlapped"
     finally:
         view.deleteLater()
 
@@ -456,3 +459,18 @@ def test_a_written_reply_is_closed_by_a_tool_row_as_before(qapp):
         assert reply.finalized is True
     finally:
         view.deleteLater()
+
+
+def test_spoken_headings_stay_at_conversation_size_in_live_and_saved_replies(qtbot):
+    view = ChatView()
+    qtbot.addWidget(view)
+    text = " ## Outcome D’accord, voici le résultat."
+    view.add_transcription(text, "assistant", False)
+    assert view._reply._label.text() == "Outcome"
+    view.talk_over_reply()
+    view.add_text_reply("## Written heading", True)
+    view.restore(view.snapshot())
+    spoken, written = _assistant_bubbles(view)
+    assert spoken.text() == text
+    assert "<p>Outcome D’accord, voici le résultat.</p>" in spoken._label.text()
+    assert "<h2>Written heading</h2>" in written._label.text()

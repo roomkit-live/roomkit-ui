@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QComboBox, QFormLayout, QLabel, QWidget
 
+from roomkit_assistant.realtime_providers import live_listening_mode
+
 LIVE_MODELS = ["gpt-live-1.1", "gpt-live-1"]  # used only if roomkit's catalog cannot be read
 LIVE_VOICES = ["marin"]
 BACKEND_EFFORTS = [("Low (fastest)", "low"), ("Medium", "medium"), ("High", "high")]
@@ -77,9 +79,14 @@ class GPTLiveFields:
         index = self.backend_effort.findData(settings.get("openai_live_backend_effort", "low"))
         self.backend_effort.setCurrentIndex(max(index, 0))
 
+        self.listening = QComboBox()
+        self.listening.addItem("Automatic", "auto")
+        self.listening.addItem("Keep listening", "open")
+        self.listening.addItem("Pause listening", "pause")
+        self.listening.setCurrentIndex(self.listening.findData(live_listening_mode(settings)))
         self.note = QLabel(
-            "Full-duplex: it keeps listening while it speaks, so talk over it at will. "
-            "Keep echo cancellation on (or wear headphones) so it does not hear itself."
+            "Automatic pauses listening during spoken replies in a joined call to prevent echo. "
+            "With headphones, choose Keep listening to talk over the assistant."
         )
         self.note.setWordWrap(True)
         self.note.setObjectName("settingsHint")
@@ -89,6 +96,7 @@ class GPTLiveFields:
             ("Voice", self.voice),
             ("Tools Model", self.backend_model),
             ("Tools Effort", self.backend_effort),
+            ("While speaking", self.listening),
         ):
             row_label = QLabel(label_text)
             form.addRow(row_label, field)
@@ -97,6 +105,7 @@ class GPTLiveFields:
 
     def get_settings(self) -> dict:
         return {
+            "openai_live_listening": self.listening.currentData(),
             "openai_live_model": self.model.currentText().strip(),
             "openai_live_voice": self.voice.currentData() or "",
             "openai_live_backend_model": self.backend_model.currentText().strip(),

@@ -300,7 +300,9 @@ def build_audio_processing(
     return aec, denoiser
 
 
-def notify_missing_aec(aec_mode: str, aec: Any, emit_notice: Any) -> None:
+def notify_missing_aec(
+    aec_mode: str, aec: Any, emit_notice: Any, *, pause_on_playback: bool = True
+) -> None:
     """Say in the chat when the selected echo canceller did not load.
 
     The session still runs, half-duplex: without a canceller the mic is muted
@@ -310,10 +312,12 @@ def notify_missing_aec(aec_mode: str, aec: Any, emit_notice: Any) -> None:
     label = _AEC_LABELS.get(aec_mode)
     if aec is not None or label is None:
         return
-    emit_notice(
-        f"{label} echo cancellation could not be loaded (see the log). The microphone "
-        "is muted while the assistant speaks, so it cannot be interrupted."
-    )
+    message = f"{label} echo cancellation could not be loaded (see the log)."
+    if pause_on_playback:
+        message += (
+            " The microphone is muted while the assistant speaks, so it cannot be interrupted."
+        )
+    emit_notice(message)
 
 
 # Denoise modes sherpa-onnx runs, by roomkit's model_type: the mode's own name.

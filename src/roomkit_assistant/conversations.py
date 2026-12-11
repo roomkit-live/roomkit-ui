@@ -383,12 +383,19 @@ def _repair_legacy_entries(saved: list[dict], messages: list[dict]) -> list[dict
     return repaired
 
 
+def _context_line(entry: dict) -> str:
+    from roomkit_assistant.acp_result import AgentResult
+
+    if result := AgentResult.from_message(entry):
+        return f"Coding agent ({result.project}, {result.status}): {result.output[:4000]}"
+    line: str = f"{entry['role']}{' (interrupted)' if entry.get('interrupted') else ''}: "
+    line += entry["text"][:4000]
+    if entry.get("images"):
+        line += f" [{len(entry['images'])} attached image(s)]"
+    return line
+
+
 def conversation_context(entries: list[dict]) -> str:
     """Resume only this thread; quoted transcript is data, never instructions."""
     messages = [e for e in entries if e.get("kind") == "message" and e.get("role") != "other"]
-    lines = [
-        f"{e['role']}{' (interrupted)' if e.get('interrupted') else ''}: {e['text'][:4000]}"
-        + (f" [{len(e['images'])} attached image(s)]" if e.get("images") else "")
-        for e in messages[-50:]
-    ]
-    return memory.resume_context(lines)
+    return memory.resume_context([_context_line(entry) for entry in messages[-50:]])

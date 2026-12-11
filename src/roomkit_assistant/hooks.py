@@ -9,8 +9,12 @@ roomkit cannot remove one.
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from roomkit_assistant.live_playback import LivePlayback
+
+from roomkit_assistant.acp_projects import is_project_room
 from roomkit_assistant.engine_state import EngineState
 from roomkit_assistant.engine_vc_helpers import LOCAL_TOOL_REFUSAL
 from roomkit_assistant.providers.llamacpp import context_overflow
@@ -205,6 +209,8 @@ def _register_vc_assistant_hooks(kit: Any, engine: Any, tts_filter: Any) -> None
 
     @kit.hook(HookTrigger.ON_AI_RESPONSE, HookExecution.ASYNC)
     async def _on_ai_usage(event, context):
+        if is_project_room(context):
+            return  # A separately billed coding agent, possibly from an earlier call.
         # AIResponseEvent.usage carries the provider's token counters
         # (input/output + cache counters since roomkit 0.42).  A background
         # worker's model is another one, priced as itself.
@@ -260,6 +266,8 @@ def _register_vc_error_hooks(kit: Any, engine: Any) -> None:
     # in ON_ERROR, not in a voice event: without this the user hears silence.
     @kit.hook(HookTrigger.ON_ERROR, HookExecution.ASYNC)
     async def _on_turn_error(event, context):
+        if is_project_room(context):
+            return  # The application reports the failed task in its own conversation.
         error = str((getattr(event, "metadata", None) or {}).get("error") or "").strip()
         if LOCAL_TOOL_REFUSAL in error:
             return  # register_local_tool_hint names the setting to change instead
@@ -405,7 +413,9 @@ def _voice_error_notice(prefix: str, data: dict) -> str:
     return f"{notice}: {error}" if error else notice
 
 
-def register_realtime_hooks(kit: Any, engine: Any, *, full_duplex: bool = False) -> None:
+def register_realtime_hooks(
+    kit: Any, engine: Any, *, full_duplex: bool = False, playback: LivePlayback | None = None
+) -> None:
     """Register framework hooks for RealtimeVoiceChannel.
 
     Audio levels, and both transcription triggers routed to the chat.  A
@@ -431,6 +441,12 @@ def register_realtime_hooks(kit: Any, engine: Any, *, full_duplex: bool = False)
     # until the user's speech ends: no new reply can start before.
     cut = False
 
+    def show(text: str, role: str, final: bool) -> None:
+        if playback is not None and role == "assistant":
+            playback.caption(lambda: _show_realtime_transcript(engine, text, role, final=final))
+        else:
+            _show_realtime_transcript(engine, text, role, final=final)
+
     @kit.hook(HookTrigger.ON_TRANSCRIPTION, HookExecution.SYNC)
     async def _on_transcription(event, context):
         from roomkit import HookResult
@@ -445,7 +461,7 @@ def register_realtime_hooks(kit: Any, engine: Any, *, full_duplex: bool = False)
             return HookResult.allow()
         if full_duplex:
             _say_talk_over(engine, role)
-        _show_realtime_transcript(engine, text, role, final=event.is_final)
+        show(text, role, event.is_final)
         return HookResult.allow()
 
     # Partial transcriptions travel their own trigger (the channel skips
@@ -462,7 +478,7 @@ def register_realtime_hooks(kit: Any, engine: Any, *, full_duplex: bool = False)
             return
         if full_duplex:
             _say_talk_over(engine, role)
-        _show_realtime_transcript(engine, str(event.text), role, final=False)
+        show(str(event.text), role, False)
 
     # The user's speech cut the reply.  roomkit reports it for a provider
     # whose interruption it handles; a full-duplex model (GPT-Live) decides

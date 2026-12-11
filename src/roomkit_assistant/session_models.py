@@ -174,6 +174,8 @@ def realtime_models(
     voice: str,
     settings: dict,
     provider_config: dict,
+    joined_call: bool = False,
+    aec_available: bool = True,
 ) -> list[SessionModel]:
     if provider_name == "deepgram":
         models = _deepgram_models(provider, settings)
@@ -221,6 +223,7 @@ def realtime_models(
                 )
             )
     turn = "Managed by provider"
+    turn_description = "Built into the realtime session."
     if provider_name == "openai":
         turn = {"semantic_vad": "Semantic VAD", "server_vad": "Server VAD", None: "Manual"}.get(
             provider_config.get("turn_detection_type", "server_vad"), "Managed by provider"
@@ -228,10 +231,16 @@ def realtime_models(
     elif provider_name == "xai":
         turn = "Server VAD"
     elif provider_name == "openai_live":
-        turn = "Full duplex"
-    models.append(
-        _part("Speaking decision", provider_name, turn, "Built into the realtime session.")
-    )
+        from roomkit_assistant.realtime_providers import pause_listening_during_playback
+
+        if pause_listening_during_playback(
+            provider_name, settings, joined_call=joined_call, aec_available=aec_available
+        ):
+            turn = "Half duplex"
+            turn_description = "Listening pauses during playback."
+        else:
+            turn = "Full duplex"
+    models.append(_part("Speaking decision", provider_name, turn, turn_description))
     return models
 
 

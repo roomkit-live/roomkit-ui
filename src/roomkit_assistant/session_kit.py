@@ -33,7 +33,10 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from roomkit_assistant.acp_agents import ACPAgents
 
 from roomkit.models import HookExecution, HookTrigger
 
@@ -57,7 +60,11 @@ class SessionKit:
         self._hooks: list[str] = []
         self._sources: list[str] = []
         self._tasks: set[str] = set()
-        self._tracks_tasks = False
+        self._background_workers: set[str] = set()
+        self.acp: ACPAgents | None = None
+        self.projects: list[tuple[str, str]] = []
+        self.acp_tools: list[dict] = []
+        self._delegator: tuple[str, str] | None = None
         self._detached = False
 
     @property
@@ -88,8 +95,26 @@ class SessionKit:
         agent_id = agent if isinstance(agent, str) else agent.channel_id
         if agent_id not in self._channels:
             raise ValueError(f"{agent_id!r} is not a channel of this session")
-        self._track_tasks()
         self.kit.setup_background(agent, **options)
+        if not self._background_workers:
+            self._track_tasks()
+        self._background_workers.add(options.get("worker") or agent_id)
+
+    def setup_acp(self, channel: Any, room: str, *, realtime: bool = False) -> None:
+        if self.acp is None:
+            return
+        self._delegator = room, channel.channel_id
+        if not self.projects and not self.acp.tasks_in(room):
+            return
+        from roomkit.tasks import CancelTaskTool, TaskStatusTool
+
+        self.acp_tools = [TaskStatusTool(self.kit).definition, CancelTaskTool(self.kit).definition]
+        if self.projects:
+            self.acp_tools.insert(
+                0, self.acp.wire(channel, room, self.projects, realtime=realtime)
+            )
+        if not realtime:
+            self.kit.setup_task_tools(channel)
 
     def hook(
         self,
@@ -141,6 +166,21 @@ class SessionKit:
         if self._detached:
             return
         self._detached = True
+        if self._delegator is not None:
+            # The next conversation may use the same "ai"/"voice" channel id.
+            # RoomKit relays only while it is still bound in the original room.
+            room, agent = self._delegator
+            try:
+                if await self.kit.store.get_binding(room, agent) is not None:
+                    await self.kit.detach_channel(room, agent)
+            except Exception:
+                logger.exception(
+                    "cleanup: releasing delegation binding %s in %s failed", agent, room
+                )
+                # Without releasing the binding, a later session reusing the
+                # channel id could receive this room's hand-back.
+                if self.acp is not None:
+                    self._tasks.update(self.acp.tasks_in(room))
         for channel_id in reversed(self._sources):
             await self._detach_source(channel_id)
         self._sources.clear()
@@ -166,13 +206,13 @@ class SessionKit:
         """Note the background tasks started while the session is on the kit,
         to cancel them at its end: roomkit lists a room's running tasks to a
         turn (``TurnHost.room_tasks``), not to its host."""
-        if self._tracks_tasks:
-            return
-        self._tracks_tasks = True
 
         @self.hook(HookTrigger.ON_TASK_DELEGATED, HookExecution.ASYNC)
         async def _task_delegated(event: Any, _context: Any) -> None:
-            if task_id := (getattr(event, "metadata", None) or {}).get("task_id"):
+            meta = event.metadata
+            if meta.get("agent_id") in self._background_workers and (
+                task_id := meta.get("task_id")
+            ):
                 self._tasks.add(str(task_id))
 
         @self.hook(HookTrigger.ON_TASK_COMPLETED, HookExecution.ASYNC)

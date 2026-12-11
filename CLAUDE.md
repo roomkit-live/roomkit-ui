@@ -24,9 +24,10 @@ next door (`../roomkit`) for one command. Use `--no-sync` to preserve optional b
 and custom wheels in the existing environment; this does not update the project's
 dependency declaration. Omit `--with-editable` to use the installed roomkit version.
 
-Until their next releases, roomkit and roomkit-auth come from a git commit in
-`[tool.uv.sources]`, as roomkit-tools does: main moves on with the libraries' main, and
-a release puts each back on PyPI with its floor raised to that version.
+Resolve roomkit from PyPI. The minimum version for the core and every backend is
+0.121.0. The development checkout pins roomkit-auth and roomkit-tools to Git revisions
+in `[tool.uv.sources]`. When either revision is released on PyPI, remove its Git source
+and raise its minimum version to that release.
 
 ```bash
 uv run --no-sync --with-editable ../roomkit python -m roomkit_assistant

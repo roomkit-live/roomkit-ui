@@ -95,15 +95,22 @@ def _deepgram_listen_stage(settings: dict) -> tuple[str, str | None, str | None]
     return model, version, language
 
 
-def deepgram_half_duplex(provider_name: str, settings: dict) -> bool:
-    """Whether this session should mute the mic during agent playback.
+def live_listening_mode(settings: dict) -> str:
+    mode = settings.get("openai_live_listening")
+    if mode in ("auto", "open", "pause"):
+        return str(mode)
+    return "pause" if settings.get("openai_live_half_duplex") else "auto"
 
-    Deepgram owns turn detection outright (``server_vad=False`` is ignored)
-    and exposes no sensitivity knob.  With the example-mirroring transport
-    AEC the mic stays open by default; this remains the escape hatch for
-    setups whose echo still trips it (loud speakers, no AEC installed).
-    """
-    return provider_name == "deepgram" and bool(settings.get("deepgram_agent_half_duplex", False))
+
+def pause_listening_during_playback(
+    provider_name: str, settings: dict, *, joined_call: bool = False, aec_available: bool = True
+) -> bool:
+    if provider_name == "deepgram":
+        return bool(settings.get("deepgram_agent_half_duplex"))
+    if provider_name == "openai_live":
+        mode = live_listening_mode(settings)
+        return mode == "pause" or (mode == "auto" and (joined_call or not aec_available))
+    return False
 
 
 def transport_audio_profile(

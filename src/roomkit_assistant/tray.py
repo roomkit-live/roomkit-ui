@@ -147,6 +147,18 @@ class TrayService(QObject):
             3000,
         )
 
+    def agent_permission(self, project: str) -> None:
+        self._tray.showMessage(
+            "Coding agent permission",
+            f"{project} is waiting for your answer in roomkit assistant.",
+        )
+
+    @Slot(str, str, str, str)
+    def on_agent_result(self, _room: str, project: str, status: str, _output: str) -> None:
+        self._tray.showMessage(
+            "Coding agent", f"{project} — {status}", QSystemTrayIcon.MessageIcon.Information, 5000
+        )
+
     @Slot(str)
     def on_error(self, message: str) -> None:
         self._tray.showMessage(

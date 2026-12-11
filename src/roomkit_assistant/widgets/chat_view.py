@@ -22,10 +22,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from roomkit_assistant.acp_result import AgentResult
 from roomkit_assistant.images import ImageAttachment
 from roomkit_assistant.mcp_app_state import AppToolResults
 from roomkit_assistant.theme_live import themed_style
 from roomkit_assistant.tool_events import ToolCall, ToolResult
+from roomkit_assistant.widgets.agent_result import AgentResultBubble
 from roomkit_assistant.widgets.chat_bubble import ChatBubble
 from roomkit_assistant.widgets.conversation_home import ConversationWelcome, LiveWelcome
 from roomkit_assistant.widgets.tool_activity import ToolActivity
@@ -191,6 +193,20 @@ class ChatView(QScrollArea):
         self._insert_bubble(bubble)
         self._scroll_to_bottom()
 
+    def add_agent_result(self, result: AgentResult) -> None:
+        # A worker may finish in the middle of someone's streamed sentence.
+        bubble = AgentResultBubble(result)
+        bubble.finalize()
+        self._insert_bubble(bubble)
+        self._scroll_to_bottom()
+
+    def add_assistant_followup(self, text: str) -> None:
+        # Leave the foreground reply's streaming bubble and typing indicator alone.
+        bubble = ChatBubble(text, role="assistant")
+        bubble.finalize()
+        self._insert_bubble(bubble)
+        self._scroll_to_bottom()
+
     def add_assistant_images(self, images: tuple[ImageAttachment, ...]) -> None:
         """Images the assistant drew or took: an entry of their own, where they came,
         between the words of its reply."""
@@ -261,7 +277,7 @@ class ChatView(QScrollArea):
         if reply is None:
             # Always stream assistant text — a provider that hands the
             # full transcript at once (Grok, OpenAI) still rolls out.
-            reply = ChatBubble("", role="assistant", speaker_name=speaker_name)
+            reply = ChatBubble("", role="assistant", speaker_name=speaker_name, spoken=True)
             self._insert_bubble(reply)
             self._reply = self._last_assistant_bubble = reply
             reply.start_streaming(text)
@@ -480,9 +496,16 @@ class ChatView(QScrollArea):
         self.clear()
         for entry in entries:
             if entry.get("kind") == "message":
-                bubble = ChatBubble(
-                    entry["text"], role=entry["role"], speaker_name=entry.get("speaker", "")
-                )
+                bubble: ChatBubble
+                if agent_result := AgentResult.from_message(entry):
+                    bubble = AgentResultBubble(agent_result)
+                else:
+                    bubble = ChatBubble(
+                        entry["text"],
+                        role=entry["role"],
+                        speaker_name=entry.get("speaker", ""),
+                        spoken=bool(entry.get("spoken")),
+                    )
                 bubble.restore(entry)
                 self._hide_live_prompt()
                 self._layout.insertWidget(max(self._layout.count() - 1, 0), bubble)

@@ -37,7 +37,9 @@ class ConversationComposer(QWidget):
     draft_cleared = Signal()
     images_shared = Signal(object)  # tuple[ImageAttachment, ...] shared while Live
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, parent: QWidget | None = None, *, above_input: tuple[QWidget, ...] = ()
+    ) -> None:
         super().__init__(parent)
         self.setStyleSheet("ConversationComposer { background: transparent; }")
         self.setAcceptDrops(True)
@@ -57,6 +59,8 @@ class ConversationComposer(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 12, 16, 18)
         layout.setSpacing(12)
+        for widget in above_input:
+            layout.addWidget(widget)
         self._dictation_feedback = QWidget()
         self._dictation_feedback.setStyleSheet("QWidget { background: transparent; }")
         feedback = QHBoxLayout(self._dictation_feedback)

@@ -16,8 +16,12 @@ the assistant, so the session runs without echo cancellation.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from platform import mac_ver
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from roomkit_assistant.live_playback import LivePlayback
 
 logger = logging.getLogger(__name__)
 
@@ -128,6 +132,8 @@ def build_call_backend(
     output_sample_rate: int,
     block_duration_ms: int,
     source: Any = None,
+    pause_on_playback: bool = False,
+    playback: LivePlayback | None = None,
 ) -> Any:
     """The session's backend for the call in *apps* (``find_call``).
 
@@ -136,8 +142,32 @@ def build_call_backend(
     """
     from roomkit_devices.call import CallAudioBackend
 
+    backend: Callable[..., CallAudioBackend] = CallAudioBackend
+    options: dict = {}
+    if playback is not None:
+        from roomkit_assistant.live_call import LiveCallBackend
+
+        backend = LiveCallBackend
+        options = {"playback": playback, "pause_on_playback": pause_on_playback}
+    elif pause_on_playback:
+        from dataclasses import replace
+
+        from roomkit.voice import AudioFrame, AudioReceivedCallback, VoiceSession
+
+        class PausedDuringPlayback(CallAudioBackend):
+            def on_audio_received(self, callback: AudioReceivedCallback) -> None:
+                def receive(session: VoiceSession, frame: AudioFrame) -> None:
+                    # Silence only the mix sent to the assistant. Keep the audio
+                    # clock running and the person's relay to the call independent.
+                    if self.is_playing(session):
+                        frame = replace(frame, data=bytes(len(frame.data)))
+                    callback(session, frame)
+
+                super().on_audio_received(receive)
+
+        backend = PausedDuringPlayback
     output = settings.get("output_device")
-    return CallAudioBackend(
+    return backend(
         app_bundle_ids=[bundle for bundle, _ in apps],
         input_sample_rate=input_sample_rate,
         output_sample_rate=output_sample_rate,
@@ -146,6 +176,7 @@ def build_call_backend(
         mic_source=source,
         passthrough=False if relayed else relayed_microphone(settings),
         monitor=True if output is None else output,
+        **options,
     )
 
 

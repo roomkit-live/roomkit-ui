@@ -112,7 +112,9 @@ xattr -cr "roomkit assistant.app"
   [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.1.0/README.md#installing-the-driver)
   once, enable **Settings → Audio & voice → Join a call**, and choose **RoomKit Microphone**
   in Zoom, Meet or Teams. Start **Live** while the call is using that microphone. Wear
-  headphones and allow system audio recording when macOS asks.
+  headphones and allow system audio recording when macOS asks. GPT-Live’s **While speaking**
+  setting defaults to **Automatic**. In a joined call it pauses the assistant’s listening
+  during audible replies. With headphones, choose **Keep listening** to speak over it.
 - **Text and images** — streaming replies, an input that grows to eight lines, image files, camera capture, clipboard paste and drag-and-drop; review attachments before sending
 - **Dictate a message** — speak into the input, edit the transcript, then send when ready
 - **Two conversation modes** — Speech-to-Speech (realtime) or Voice Channel (STT → LLM → TTS)
@@ -307,13 +309,40 @@ tabs. Filter models by use or download status, and components by installation st
 Downloads continue when you close Settings; reopening shows their current progress.
 Use downloaded files in Conversation, Dictation, Audio & voice or Wake Word.
 
-**Integrations** groups **MCP servers**, **CLI tools** and **Skills**. Search each list
-by name, use **Manage** on an entry to edit it, or add a new one. Skills shows installed
+**Integrations** groups **MCP servers**, **CLI tools**, **Skills**, **Tools** and
+**ACP agents**. Search each list by name, use **Manage** on an entry to edit it, or add a new one. Skills shows installed
 skills with a **Browse skills.sh** button at the top and a **Manage sources** link for
 folders/repositories. MCP and CLI editors keep
 environment variables and other advanced options in a disclosure below the main fields.
 An MCP server's page also says whether its skills and the instructions it publishes on
 using its tools reach the assistant (both on by default).
+
+In **ACP agents**, add a project name, its local folder and its coding agent. Install and
+configure `roomkit-code` for the project (use `/setup` in RoomKit Code), or select **Codex** or **Claude Code** and click **Install adapter**.
+The dialog detects existing adapters. If Node.js and npm are missing, **Get Node.js…**
+opens the download page. After installing Node.js, return to the project to install the
+adapter. RoomKit shares it across your projects for that agent. Model and reasoning
+effort choices load automatically when the agent is installed and the working folder
+is set. Choose a model to refresh its effort levels, then **Save**. Use
+**Test connection** to retry if the agent is unavailable. The next conversation uses these settings
+when it delegates a task. **Agent default** follows the agent’s own configuration.
+Choose **Mode** per project. RoomKit Code offers **Ask** for approval before actions,
+**Plan** for exploration and **YOLO** to run tools without routine approvals.
+Other adapters list the modes they support. Codex exposes **Access mode** and
+**Collaboration** separately, so you can choose Plan with the access level you want.
+For RoomKit Code versions that manage the model in their own settings, **Choose model
+in RoomKit Code…** opens the workspace. Under **Settings → Agents**, select the profile
+and save its model, or use **/agents → Change model** in the terminal. In a text
+or voice conversation, ask the assistant to delegate a task for that project. Permission
+requests show the action, with the full command or details available before you choose
+**Deny** or **Allow once**.
+Click the activity strip above the message box or open **Conversations → Agent activity**
+to follow tasks across conversations during this app session. Select a task to see its
+model at startup and latest reported action, review a pending request or read its result. You can also ask
+the assistant to cancel a task.
+In an open conversation, the assistant summarizes the findings in chat or by voice.
+The full report is available in **Agent activity**. Work continues after hangup while the
+app stays open. When you return to the original conversation, you can ask about the result.
 
 For an SSE or streamable HTTP server, select **Authentication** explicitly:
 

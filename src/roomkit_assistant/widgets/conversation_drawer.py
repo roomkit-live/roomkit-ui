@@ -90,6 +90,7 @@ class ConversationDrawer(SlidingPanel):
     selected = Signal(str)
     new_requested = Signal()
     settings_requested = Signal()
+    activity_requested = Signal()
     rename_requested = Signal(str)
     delete_requested = Signal(str)
 
@@ -151,6 +152,11 @@ class ConversationDrawer(SlidingPanel):
         footer.setObjectName("drawerFooter")
         footer_layout = QVBoxLayout(footer)
         footer_layout.setContentsMargins(0, 10, 0, 0)
+        self._activity = KeyboardButton("Agent activity")
+        self._activity.setMinimumHeight(38)
+        self._activity.setCursor(Qt.PointingHandCursor)
+        self._activity.clicked.connect(self.activity_requested.emit)
+        footer_layout.addWidget(self._activity)
         self._settings = KeyboardButton()
         self._settings.setObjectName("drawerSettings")
         self._settings.setAccessibleName("Settings")
@@ -291,6 +297,7 @@ class ConversationDrawer(SlidingPanel):
         c = settings_colors()
         self._search_icon.setIcon(svg_icon("magnifying-glass", c["muted"], 18))
         self._new.setIcon(svg_icon("plus", c["accent"], 18))
+        self._activity.setIcon(svg_icon("layers", c["muted"], 18))
         self._settings_icon.setPixmap(svg_icon("cog-6-tooth", c["muted"], 18).pixmap(18, 18))
         self._conversation_icon = svg_icon("chat-bubble", c["muted"], 18)
         self._conversation_icon.addPixmap(
