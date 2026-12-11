@@ -40,7 +40,7 @@ dependencies = [
     "keyring>=25.0",
     # The desktop tools: screen, clipboard and paste (dictation's too), the
     # window in front, volume and media keys, timers, applications.
-    "roomkit-tools>=0.2.0",
+    "roomkit-tools>=0.4.0",
 ]
 
 [project.optional-dependencies]
@@ -48,7 +48,7 @@ dependencies = [
 anthropic = ["roomkit[anthropic]>=0.121.0"]
 # Also covers the "Local (vLLM / Ollama)" LLM provider and xAI Grok realtime,
 # both of which speak the OpenAI wire protocol through the `openai` SDK.
-openai = ["roomkit[openai,realtime-openai]>=0.121.0", "roomkit-auth>=0.1.0"]
+openai = ["roomkit[openai,realtime-openai]>=0.121.0", "roomkit-auth>=0.2.0"]
 gemini = ["roomkit[gemini,realtime-gemini]>=0.121.0"]
 # `deepgram` is the STT SDK (dictation + Voice Channel), `realtime-deepgram`
 # the websocket transport for the Voice Agent.  Both ship in this extra.
@@ -165,15 +165,6 @@ Issues = "https://github.com/roomkit-live/roomkit-assistant/issues"
 roomkit-assistant = "roomkit_assistant.app:main"
 # The app's former command, kept while installs move to the new name.
 roomkit-ui = "roomkit_assistant.app:main"
-
-# Release to PyPI once all pinned sources below are available there. The release
-# workflow checks this because pip consumers do not read uv source overrides.
-[tool.uv.sources]
-# Git revisions for the authentication bindings and desktop tools.
-roomkit-auth = { git = "https://github.com/roomkit-live/roomkit-auth", rev = "44c4e55da5c922b429238c41bf784863f96e7368" }
-roomkit-tools = { git = "https://github.com/roomkit-live/roomkit-tools", rev = "aa0643bee667ae7a2639be142b5bcd6ad9a0f6bf" }
-# The macOS binding is distributed as a prebuilt GitHub release wheel.
-roomkit-devices = { url = "https://github.com/roomkit-live/roomkit-devices/releases/download/v0.2.0/roomkit_devices-0.2.0-cp312-abi3-macosx_11_0_arm64.whl" }
 
 [tool.uv]
 # qwen-tts pins transformers==4.57.3, Smart Turn wants >=5.5 — the two extras

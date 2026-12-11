@@ -11,7 +11,7 @@ on:
       repository:
         description: "Where to publish"
         type: choice
-        options: [testpypi, pypi]
+        options: [testpypi, pypi, verify-only]
         default: testpypi
 
 jobs:
@@ -57,30 +57,63 @@ jobs:
       - name: Build sdist and wheel
         run: uv build
 
-      # The libraries Qt and PortAudio load, as CI installs them: without
-      # libEGL, importing PySide6.QtGui fails before --doctor can answer.
-      - name: Install the system libraries the app loads
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libportaudio2 libpulse0
-
-      # Catches a wheel whose declared extras do not resolve — the failure mode
-      # this package is most exposed to, since every backend rides an extra.
-      - name: Install the built wheel with every extra
-        run: |
-          uv venv /tmp/verify
-          VIRTUAL_ENV=/tmp/verify uv pip install "$(ls dist/*.whl)[all]"
-          VIRTUAL_ENV=/tmp/verify QT_QPA_PLATFORM=offscreen /tmp/verify/bin/roomkit-assistant --doctor
-          /tmp/verify/bin/python -c "from PySide6.QtWebEngineWidgets import QWebEngineView"
-
       - uses: actions/upload-artifact@v4
         with:
           name: distributions
           path: dist/
 
+  install:
+    name: Install candidate on ${{ matrix.os }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+      - name: Install Qt and audio libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libportaudio2 libpulse0
+      - name: Verify the core, the old-name upgrade and the complete install
+        shell: bash
+        run: |
+          set -eu
+          uv venv --python 3.12 .verify
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            source .verify/Scripts/activate
+          else
+            source .verify/bin/activate
+          fi
+          wheels=(dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          if [[ "$(uv version --short)" == "0.6.0" ]]; then
+            uv pip install --default-index https://pypi.org/simple 'roomkit-ui==0.5.0'
+            uv build packaging/roomkit-ui --wheel --out-dir bridge
+            uv pip install --default-index https://pypi.org/simple bridge/*.whl "${wheels[0]}"
+            roomkit-ui --doctor
+          else
+            uv pip install --default-index https://pypi.org/simple "${wheels[0]}"
+          fi
+          roomkit-assistant --doctor
+          uv pip install --default-index https://pypi.org/simple "${wheels[0]}[all]"
+          uv pip check
+          roomkit-assistant --doctor
+          python -I -c 'from PySide6.QtWebEngineWidgets import QWebEngineView; from roomkit_auth import ChatGpt'
+
   publish:
     name: Publish
-    needs: build
+    if: github.event_name != 'workflow_dispatch' || inputs.repository != 'verify-only'
+    needs: install
     runs-on: ubuntu-latest
     # Trusted Publishing mints a short-lived token from this job's OIDC
     # identity. The environment name must match the publisher configured on

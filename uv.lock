@@ -4293,9 +4293,9 @@ requires-dist = [
     { name = "roomkit-assistant", extras = ["telemetry"], marker = "extra == 'all'" },
     { name = "roomkit-assistant", extras = ["typesafe"], marker = "extra == 'cloud'" },
     { name = "roomkit-assistant", extras = ["wakeword"], marker = "extra == 'all'" },
-    { name = "roomkit-auth", marker = "extra == 'openai'", git = "https://github.com/roomkit-live/roomkit-auth?rev=44c4e55da5c922b429238c41bf784863f96e7368" },
-    { name = "roomkit-devices", extras = ["call"], marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", url = "https://github.com/roomkit-live/roomkit-devices/releases/download/v0.2.0/roomkit_devices-0.2.0-cp312-abi3-macosx_11_0_arm64.whl" },
-    { name = "roomkit-tools", git = "https://github.com/roomkit-live/roomkit-tools?rev=aa0643bee667ae7a2639be142b5bcd6ad9a0f6bf" },
+    { name = "roomkit-auth", marker = "extra == 'openai'", specifier = ">=0.2.0" },
+    { name = "roomkit-devices", extras = ["call"], marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = "==0.2.0" },
+    { name = "roomkit-tools", specifier = ">=0.4.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.6" },
     { name = "sherpa-onnx", marker = "extra == 'local-voice'", specifier = ">=2.0.4" },
     { name = "sherpa-onnx-core", marker = "extra == 'local-voice'", specifier = ">=2.0.4" },
@@ -4311,15 +4311,22 @@ desktop-build = [
 
 [[package]]
 name = "roomkit-auth"
-version = "0.1.0"
-source = { git = "https://github.com/roomkit-live/roomkit-auth?rev=44c4e55da5c922b429238c41bf784863f96e7368#44c4e55da5c922b429238c41bf784863f96e7368" }
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/eb/51/30b7f8194fdb05e01524e83289bba2f099d35b48356f988d4f90b6e0bc8b/roomkit_auth-0.2.0.tar.gz", hash = "sha256:0d2ee627900d05d9dddc8f42e4a05406f011049fea099585ba90eefe6bcbd1cc", size = 273268, upload-time = "2026-12-11T20:12:03.027Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/69/e3/5777f65ee6d22759dc5948ed97ce5c4e87647d824455d65f2c303cb9eb11/roomkit_auth-0.2.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:dbfdf384a05dfd1575ae599cbf915daf02182603fe34302b29d566e669f4b99e", size = 3360382, upload-time = "2026-12-11T20:11:57.024Z" },
+    { url = "https://files.pythonhosted.org/packages/00/33/e869ce1b4345656989a41d5f19ea8346052d5ca490d4ac051c2228e7f4ae/roomkit_auth-0.2.0-cp312-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:771ef1b8136f241cbccd937dfd1117f987933d050a90c61cffcbb4291f13f1fb", size = 4053281, upload-time = "2026-12-11T20:11:59.399Z" },
+    { url = "https://files.pythonhosted.org/packages/62/4b/dfd4952d43ba3e98685dffbfcef0406b5f513ffb1231c64150ecfe411948/roomkit_auth-0.2.0-cp312-abi3-win_amd64.whl", hash = "sha256:8f3206682b876ac8ee8087d7c61ab7cf9cf7f57552af367bdd400f21054ac252", size = 3299490, upload-time = "2026-12-11T20:12:01.637Z" },
+]
 
 [[package]]
 name = "roomkit-devices"
 version = "0.2.0"
-source = { url = "https://github.com/roomkit-live/roomkit-devices/releases/download/v0.2.0/roomkit_devices-0.2.0-cp312-abi3-macosx_11_0_arm64.whl" }
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/50/7fd339623cc6999fba72d82870fc6a61c7fbb6a1d71475eceb83496a4ef0/roomkit_devices-0.2.0.tar.gz", hash = "sha256:c393333d287ae39e91cd604ffa60d3159bfb817bdb490a57e23ea2598d69f937", size = 62324, upload-time = "2026-12-11T19:57:18.802Z" }
 wheels = [
-    { url = "https://github.com/roomkit-live/roomkit-devices/releases/download/v0.2.0/roomkit_devices-0.2.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:08854bd8aea79d66b26f788d527dc0322fe06f4332beca28ba436eb5f0ab51db" },
+    { url = "https://files.pythonhosted.org/packages/fb/ff/1943163886a9c6e9720d8ccbcab5eeaab22478e99ea61a7b3f1967e32b9b/roomkit_devices-0.2.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:08854bd8aea79d66b26f788d527dc0322fe06f4332beca28ba436eb5f0ab51db", size = 638822, upload-time = "2026-12-11T19:57:17.639Z" },
 ]
 
 [package.optional-dependencies]
@@ -4327,14 +4334,16 @@ call = [
     { name = "roomkit", extra = ["local-audio"], marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'extra-17-roomkit-assistant-smart-turn') or (sys_platform == 'emscripten' and extra == 'group-17-roomkit-assistant-desktop-build') or (sys_platform == 'emscripten' and extra != 'extra-17-roomkit-assistant-qwen3-tts') or (sys_platform == 'win32' and extra == 'extra-17-roomkit-assistant-smart-turn') or (sys_platform == 'win32' and extra == 'group-17-roomkit-assistant-desktop-build') or (sys_platform == 'win32' and extra != 'extra-17-roomkit-assistant-qwen3-tts')" },
 ]
 
-[package.metadata]
-requires-dist = [{ name = "roomkit", extras = ["local-audio"], marker = "extra == 'call'", specifier = ">=0.100" }]
-provides-extras = ["call"]
-
 [[package]]
 name = "roomkit-tools"
-version = "0.3.0"
-source = { git = "https://github.com/roomkit-live/roomkit-tools?rev=aa0643bee667ae7a2639be142b5bcd6ad9a0f6bf#aa0643bee667ae7a2639be142b5bcd6ad9a0f6bf" }
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a0/61/8cb1dd02e5fd63c97e9aa8ec207a491330fffd701445b5dae64005e56859/roomkit_tools-0.4.0.tar.gz", hash = "sha256:d05af7a128dc63c2219ab3941586909346bddd7105f288f2e80112ebd77baf13", size = 937124, upload-time = "2026-12-11T20:19:27.799Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/87/b4/0bdad1275cb602c505608c0c350312be5b651971e2e00c3846fd781bd65b/roomkit_tools-0.4.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:b71213786bb5e63df7416ba81fd9b2faca34d7a81c9b1432ee9e5fe2c975eefc", size = 13203495, upload-time = "2026-12-11T20:19:17.104Z" },
+    { url = "https://files.pythonhosted.org/packages/43/59/3989e66d620e6e93340fe3c1cd8a9276e099731a22a17a8d0cc2b2839275/roomkit_tools-0.4.0-cp312-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:a54c748950a775a822caeb40446de3c55f293e0628867e9a32442a9e513a3e45", size = 15523006, upload-time = "2026-12-11T20:19:21.7Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/eb/9532122082551b813e04ab069b35d489b347b1fdc62eb633cbe19bcd5b43/roomkit_tools-0.4.0-cp312-abi3-win_amd64.whl", hash = "sha256:9b0e0a5a94b62afff1d8a0611de7eb880aa4a9c24ef8d9433e1c3984290a4a46", size = 14948747, upload-time = "2026-12-11T20:19:25.85Z" },
+]
 
 [[package]]
 name = "rpds-py"

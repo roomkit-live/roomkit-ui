@@ -2,7 +2,7 @@
 
 **Hold the tag.** The previous release was RoomKit UI 0.5.0. Version 0.6.0
 introduces the new package name and a one-time upgrade package for existing
-installs. The two outstanding dependency decisions below apply to this release.
+installs. The Qwen3-TTS dependency fix is still outstanding.
 [Draft changelog](../CHANGELOG.md#unreleased) · [Previous release](https://github.com/roomkit-live/roomkit-assistant/releases/tag/v0.5.0)
 
 ## Upstream work
@@ -10,9 +10,9 @@ installs. The two outstanding dependency decisions below apply to this release.
 | Dependency | Required for | Before tagging |
 | --- | --- | --- |
 | roomkit | Core and providers | Keep the verified 0.121.0 minimum. This release is already on PyPI. |
-| roomkit-tools | Every install | The maintainer is publishing Python distributions separately. Verify a version containing `aa0643be`, including scoped file and camera tools, the folder event source and `reported_events`. The pinned commit is 2 commits beyond GitHub v0.3.0. Then drop its Git source and raise the `roomkit-tools` minimum to that version. 0.3.0 on PyPI lacks the event sources: an install resolving it does not start, and the release's `--doctor` check fails on it. |
-| roomkit-auth | OpenAI, cloud and both aggregate installs (all and dev) | The maintainer is publishing Python distributions separately. Verify a version containing `44c4e55d`, including Python sign-in and keychain support. The pinned commit is 19 commits beyond GitHub v0.1.0. Then drop its Git source and raise the `roomkit-auth` minimum of the `openai` extra to that version. |
-| roomkit-devices | Apple silicon call audio | The maintainer is handling publication of the 0.2.0 wheel separately. Match the GitHub wheel digest `08854bd8aea79d66b26f788d527dc0322fe06f4332beca28ba436eb5f0ab51db` and install the `call` extra. The system microphone driver is a separate install. |
+| roomkit-tools | Every install | [0.4.0 on PyPI](https://pypi.org/project/roomkit-tools/0.4.0/) is the first release with the folder event source and `reported_events`. |
+| roomkit-auth | OpenAI, cloud, all and dev | [0.2.0 on PyPI](https://pypi.org/project/roomkit-auth/0.2.0/) includes Python sign-in and keychain support. |
+| roomkit-devices | Apple silicon call audio | [0.2.0 on PyPI](https://pypi.org/project/roomkit-devices/0.2.0/) matches both GitHub release files. The wheel digest is `08854bd8aea79d66b26f788d527dc0322fe06f4332beca28ba436eb5f0ab51db`. A fresh installation with the `call` extra and RoomKit 0.121.0 passed 43 tests. Install the virtual microphone driver separately. |
 | qwen-tts | Optional Qwen3-TTS voice | Keep the feature and wait for upstream to support a patched dependency set. Version 0.1.1 pins Transformers 4.57.3 and Accelerate 1.12.0, and pulls in Gradio. Recheck both this extra and Smart Turn after the upstream change. |
 
 ## Candidate checks
@@ -26,7 +26,8 @@ installs. The two outstanding dependency decisions below apply to this release.
   includes the desktop build tools. The 2026-12-11 OSV audit returned 79 raw
   records across Accelerate, orjson, Pillow and Transformers on the Qwen path.
   The locked core, `all` and desktop build profiles had zero matching records by
-  package and version. Rerun `uv audit --locked` when the upstream wheels land.
+  package and version after switching the three RoomKit packages to PyPI.
+  Recheck the audit when Qwen releases compatible pins.
   [MCP redirect advisory](https://osv.dev/vulnerability/GHSA-5h93-6whr-6q8j) · [OAuth advisory](https://osv.dev/vulnerability/GHSA-qx49-fqc8-xw99)
 - The project dialog installs Codex ACP 2.13.0 and Claude Code ACP 0.117.0.
   Both negotiated ACP in a disposable project and returned their version,
@@ -35,10 +36,10 @@ installs. The two outstanding dependency decisions below apply to this release.
 - The app and migration wheel and sdist pass strict Twine checks. The core
   upgrade from the public `roomkit-ui==0.5.0` to the candidate bridge and the
   assistant's `[all]` install were exercised outside the checkout using local
-  candidate wheels and the three pinned upstream sources. The former command
+  candidate wheels and public PyPI dependencies. The former command
   reports 0.6.0 and RoomKit 0.121.0. The `[all]` wheel imports Qt WebEngine
   with PySide6 6.12.1.
-- On Apple silicon with Python 3.12.14, 2,066 tests passed and two were
+- On Apple silicon with Python 3.12.14, 2,067 tests passed and two were
   skipped. The optional weights module passed all ten tests when rerun with
   Hugging Face Hub installed. The other skip targets an older RoomKit API.
   Ruff, mypy and Bandit passed. A local ad hoc signed Mac bundle ran
@@ -48,15 +49,14 @@ installs. The two outstanding dependency decisions below apply to this release.
 
 ## Final release steps
 
-1. Once the maintainer publishes the three upstream distributions, use their
-   verified versions in `pyproject.toml`, remove `[tool.uv.sources]`, and
-   regenerate the lock. Once the Qwen fix is available, test a local voice
+1. When the Qwen fix is available, update the lock, test a local voice
    turn and rerun the full audit. Keep the changelog under Unreleased until
    these checks pass.
 2. Rebuild the app and migration wheels and sdists. Install core and `[all]`
    into clean Python 3.12 environments on macOS arm64, Linux and Windows
    against public PyPI, with the candidate wheel as the only local input.
-   Run `roomkit-assistant --doctor` and repeat the old-name bridge upgrade.
+   Use the PyPI workflow’s `verify-only` mode to run `--doctor` and repeat the
+   old-name bridge upgrade on all three operating systems.
    Run the full Qt suite, Ruff, mypy, Bandit and the desktop Build workflow
    on the final candidate.
 3. Test the signed Mac app upgrading an old profile with keychain consent

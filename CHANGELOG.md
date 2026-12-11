@@ -84,6 +84,9 @@ Each released section is the source for that version's GitHub release notes.
   no longer recognized. When the wake word is on and cannot listen, a notification says
   what is missing.
 - The assistant and all optional backends now require **roomkit 0.121.0 or later** from PyPI.
+  Desktop tools and folder notifications require roomkit-tools 0.4.0 or later.
+  OpenAI sign-in uses roomkit-auth 0.2.0 or later. On Apple silicon, call audio
+  installs roomkit-devices 0.2.0. The virtual microphone driver is installed separately.
 - Smart Turn now waits for the end of an unfinished sentence. Its probability was misread,
   and at the default threshold every pause ended the turn. Set a Turn Threshold you had
   raised to compensate back to 0.5.
