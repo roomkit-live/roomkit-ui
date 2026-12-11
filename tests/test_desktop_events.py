@@ -14,15 +14,18 @@ from roomkit.channels import AIChannel, WebSocketChannel
 from roomkit.models import EventReport, EventType, InboundMessage, InboundResult, TextContent
 from roomkit.models.enums import ChannelCategory
 from roomkit.providers.ai.mock import MockAIProvider
-from roomkit.sources import SourceDelivery, SourceStatus
+from roomkit.sources import SourceDelivery, SourceProvider, SourceStatus
 
 from roomkit_assistant import desktop_events
-from roomkit_assistant.desktop_events import DesktopEvents, FolderEventSource, decide, show_reports
+from roomkit_assistant.desktop_events import DesktopEvents, decide, folder_source, show_reports
 from roomkit_assistant.engine_state import EngineState
 from roomkit_assistant.session_kit import SessionKit
 
+# roomkit-tools' shortest sampling interval.
+POLL_MS = 50
 
-async def _collect(source: FolderEventSource, act: Any, count: int) -> list[InboundMessage]:
+
+async def _collect(source: SourceProvider, act: Any, count: int) -> list[InboundMessage]:
     received: list[InboundMessage] = []
     done = asyncio.Event()
 
@@ -45,7 +48,7 @@ async def _collect(source: FolderEventSource, act: Any, count: int) -> list[Inbo
 
 async def test_new_files_are_reported_events_and_what_was_there_is_not(tmp_path) -> None:
     (tmp_path / "old.txt").write_text("already there")
-    source = FolderEventSource(tmp_path, poll=0.01)
+    source = folder_source(tmp_path, poll_ms=POLL_MS)
 
     def act() -> None:
         (tmp_path / ".hidden").write_text("x")
@@ -66,7 +69,7 @@ async def test_new_files_are_reported_events_and_what_was_there_is_not(tmp_path)
 
 
 async def test_a_file_name_prefix_is_the_event_s_priority(tmp_path) -> None:
-    source = FolderEventSource(tmp_path, poll=0.01)
+    source = folder_source(tmp_path, poll_ms=POLL_MS)
 
     def act() -> None:
         (tmp_path / "urgent-1.txt").write_text("Build failed")
@@ -78,7 +81,7 @@ async def test_a_file_name_prefix_is_the_event_s_priority(tmp_path) -> None:
 
 
 async def test_a_large_text_file_gives_its_name_only(tmp_path) -> None:
-    source = FolderEventSource(tmp_path, poll=0.01)
+    source = folder_source(tmp_path, poll_ms=POLL_MS)
     received = await _collect(source, lambda: (tmp_path / "big.txt").write_text("x" * 5000), 1)
     assert received[0].content.body == "A new file appeared: big.txt"
     assert received[0].report.kind == "file_created"
@@ -87,7 +90,7 @@ async def test_a_large_text_file_gives_its_name_only(tmp_path) -> None:
 async def test_a_file_written_again_is_another_event(tmp_path) -> None:
     note = tmp_path / "1.txt"
     note.write_text("first")
-    source = FolderEventSource(tmp_path, poll=0.01)
+    source = folder_source(tmp_path, poll_ms=POLL_MS)
 
     def act() -> None:
         note.write_text("second")
@@ -149,39 +152,62 @@ def test_no_live_session_delivers_nothing(caplog) -> None:
     assert engine.notices == []
 
 
-def test_event_file_must_still_be_the_scanned_file(tmp_path) -> None:
-    source = FolderEventSource(tmp_path)
+def _observed(path: Any) -> dict[str, Any]:
+    return {"kind": "file_created", "name": path.name, "size_bytes": path.stat().st_size}
+
+
+def test_event_file_must_still_be_the_observed_file(tmp_path) -> None:
     path = tmp_path / "note.txt"
     path.write_text("ready")
-    original = source._files(tmp_path.stat())[path.name]
+    observed = _observed(path)
     replacement = tmp_path / "new.txt"
     replacement.write_text("updated")
     replacement.replace(path)
-    assert source._message(path, original) is None
+    assert desktop_events._message(tmp_path, observed, False) is None
     path.unlink()
-    assert source._message(path, original) is None
+    assert desktop_events._message(tmp_path, observed, False) is None
 
 
-def test_folder_scan_reports_original_files_once(tmp_path) -> None:
-    source = FolderEventSource(tmp_path)
+def test_links_hidden_and_partial_files_and_paths_are_no_event(tmp_path) -> None:
     note = tmp_path / "note.md"
     note.write_text("ready")
+    size = note.stat().st_size
+    for name in (".note.md", "note.md.part", "../note.md", "sub/note.md", ""):
+        event = {"kind": "file_created", "name": name, "size_bytes": size}
+        assert desktop_events._message(tmp_path, event, False) is None, name
     try:
         (tmp_path / "alias.md").symlink_to(note)
     except OSError:
         pytest.skip("Creating symbolic links requires permission on this filesystem")
-    assert set(source._files(tmp_path.stat())) == {note.name}
+    alias = {"kind": "file_created", "name": "alias.md", "size_bytes": size}
+    assert desktop_events._message(tmp_path, alias, False) is None
+    assert desktop_events._message(tmp_path, alias, True) is None
 
 
 def test_notification_size_is_bounded_even_if_a_file_grows(tmp_path) -> None:
-    source = FolderEventSource(tmp_path)
     path = tmp_path / "notice.txt"
     path.write_text("draft")
-    original = path.stat()
+    observed = _observed(path)
     with path.open("ab") as stream:
         stream.write(b"x" * desktop_events.MAX_TEXT_BYTES)
-    message = source._message(path, original)
+    # Changed since it was observed: its next event tells, with its size.
+    assert desktop_events._message(tmp_path, observed, False) is None
+    message = desktop_events._message(tmp_path, _observed(path), False)
     assert message is not None and message.report.kind == "file_created"
+    assert message.content.body == "A new file appeared: notice.txt"
+
+
+async def test_a_source_reads_the_folder_again_for_each_session(tmp_path) -> None:
+    """Each start opens a stream of its own: what the folder holds then is no
+    event, and a folder removed meanwhile is made again."""
+    folder = tmp_path / "events"
+    source = folder_source(folder, poll_ms=POLL_MS)
+    first = await _collect(source, lambda: (folder / "1.txt").write_text("one"), 1)
+    assert [m.content.body for m in first] == ["one"]
+    (folder / "1.txt").unlink()
+    folder.rmdir()
+    again = await _collect(source, lambda: (folder / "2.txt").write_text("two"), 1)
+    assert [m.content.body for m in again] == ["two"]
 
 
 class _Kit:
@@ -252,13 +278,11 @@ async def test_a_desktop_event_reaches_the_kit_s_agent_as_a_reported_event(tmp_p
     await kit.attach_channel("conversation-1", "ai", category=ChannelCategory.INTELLIGENCE)
     engine = _engine()
     show_reports(engine, kit)
-    await kit.attach_source(
-        "desktop",
-        FolderEventSource(tmp_path, poll=0.01),
-        delivery=lambda message: decide(engine, message),
-    )
+    source = folder_source(tmp_path, poll_ms=POLL_MS)
+    await kit.attach_source("desktop", source, delivery=lambda message: decide(engine, message))
     try:
-        await asyncio.sleep(0.05)
+        while source.status != SourceStatus.CONNECTED:
+            await asyncio.sleep(0.005)
         (tmp_path / "fyi-0.txt").write_text("Spotify 1.2.48 installed")
         (tmp_path / "urgent-1.txt").write_text("Slack — Marc: are you joining?")
         for _ in range(200):
@@ -287,7 +311,7 @@ async def test_a_download_is_reported_once_whole_and_settled(tmp_path, monkeypat
     monkeypatch.setenv("HOME", str(tmp_path))
     downloads = tmp_path / "Downloads"
     downloads.mkdir()
-    source = FolderEventSource(downloads, poll=0.01, downloads=True)
+    source = folder_source(downloads, poll_ms=POLL_MS, downloads=True)
 
     def act() -> None:
         (downloads / "movie.mp4.crdownload").write_bytes(b"x")  # still downloading
@@ -298,7 +322,7 @@ async def test_a_download_is_reported_once_whole_and_settled(tmp_path, monkeypat
     received = await _collect(source, act, 1)
 
     (message,) = received
-    where = str((downloads / "notes.txt").resolve())
+    where = str((downloads / "notes.txt").absolute())
     assert message.content.body == f"A download finished: notes.txt, at {where}."
     assert message.report == EventReport(source="desktop", kind="files.download_finished")
     assert message.metadata == {"file": "notes.txt", "path": where}

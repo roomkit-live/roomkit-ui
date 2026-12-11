@@ -10,16 +10,18 @@ installs. The two outstanding dependency decisions below apply to this release.
 | Dependency | Required for | Before tagging |
 | --- | --- | --- |
 | roomkit | Core and providers | Keep the verified 0.121.0 minimum. This release is already on PyPI. |
-| roomkit-tools | Every install | The maintainer is publishing Python distributions separately. Verify a version containing `a754cd9c`, including scoped file and camera tools. The pinned commit is 61 commits beyond GitHub v0.2.0. |
+| roomkit-tools | Every install | The maintainer is publishing Python distributions separately. Verify a version containing `aa0643be`, including scoped file and camera tools, the folder event source and `reported_events`. The pinned commit is 2 commits beyond GitHub v0.3.0. |
 | roomkit-auth | OpenAI, cloud and both aggregate installs (all and dev) | The maintainer is publishing Python distributions separately. Verify a version containing `44c4e55d`, including Python sign-in and keychain support. The pinned commit is 19 commits beyond GitHub v0.1.0. |
 | roomkit-devices | Apple silicon call audio | The maintainer is handling publication of the 0.2.0 wheel separately. Match the GitHub wheel digest `08854bd8aea79d66b26f788d527dc0322fe06f4332beca28ba436eb5f0ab51db` and install the `call` extra. The system microphone driver is a separate install. |
 | qwen-tts | Optional Qwen3-TTS voice | Keep the feature and wait for upstream to support a patched dependency set. Version 0.1.1 pins Transformers 4.57.3 and Accelerate 1.12.0, and pulls in Gradio. Recheck both this extra and Smart Turn after the upstream change. |
 
 ## Candidate checks
 
-- Desktop event reports now select regular files in the chosen directory and
-  verify the identity of the opened file before reading a bounded buffer.
-  Delivery logs omit filenames and notification text.
+- Desktop event reports now come from roomkit-tools' folder event source,
+  which samples only regular files directly in the chosen directory. The app
+  reads a notification's text from one regular file, never through a link,
+  checked on its open descriptor against the observed size, within a bounded
+  buffer. Delivery logs omit filenames and notification text.
 - The assistant requires MCP 2.2.0 or later and currently locks 2.3.0. The lock
   includes the desktop build tools. The 2026-12-11 OSV audit returned 79 raw
   records across Accelerate, orjson, Pillow and Transformers on the Qwen path.

@@ -5,17 +5,20 @@ While the user talks with the assistant, something happens on the desktop:
 the agent hears of it, judges whether the user needs to know, tells them, and
 acts only on their yes.
 
-- :class:`FolderEventSource` is a roomkit ``BaseSourceProvider``. Each file
-  that appears in a watched folder is an event, emitted as a report
-  (``EventReport``: kind, priority): a small text file's text
-  (``echo "…" > <folder>/x.txt`` stands in for any notification), or "a new
-  file: <name>" for any other. A name starting ``urgent-`` reports at the
-  ``high`` priority, ``fyi-`` at ``low``. A downloads folder reports each
-  file once it has finished downloading (``files.download_finished``, with
-  its absolute path, which the file tools take).
-- :class:`DesktopEvents` attaches one to each Live session on the app's kit
+- The folders are watched by roomkit-tools' ``FolderEventSource``: the
+  regular files created or written again directly in a folder, links and
+  subfolders left out, what it holds at the start no event. roomkit-tools'
+  ``reported_events`` makes it a roomkit source; :func:`folder_source` gives
+  it the app's reports. A small text file's text is the event
+  (``echo "…" > <folder>/x.txt`` stands in for any notification), any other
+  file "a new file: <name>"; a name starting ``urgent-`` reports at the
+  ``high`` priority, ``fyi-`` at ``low``. A downloads folder reports each file
+  once it has stopped changing and is whole (``files.download_finished``, with
+  its absolute path, which the file tools take). Hidden files and files a
+  browser is still writing are no event.
+- :class:`DesktopEvents` attaches them to each Live session on the app's kit
   (``attach_source(..., delivery=...)`` through its ``SessionKit``); the
-  session's end detaches it.
+  session's end detaches them.
   :func:`decide` is the app's choice for each event: to the session's agent
   after the speech under way (``wait_for_idle``), a ``low`` one silent (shown
   in the room, read by no agent), none outside a Live session.
@@ -25,7 +28,8 @@ acts only on their yes.
 
 roomkit marks the event as one nobody in the conversation said, its content
 fenced, and submits it to the speak policy (a realtime session takes it with
-the ``event`` intent): the app writes no prompt of its own.
+the ``event`` intent): the app writes no prompt of its own. Logs name no file
+and quote no notification.
 
 Turned on in Settings → Integrations → Tools (Desktop events), read again at
 each session: finished downloads (the desktop's Downloads folder, or another
@@ -52,12 +56,8 @@ from roomkit.models import (
     InboundMessage,
     TextContent,
 )
-
-# TODO(roomkit): a source tells its status and reads its stop through the
-# protected helpers of BaseSourceProvider (_set_status, _should_stop, …), the
-# only way the kit announces its connections; a public subclass API would
-# replace them.
-from roomkit.sources import BaseSourceProvider, EmitCallback, SourceDelivery, SourceStatus
+from roomkit.sources import SourceDelivery, SourceProvider
+from roomkit_tools import FolderEventSource, reported_events
 
 from roomkit_assistant.engine_state import EngineState
 
@@ -70,7 +70,8 @@ DOWNLOADS_FOLDER_SETTING = "desktop_events_downloads_folder"
 FOLDER_SETTING = "desktop_events_folder"
 SOURCE_ID = "desktop"
 DOWNLOADS_CHANNEL = "desktop-downloads"
-POLL_S = 1.0
+# How often a folder is read again (roomkit-tools takes 50 to 60,000 ms).
+POLL_MS = 1000
 # A text file up to this size is the event's text; past it, only its name.
 MAX_TEXT_BYTES = 4096
 _TEXT_SUFFIXES = frozenset({"", ".txt", ".md"})
@@ -80,130 +81,92 @@ _PARTIAL_SUFFIXES = (".crdownload", ".download", ".part", ".partial", ".tmp")
 _PRIORITIES = (("urgent-", "high"), ("fyi-", "low"))
 
 
-class FolderEventSource(BaseSourceProvider):
-    """Each file that appears in *folder*, or is written again, as an event.
+def folder_source(
+    folder: Path, *, downloads: bool = False, poll_ms: int = POLL_MS
+) -> SourceProvider:
+    """roomkit-tools' events of *folder*, reported as the app's desktop events.
 
-    What the folder holds when the source starts is no event. Hidden files
-    and files still being written are left out until they are complete.
+    The folder is created when missing. Each session (each start of the
+    source) opens a stream of its own, so what the folder holds then is no
+    event. A downloads folder waits for a file to stop changing.
     """
+    folder = folder.absolute()
 
-    def __init__(self, folder: Path, *, poll: float = POLL_S, downloads: bool = False) -> None:
-        super().__init__()
-        self._folder = folder.absolute()
-        self._poll = poll
-        # A downloads folder: every file is a download that finished, its
-        # text never read as a notification.
-        self._downloads = downloads
-
-    @property
-    def name(self) -> str:
-        # The report's source, which the agent reads: no path in it.
-        return SOURCE_ID
-
-    async def start(self, emit: EmitCallback) -> None:
-        self._reset_stop()
-        self._set_status(SourceStatus.CONNECTING)
-        # Off the loop: a folder like Downloads may hold thousands of files.
-        await asyncio.to_thread(self._folder.mkdir, parents=True, exist_ok=True)
-        root = await asyncio.to_thread(self._folder.stat)
-        seen = await asyncio.to_thread(self._files, root)
-        # A download is reported once it has stopped changing for a poll: a
-        # file written under its final name is still growing until then.
-        settling: set[str] = set()
-        self._set_status(SourceStatus.CONNECTED)
-        while not self._should_stop():
-            await asyncio.sleep(self._poll)
-            files = await asyncio.to_thread(self._files, root)
-            changed = {
-                n
-                for n, written in files.items()
-                if n not in seen
-                or seen[n].st_mtime_ns != written.st_mtime_ns
-                or not os.path.samestat(seen[n], written)
-            }
-            if self._downloads:
-                ready = settling.intersection(files).difference(changed)
-                settling = changed
-                due = sorted(
-                    n
-                    for n in ready
-                    if files[n].st_size and not (self._folder / (n + ".part")).exists()
-                )
-            else:
-                due = sorted(changed)
-            for name in due:
-                message = await asyncio.to_thread(self._message, self._folder / name, files[name])
-                if message is None:
-                    continue
-                self._record_message()
-                result = await emit(message)
-                outcome = result.delivery_outcome
-                logger.info(
-                    "Desktop event delivery: %s",
-                    outcome.status if outcome else ("blocked" if result.blocked else "entered"),
-                )
-            seen = files
-
-    def _files(self, root: os.stat_result) -> dict[str, os.stat_result]:
-        """Snapshot regular entries in the selected directory, ignoring links and removals."""
-        found = {}
-        try:
-            with contextlib.ExitStack() as stack:
-                directory: int | Path = self._folder
-                if os.scandir in os.supports_fd:
-                    directory = os.open(self._folder, os.O_RDONLY | os.O_DIRECTORY)
-                    stack.callback(os.close, directory)
-                    if not os.path.samestat(root, os.fstat(directory)):
-                        return {}
-                elif not os.path.samestat(root, self._folder.stat()):
-                    return {}
-                entries = stack.enter_context(os.scandir(directory))
-                for entry in entries:
-                    if entry.name.startswith(".") or entry.name.lower().endswith(
-                        _PARTIAL_SUFFIXES
-                    ):
-                        continue
-                    try:
-                        # Windows DirEntry.stat omits the file identity used for the read.
-                        info = (
-                            entry.stat(follow_symlinks=False)
-                            if isinstance(directory, int)
-                            else (self._folder / entry.name).lstat()
-                        )
-                    except OSError:
-                        continue
-                    if stat.S_ISREG(info.st_mode):
-                        found[entry.name] = info
-                if not isinstance(directory, int) and not os.path.samestat(
-                    root, self._folder.stat()
-                ):
-                    return {}
-        except OSError:
-            return {}
-        return found
-
-    def _message(self, path: Path, expected: os.stat_result) -> InboundMessage | None:
-        try:
-            if not os.path.samestat(expected, path.lstat()):
-                return None
-            if self._downloads:
-                return _download(path)
-            text = _text_of(path, expected)
-        except PermissionError:
-            text = ""
-        except OSError:
-            return None
-        return InboundMessage(
-            channel_id=SOURCE_ID,
-            sender_id=SOURCE_ID,
-            content=TextContent(body=text or f"A new file appeared: {path.name}"),
-            report=EventReport(
-                source=SOURCE_ID,
-                kind="notification" if text else "file_created",
-                priority=_priority(path.name),
-            ),
-            metadata={"file": path.name},
+    async def open_events() -> FolderEventSource:
+        await asyncio.to_thread(folder.mkdir, parents=True, exist_ok=True)
+        return await FolderEventSource.create(
+            folder, wait_for_stable=downloads, poll_interval_ms=poll_ms
         )
+
+    async def to_message(event: dict[str, Any]) -> InboundMessage | None:
+        # Off the loop: a notification's text is read from the file.
+        return await asyncio.to_thread(_message, folder, event, downloads)
+
+    return reported_events(SOURCE_ID, open_events, to_message=to_message)
+
+
+def _message(folder: Path, event: dict[str, Any], downloads: bool) -> InboundMessage | None:
+    """The report of one observed file, None for no event: a hidden file, one
+    still being written, or one that is no longer the file observed (its next
+    event will tell, once it stops changing)."""
+    name, size = event.get("name"), event.get("size_bytes")
+    if not isinstance(name, str) or not isinstance(size, int) or not _reported_name(name):
+        return None
+    path = folder / name
+    message: InboundMessage | None
+    try:
+        if downloads:
+            # Firefox writes an empty file under the final name beside
+            # <name>.part until it is done.
+            if not size or os.path.lexists(folder / (name + ".part")):
+                return None
+            if not _still(path.lstat(), size):
+                return None
+            message = _download(path)
+        else:
+            message = _notification(path, size)
+    except OSError:
+        return None  # gone since it was observed
+    if message is not None:
+        logger.info("Desktop event reported")
+    return message
+
+
+def _reported_name(name: str) -> bool:
+    """A plain file name directly in the folder: no hidden file, none a
+    browser or a copy is still writing."""
+    separators = [sep for sep in (os.sep, os.altsep) if sep]
+    return (
+        bool(name)
+        and not any(sep in name for sep in separators)
+        and not name.startswith(".")
+        and not name.lower().endswith(_PARTIAL_SUFFIXES)
+    )
+
+
+def _still(info: os.stat_result, size: int) -> bool:
+    """Whether *info* is still the regular file observed at *size* bytes."""
+    return stat.S_ISREG(info.st_mode) and info.st_size == size
+
+
+def _notification(path: Path, size: int) -> InboundMessage | None:
+    try:
+        text = _text_of(path, size)
+    except PermissionError:
+        text = ""
+    if text is None:
+        return None
+    return InboundMessage(
+        channel_id=SOURCE_ID,
+        sender_id=SOURCE_ID,
+        content=TextContent(body=text or f"A new file appeared: {path.name}"),
+        report=EventReport(
+            source=SOURCE_ID,
+            kind="notification" if text else "file_created",
+            priority=_priority(path.name),
+        ),
+        metadata={"file": path.name},
+    )
 
 
 def _download(path: Path) -> InboundMessage:
@@ -224,15 +187,16 @@ def _priority(name: str) -> Any:
     return next((p for prefix, p in _PRIORITIES if lowered.startswith(prefix)), "normal")
 
 
-def _text_of(path: Path, expected: os.stat_result) -> str:
-    """Read at most one small regular file, verified on its open descriptor."""
-    if path.suffix.lower() not in _TEXT_SUFFIXES or expected.st_size > MAX_TEXT_BYTES:
-        return ""
+def _text_of(path: Path, size: int) -> str | None:
+    """The text of a small text file, "" for any other file, None when the
+    file is no longer the one observed. Read from one regular file, never
+    through a link, checked on its open descriptor and bounded."""
+    if path.suffix.lower() not in _TEXT_SUFFIXES or size > MAX_TEXT_BYTES:
+        return "" if _still(path.lstat(), size) else None
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     with os.fdopen(os.open(path, flags | getattr(os, "O_BINARY", 0)), "rb") as stream:
-        opened = os.fstat(stream.fileno())
-        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(expected, opened):
-            return ""
+        if not _still(os.fstat(stream.fileno()), size):
+            return None
         data = stream.read(MAX_TEXT_BYTES + 1)
     return data.decode("utf-8", errors="replace").strip() if len(data) <= MAX_TEXT_BYTES else ""
 
@@ -359,9 +323,9 @@ class DesktopEvents:
         logger.info("Attaching desktop event sources to the live session")
         sources = []
         if folder is not None:
-            sources.append((SOURCE_ID, FolderEventSource(folder)))
+            sources.append((SOURCE_ID, folder_source(folder)))
         if downloads is not None:
-            sources.append((DOWNLOADS_CHANNEL, FolderEventSource(downloads, downloads=True)))
+            sources.append((DOWNLOADS_CHANNEL, folder_source(downloads, downloads=True)))
         try:
             show_reports(self._engine, session)
             for channel_id, source in sources:

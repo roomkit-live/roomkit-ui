@@ -420,7 +420,8 @@ turned on under Desktop events, read again at each session:
   in the chat and read by no agent.
 
 Each event shows in the chat as "Desktop event: …". Typed conversations take
-none.
+none. A folder is read once a second; links and subfolders are no events, and a
+folder holding more than 16,384 entries is not watched.
 
 ### Images the assistant draws (Settings → Conversation → Images)
 
