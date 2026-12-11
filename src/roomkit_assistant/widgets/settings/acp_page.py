@@ -434,6 +434,8 @@ class _ProjectDialog(QDialog):
             settings = task.result()
             self._show_options(settings, project, changing)
             detail = f"Model · {settings.model.label}" if settings.model else "Model not reported."
+            if settings.agent_version:
+                detail = f"{AGENTS[project.agent][0]} · {settings.agent_version}. {detail}"
             if settings.unavailable:
                 reset = [key for key in settings.unavailable if not self.preferences[key]]
                 kept = [key for key in settings.unavailable if self.preferences[key]]

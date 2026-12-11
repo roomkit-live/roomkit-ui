@@ -107,6 +107,7 @@ class SessionSettings:
     model: AgentModel | None
     choices: dict[str, SessionChoice]
     unavailable: tuple[str, ...] = ()
+    agent_version: str = ""
 
 
 def _choices(opened: Any) -> dict[str, SessionChoice]:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
@@ -167,4 +167,6 @@ async def test_connection(project: ACPProject) -> SessionSettings:
         if hello.protocol_version != PROTOCOL_VERSION:
             raise ValueError(f"Unsupported ACP version {hello.protocol_version}")
         opened = await connection.new_session(cwd=project.folder, mcp_servers=[])
-        return await configure_session(project, connection, opened, preview=True)
+        settings = await configure_session(project, connection, opened, preview=True)
+        version = hello.agent_info.version if hello.agent_info else ""
+        return replace(settings, agent_version=version)

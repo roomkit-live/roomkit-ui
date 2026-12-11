@@ -18,8 +18,8 @@ AGENTS = {
 }
 
 ADAPTER_PACKAGES = {
-    "claude-code": "@agentclientprotocol/claude-agent-acp",
-    "codex": "@agentclientprotocol/codex-acp",
+    "claude-code": "@agentclientprotocol/claude-agent-acp@0.117.0",
+    "codex": "@agentclientprotocol/codex-acp@2.13.0",
 }
 
 

@@ -41,7 +41,9 @@ def test_missing_node_offers_download_and_detects_an_external_install(
 
 
 async def test_install_failure_retry_and_reopen_while_installing(qtbot, monkeypatch, tmp_path):
-    discover = AsyncMock(return_value=SessionSettings(AgentModel("installed-model"), {}))
+    discover = AsyncMock(
+        return_value=SessionSettings(AgentModel("installed-model"), {}, agent_version="2.13.0")
+    )
     monkeypatch.setattr(acp_page, "test_connection", discover)
     runner = component_installer.ComponentInstaller()
     monkeypatch.setattr(component_installer, "_installer", runner)
@@ -88,6 +90,7 @@ async def test_install_failure_retry_and_reopen_while_installing(qtbot, monkeypa
     await replacement.task
     discover.assert_awaited_once_with(project)
     assert "installed-model" in replacement.feedback.text()
+    assert "2.13.0" in replacement.feedback.text()
 
 
 def test_each_adapter_install_uses_the_roomkit_data_folder(monkeypatch, tmp_path):
@@ -98,7 +101,10 @@ def test_each_adapter_install_uses_the_roomkit_data_folder(monkeypatch, tmp_path
     executables = {"npm": [str(npm_dir / "npm")], "node": [str(npm_dir / "node")]}
     monkeypatch.setattr(acp_adapters, "resolve_command", executables.get)
     monkeypatch.setattr(acp_adapters, "data_dir", lambda: tmp_path / "App Data")
-    for agent, binary in (("codex", "codex-acp"), ("claude-code", "claude-agent-acp")):
+    for agent, package in (
+        ("codex", "@agentclientprotocol/codex-acp@2.13.0"),
+        ("claude-code", "@agentclientprotocol/claude-agent-acp@0.117.0"),
+    ):
         plan = acp_adapters.adapter_install_plan(agent)
         assert plan.how is Installer.APP
         assert plan.argv[-5:] == (
@@ -106,5 +112,5 @@ def test_each_adapter_install_uses_the_roomkit_data_folder(monkeypatch, tmp_path
             "--global",
             "--prefix",
             str(tmp_path / "App Data/acp-adapters"),
-            f"@agentclientprotocol/{binary}",
+            package,
         )

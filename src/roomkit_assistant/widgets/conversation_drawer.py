@@ -152,35 +152,38 @@ class ConversationDrawer(SlidingPanel):
         footer.setObjectName("drawerFooter")
         footer_layout = QVBoxLayout(footer)
         footer_layout.setContentsMargins(0, 10, 0, 0)
-        self._activity = KeyboardButton("Agent activity")
-        self._activity.setMinimumHeight(38)
-        self._activity.setCursor(Qt.PointingHandCursor)
+        self._activity, self._activity_icon = self._footer_button("Agent activity")
         self._activity.clicked.connect(self.activity_requested.emit)
         footer_layout.addWidget(self._activity)
-        self._settings = KeyboardButton()
-        self._settings.setObjectName("drawerSettings")
-        self._settings.setAccessibleName("Settings")
-        self._settings.setMinimumHeight(42)
-        settings_row = QHBoxLayout(self._settings)
-        settings_row.setContentsMargins(12, 0, 12, 0)
-        settings_row.setSpacing(12)
-        self._settings_icon = QLabel()
-        self._settings_icon.setFixedSize(18, 18)
-        settings_label = QLabel("Settings")
-        settings_label.setObjectName("drawerSettingsLabel")
-        for label in (self._settings_icon, settings_label):
-            label.setAttribute(Qt.WA_TransparentForMouseEvents)
-            settings_row.addWidget(label)
-        settings_row.addStretch()
+        self._settings, self._settings_icon = self._footer_button("Settings")
         self._settings.clicked.connect(self.settings_requested.emit)
         footer_layout.addWidget(self._settings)
         layout.addWidget(footer)
-        for button in (self._close, self._new, self._settings):
+        for button in (self._close, self._new):
             button.setCursor(Qt.PointingHandCursor)
         self._conversations: list[Conversation] = []
         self._selected = ""
         self._busy = False
         bind_theme(self, self._render_theme)
+
+    @staticmethod
+    def _footer_button(title: str) -> tuple[KeyboardButton, QLabel]:
+        button = KeyboardButton()
+        button.setAccessibleName(title)
+        button.setCursor(Qt.PointingHandCursor)
+        button.setMinimumHeight(42)
+        row = QHBoxLayout(button)
+        row.setContentsMargins(12, 0, 12, 0)
+        row.setSpacing(12)
+        icon = QLabel()
+        icon.setFixedSize(18, 18)
+        label = QLabel(title)
+        label.setObjectName("drawerFooterLabel")
+        for child in (icon, label):
+            child.setAttribute(Qt.WA_TransparentForMouseEvents)
+            row.addWidget(child)
+        row.addStretch()
+        return button, icon
 
     def set_busy(self, busy: bool) -> None:
         self._busy = busy
@@ -285,7 +288,7 @@ class ConversationDrawer(SlidingPanel):
     def _styles(self, c: dict[str, str]) -> str:
         return super()._styles(c) + (
             f"QLabel#drawerNotice {{ color: {c['muted']}; padding: 10px; }}"
-            f"QLabel#drawerSettingsLabel {{ color: {c['muted']};"
+            f"QLabel#drawerFooterLabel {{ color: {c['muted']};"
             " font-size: 13px; font-weight: 500; }"
             f"QPushButton#newConversation {{ background: {c['soft']}; color: {c['accent']}; }}"
             "QListWidget { background: transparent; border: none; outline: none;"
@@ -297,7 +300,7 @@ class ConversationDrawer(SlidingPanel):
         c = settings_colors()
         self._search_icon.setIcon(svg_icon("magnifying-glass", c["muted"], 18))
         self._new.setIcon(svg_icon("plus", c["accent"], 18))
-        self._activity.setIcon(svg_icon("layers", c["muted"], 18))
+        self._activity_icon.setPixmap(svg_icon("layers", c["muted"], 18).pixmap(18, 18))
         self._settings_icon.setPixmap(svg_icon("cog-6-tooth", c["muted"], 18).pixmap(18, 18))
         self._conversation_icon = svg_icon("chat-bubble", c["muted"], 18)
         self._conversation_icon.addPixmap(
