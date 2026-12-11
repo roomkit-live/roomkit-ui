@@ -3522,12 +3522,16 @@ wheels = [
 
 [[package]]
 name = "roomkit"
-version = "0.121.0.dev0"
-source = { git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833#3c24723447e30d422ff725594bef14ca06231833" }
+version = "0.121.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx2" },
     { name = "pydantic" },
     { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/77/13/b56df356a2603d433738d49cfb9cc7649f811695d976b9bd9bbd605b4bb0/roomkit-0.121.0.tar.gz", hash = "sha256:227fc09b00a56eee625e8540589b793f59ab5adc67ba6cde26ae29993ec96f31", size = 9092816, upload-time = "2026-12-11T01:27:01.682Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d8/fa/841385e1e6f54455ff684ef932144d097f2668c49919212ddf6b450f86c7/roomkit-0.121.0-py3-none-any.whl", hash = "sha256:4035de886090d03cc970dfa1927d171061bcdd606fffbb312bb66fb820e15df8", size = 3890930, upload-time = "2026-12-11T01:26:59.038Z" },
 ]
 
 [package.optional-dependencies]
@@ -3750,22 +3754,22 @@ requires-dist = [
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
     { name = "pytest-qt", marker = "extra == 'dev'", specifier = ">=4.4" },
     { name = "qasync", specifier = ">=0.27" },
-    { name = "roomkit", extras = ["acp", "local-audio", "webrtc-aec"], git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["anthropic"], marker = "extra == 'anthropic'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["azure-speech"], marker = "extra == 'azure-speech'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["deepgram", "realtime-deepgram"], marker = "extra == 'deepgram'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["elevenlabs", "realtime-elevenlabs"], marker = "extra == 'elevenlabs'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["gemini", "realtime-gemini"], marker = "extra == 'gemini'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["gradium"], marker = "extra == 'gradium'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["llamacpp"], marker = "extra == 'llamacpp'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["meta-stt"], marker = "extra == 'meta-stt'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["openai", "realtime-openai"], marker = "extra == 'openai'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["pocket-tts"], marker = "extra == 'pocket-tts'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["qwen-tts"], marker = "extra == 'qwen3-tts'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["sherpa-onnx"], marker = "extra == 'local-voice'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["smart-turn"], marker = "extra == 'smart-turn'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["typesafe"], marker = "extra == 'typesafe'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
-    { name = "roomkit", extras = ["vui"], marker = "extra == 'vui'", git = "https://github.com/roomkit-live/roomkit?rev=3c24723447e30d422ff725594bef14ca06231833" },
+    { name = "roomkit", extras = ["acp", "local-audio", "webrtc-aec"], specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["anthropic"], marker = "extra == 'anthropic'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["azure-speech"], marker = "extra == 'azure-speech'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["deepgram", "realtime-deepgram"], marker = "extra == 'deepgram'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["elevenlabs", "realtime-elevenlabs"], marker = "extra == 'elevenlabs'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["gemini", "realtime-gemini"], marker = "extra == 'gemini'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["gradium"], marker = "extra == 'gradium'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["llamacpp"], marker = "extra == 'llamacpp'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["meta-stt"], marker = "extra == 'meta-stt'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["openai", "realtime-openai"], marker = "extra == 'openai'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["pocket-tts"], marker = "extra == 'pocket-tts'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["qwen-tts"], marker = "extra == 'qwen3-tts'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["sherpa-onnx"], marker = "extra == 'local-voice'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["smart-turn"], marker = "extra == 'smart-turn'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["typesafe"], marker = "extra == 'typesafe'", specifier = ">=0.121.0" },
+    { name = "roomkit", extras = ["vui"], marker = "extra == 'vui'", specifier = ">=0.121.0" },
     { name = "roomkit-assistant", extras = ["all"], marker = "extra == 'dev'" },
     { name = "roomkit-assistant", extras = ["anthropic"], marker = "extra == 'cloud'" },
     { name = "roomkit-assistant", extras = ["azure-speech"], marker = "extra == 'cloud'" },

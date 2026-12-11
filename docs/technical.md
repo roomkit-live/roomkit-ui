@@ -12,7 +12,7 @@ System context lives in [architecture.md](architecture.md); feature-to-code mapp
 | Language | Python | 3.12+ |
 | GUI | PySide6-Essentials (Qt 6); PySide6-Addons via the `mcp-apps` extra | 6.11.1 |
 | Async/Qt bridge | qasync | 0.28.0 |
-| Voice/AI framework | roomkit (core: `local-audio`, `webrtc-aec`; every backend through an app extra) | 0.120.0 |
+| Voice/AI framework | roomkit (core: `acp`, `local-audio`, `webrtc-aec`; every backend through an app extra) | 0.121.0 |
 | Tool protocol | mcp | 2.0.0 |
 | HTTP | httpx (the app's own requests); httpx2 (roomkit, mcp) | 0.28.1; 2.18.1 |
 | Secrets | keyring | 25.7.0 |

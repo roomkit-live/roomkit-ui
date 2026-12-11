@@ -61,9 +61,10 @@ Each released section is the source for that version's GitHub release notes.
   with its model: type a phrase to use the wake word again. Phrases in other languages are
   no longer recognized. When the wake word is on and cannot listen, a notification says
   what is missing.
-- **roomkit assistant now requires roomkit 0.120.** Smart Turn waits for the end of an unfinished
-  sentence: its probability was misread, and at the default threshold every pause ended
-  the turn. Set a Turn Threshold you had raised to compensate back to 0.5.
+- The assistant and all optional backends now require **roomkit 0.121.0 or later** from PyPI.
+- Smart Turn now waits for the end of an unfinished sentence. Its probability was misread,
+  and at the default threshold every pause ended the turn. Set a Turn Threshold you had
+  raised to compensate back to 0.5.
 - **GPT-Live's tools model is GPT-6.1 Terra by default** — newer than GPT-5.6 Terra and
   half its price. A setting left on GPT-5.6 Terra moves to it once, with a notice; another
   choice is kept.
