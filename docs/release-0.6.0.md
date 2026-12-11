@@ -33,14 +33,14 @@ installs. The Qwen3-TTS dependency fix is still outstanding.
   Both negotiated ACP in a disposable project and returned their version,
   model, effort and mode choices. The adapter install smoke test and npm audit
   used these exact versions.
-- The app and migration wheel and sdist pass strict Twine checks. The core
-  upgrade from the public `roomkit-ui==0.5.0` to the candidate bridge and the
-  assistant's `[all]` install were exercised outside the checkout using local
-  candidate wheels and public PyPI dependencies. The former command
-  reports 0.6.0 and RoomKit 0.121.0. The `[all]` wheel imports Qt WebEngine
-  with PySide6 6.12.1.
+- The assistant and migration wheels and source archives passed strict Twine
+  checks. With public PyPI dependencies, the upgrade from `roomkit-ui==0.5.0`
+  and the core and `[all]` installs passed on Apple silicon, Windows x86_64
+  and Linux x86_64. Both command names report 0.6.0 with RoomKit 0.121.0.
+  The complete install imports Qt WebEngine and the OpenAI sign-in bindings.
+  [Candidate verification](https://github.com/roomkit-live/roomkit-assistant/actions/runs/48867942895)
 - On Apple silicon with Python 3.12.14, 2,067 tests passed and two were
-  skipped. The optional weights module passed all ten tests when rerun with
+  skipped. On Linux, 2,052 passed and 17 were skipped. The optional weights module passed all ten tests when rerun with
   Hugging Face Hub installed. The other skip targets an older RoomKit API.
   Ruff, mypy and Bandit passed. A local ad hoc signed Mac bundle ran
   `--doctor` with Smart Turn and MCP Apps available. The signature and DMG
