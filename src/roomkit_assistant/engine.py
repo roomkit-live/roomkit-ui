@@ -528,8 +528,7 @@ class Engine(CallbackMixin, ToolMixin, RealtimeMixin, VoiceChannelMixin, TextMix
 
     def _audio_focus_option(self, settings: dict) -> dict:
         """``audio_focus`` for a Live session's local transport, when Settings → Audio lowers
-        the other applications and this install can: never passed otherwise, so a roomkit
-        without the audio focus still opens the session."""
+        the other applications and this install can: never passed otherwise."""
         focus = self._other_apps.for_session(settings)
         return {} if focus is None else {"audio_focus": focus}
 

@@ -16,7 +16,7 @@ ON = {"lower_other_apps": True, "lower_other_apps_db": -15}
 
 
 class FakeFocus:
-    """roomkit's AudioFocus as the app uses it, for a roomkit that has none (0.121)."""
+    """roomkit's AudioFocus as the app uses it, with no provider behind it."""
 
     def __init__(self, level: int) -> None:
         self.level = level
@@ -80,7 +80,8 @@ def test_the_saved_level_reads_back_as_a_number(qapp: Any) -> None:
 
 def test_an_install_that_cannot_lower_them_builds_nothing() -> None:
     built: list[FakeFocus] = []
-    apps = other_apps(built, reason="Lowering other apps needs roomkit 0.122 or later.")
+    reason = "Lowering other apps needs roomkit-devices, which this install lacks."
+    apps = other_apps(built, reason=reason)
 
     assert apps.for_session(ON) is None
     assert built == []
@@ -181,10 +182,8 @@ async def test_quitting_brings_them_back() -> None:
 
 
 async def test_roomkit_s_focus_lowers_once_for_the_wake_word_and_the_session() -> None:
-    try:
-        from roomkit.voice import AudioFocus, AudioFocusConfig, MockDuckingProvider
-    except ImportError:
-        pytest.skip("roomkit without its audio focus (0.122)")
+    from roomkit.voice import AudioFocus, AudioFocusConfig, MockDuckingProvider
+
     provider = MockDuckingProvider()
     apps = OtherApps(
         build=lambda level: AudioFocus(
@@ -221,7 +220,7 @@ def test_a_voice_channel_session_holds_the_focus(qapp: Any, monkeypatch) -> None
     engine._build_vc_backend({}, aec=None, output_sample_rate=24000)
 
     assert seen[0]["audio_focus"] is built[0]
-    assert "audio_focus" not in seen[1]  # a roomkit without the focus still opens it
+    assert "audio_focus" not in seen[1]  # switched off: the transport holds none
 
 
 def test_a_realtime_session_holds_the_focus(qapp: Any, monkeypatch) -> None:
@@ -298,7 +297,7 @@ def test_settings_offer_the_switch_and_its_level(qapp: Any, monkeypatch) -> None
 def test_settings_say_why_they_cannot_lower_them(qapp: Any, monkeypatch) -> None:
     from roomkit_assistant.widgets.settings.audio_processing import AudioSettings
 
-    reason = "Lowering other apps needs roomkit 0.122 or later."
+    reason = "Lowering other apps needs roomkit-devices, which this install lacks."
     monkeypatch.setattr(audio_focus, "unavailable_reason", lambda: reason)
     page = AudioSettings({}, ([], []))
 

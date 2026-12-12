@@ -241,9 +241,9 @@ the chat says the others were not lowered. Nothing stays lowered if the app quit
 
 It is roomkit's audio focus (RFC §12.13) over roomkit-devices' `SystemDucking`: each Live
 session's local transport holds the app's one focus, and the wake word holds it under
-"wake-word" until the start ends. Needs Apple silicon with macOS 14.2 or later, roomkit
-0.122 and a roomkit-devices release with `SystemDucking`; without them the switch is off
-and says what is missing. (`audio_focus.py`)
+"wake-word" until the start ends. Needs Apple silicon with macOS 14.2 or later (roomkit
+0.122, roomkit-devices 0.3.0); anywhere else the switch is off and says why.
+(`audio_focus.py`)
 
 ### Conversation memory
 

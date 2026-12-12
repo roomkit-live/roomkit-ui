@@ -1,6 +1,6 @@
 # roomkit assistant 0.6.0 release plan
 
-**Hold the tag until audio ducking is integrated and tested.** Version 0.6.0
+**Hold the tag until audio ducking is tested by ear (below).** Version 0.6.0
 introduces the new package name and a one-time upgrade package for existing
 RoomKit UI installations. The Qwen3-TTS dependency update can ship separately.
 
@@ -10,14 +10,9 @@ RoomKit UI installations. The Qwen3-TTS dependency update can ship separately.
 
 - The integration is in: **Lower other apps** in Settings → Audio & voice →
   Devices, through RoomKit's audio focus and the
-  [SystemDucking provider](https://github.com/roomkit-live/roomkit-devices/blob/162f30b340202c918aeb12823afdb5d4ece035ff/python/roomkit_devices/focus.py)
-  (`audio_focus.py`). Its tests pass against the locked RoomKit 0.121, where the
-  switch says what is missing, and against RoomKit and RoomKit Devices main.
-- Publish RoomKit 0.122 and a RoomKit Devices release with `SystemDucking`
-  (`roomkit-devices[call]==0.2.0` lacks `OutputDucker`). Then raise the
-  constraints to `roomkit>=0.122` and `roomkit-devices[call,focus]` at that
-  release, and refresh `uv.lock` with them. Verify the public wheels on Apple
-  silicon and record the final behavior in the changelog.
+  [SystemDucking provider](https://github.com/roomkit-live/roomkit-devices/blob/v0.3.0/python/roomkit_devices/focus.py)
+  (`audio_focus.py`). The app requires RoomKit 0.122.0 and RoomKit Devices
+  0.3.0 (`[call,focus]`), both on PyPI, and `uv.lock` resolves them.
 - Play music and start each Live mode. Check that the music gets quieter,
   the assistant stays at full volume and the music returns to its original
   level after hangup or a failed start. Repeat with audio capture permission
@@ -28,10 +23,10 @@ RoomKit UI installations. The Qwen3-TTS dependency update can ship separately.
 
 | Dependency | Required for | Release status |
 | --- | --- | --- |
-| roomkit | Core and providers | The candidate before ducking uses [0.121.0 on PyPI](https://pypi.org/project/roomkit/0.121.0/). |
+| roomkit | Core and providers | [0.122.0 on PyPI](https://pypi.org/project/roomkit/0.122.0/) adds the audio focus (RFC §12.13). |
 | roomkit-tools | Every install | [0.4.0 on PyPI](https://pypi.org/project/roomkit-tools/0.4.0/) is the first release with the folder event source and `reported_events`. |
 | roomkit-auth | OpenAI, cloud, all and dev | [0.2.0 on PyPI](https://pypi.org/project/roomkit-auth/0.2.0/) includes Python sign-in and keychain support. |
-| roomkit-devices | Apple silicon call audio | [0.2.0 on PyPI](https://pypi.org/project/roomkit-devices/0.2.0/) matches both GitHub release files. The wheel digest is `08854bd8aea79d66b26f788d527dc0322fe06f4332beca28ba436eb5f0ab51db`. A fresh installation with the `call` extra and RoomKit 0.121.0 passed 43 tests. Install the virtual microphone driver separately. |
+| roomkit-devices | Apple silicon call audio and lowering other apps | [0.3.0 on PyPI](https://pypi.org/project/roomkit-devices/0.3.0/) matches both GitHub release files. The wheel digest is `2906fa80b7b7903ab434e75e835353cc8ad70743043548e2542ed23f8bf24376`. A fresh installation with the `call` and `focus` extras and RoomKit 0.122.0 passed 67 tests. Install the virtual microphone driver separately; the one from 0.1.0 still works. |
 | qwen-tts | Optional Qwen3-TTS voice | Only an explicit `qwen3-tts` install pulls in this package. The core, `[all]` and desktop builds exclude it. Version 0.1.1 pins Transformers 4.57.3 and Accelerate 1.12.0 and requires Gradio. |
 
 ## Candidate checks before audio ducking

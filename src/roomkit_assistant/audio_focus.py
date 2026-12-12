@@ -16,8 +16,8 @@ capture) fails no session: the chat says why, once per reason.
 The app's own voice and sounds play in this process, which is never lowered. Nothing stays
 lowered if the app dies: macOS releases the tap with the process.
 
-Needs roomkit 0.122 (its audio focus) and a roomkit-devices with ``SystemDucking``, on an
-Apple silicon Mac with macOS 14.2 or later: without them the switch says what is missing.
+Needs an Apple silicon Mac with macOS 14.2 or later, where the app installs roomkit-devices:
+anywhere else the switch says why it is off.
 """
 
 from __future__ import annotations
@@ -63,13 +63,9 @@ def unavailable_reason() -> str | None:
     if machine != "arm64" or not version or tuple(map(int, version.split(".")[:2])) < (14, 2):
         return "Lowering other apps requires an Apple silicon Mac running macOS 14.2 or later."
     try:
-        from roomkit.voice import AudioFocus  # noqa: F401
-    except ImportError:
-        return "Lowering other apps needs roomkit 0.122 or later."
-    try:
         from roomkit_devices.focus import SystemDucking  # noqa: F401
     except ImportError:
-        return "Lowering other apps needs a roomkit-devices release with SystemDucking."
+        return "Lowering other apps needs roomkit-devices, which this install lacks."
     return None
 
 

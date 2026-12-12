@@ -95,7 +95,7 @@ Grant microphone permission when prompted.
 
 - **Join a call** (Apple silicon, macOS 14.2+) — both Live voice modes can hear you and the
   other participants and speak into the call. Install the
-  [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.2.0/README.md#installing-the-driver)
+  [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.3.0/README.md#installing-the-driver)
   once, enable **Settings → Audio & voice → Join a call**, and choose **RoomKit Microphone**
   in Zoom, Meet or Teams. Start **Live** while the call is using that microphone. Wear
   headphones and allow system audio recording when macOS asks. GPT-Live’s **While speaking**

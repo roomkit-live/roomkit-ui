@@ -59,11 +59,11 @@ def test_a_provider_is_built_with_its_key_and_model(monkeypatch):
         {
             "image_provider": "openai",
             "openai_api_key": "test-only",
-            "image_openai_model": "gpt-image-1.5",
+            "image_openai_model": "gpt-image-2.6-flare",
         }
     )
 
-    assert (built.provider_name, built.model) == ("openai", "gpt-image-1.5")
+    assert (built.provider_name, built.model) == ("openai", "gpt-image-2.6-flare")
     assert built.pricing() is not None  # OpenAI's catalog prices its tokens
 
 
@@ -324,16 +324,16 @@ def test_the_tab_keeps_what_was_set_on_a_provider_left_since(qapp):
 
 
 def test_each_model_takes_what_its_catalog_declares():
-    controls = {
-        control.field: [value for _label, value in control.choices]
-        for control in image_generation.image_controls("openai", "gpt-image-1.5")
-    }
-    assert controls == {
-        "size": ["", "1024x1024", "1536x1024", "1024x1536"],
-        "quality": ["", "low", "medium", "high"],
-    }
-    flexible = image_generation.image_controls("openai", "gpt-image-2")
-    assert "3840x2160" in [value for _label, value in flexible[0].choices]
+    def choices(provider: str, model: str) -> dict[str, list[str]]:
+        return {
+            control.field: [value for _label, value in control.choices]
+            for control in image_generation.image_controls(provider, model)
+        }
+
+    newest = choices("openai", "gpt-image-2.6-sunburst")
+    assert newest["quality"] == ["", "low", "medium", "high", "xhigh", "max"]
+    assert "3840x2160" in newest["size"]  # it takes any size
+    assert choices("openai", "gpt-image-2")["quality"] == ["", "low", "medium", "high"]
     xai = image_generation.image_controls("xai", "grok-imagine-image")
     assert [control.field for control in xai] == ["resolution"]  # no quality on this one
     assert image_generation.image_controls("openai", "an-unknown-model") == []

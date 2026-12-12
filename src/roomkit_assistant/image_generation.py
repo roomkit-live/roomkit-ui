@@ -40,7 +40,8 @@ class _Vendor:
 
 
 _VENDORS = {
-    "openai": _Vendor("OpenAI", "openai_api_key", "gpt-image-2"),
+    # GPT Image 2 shuts down on 2027-02-10; OpenAI names 2.6 its replacement.
+    "openai": _Vendor("OpenAI", "openai_api_key", "gpt-image-2.6-sunburst"),
     "gemini": _Vendor("Google Gemini", "api_key", "gemini-nano-banana-2.1"),
     "xai": _Vendor("xAI", "xai_api_key", "grok-imagine-image-2.0"),
     "meta": _Vendor("Meta", "meta_api_key", "muse-image-1.0"),

@@ -15,9 +15,8 @@ Each released section is the source for that version's GitHub release notes.
 - **Lower other apps** in **Settings → Audio & voice → Devices** plays music and videos
   from other apps quieter during Live, from the wake word on, and brings them back when
   you hang up or a start fails. Choose how much quieter. Typing, dictation and a joined
-  call leave them as they are. It needs Apple silicon with macOS 14.2 or later, RoomKit
-  0.122 and a RoomKit Devices release with its ducking provider; until then the switch
-  says what is missing.
+  call leave them as they are. It needs Apple silicon with macOS 14.2 or later, and
+  macOS asks once to let the app record system audio.
 - **Continue with ChatGPT** in Settings → Providers & keys signs in through the
   browser. Choose an account model for text chat, Voice Channel reasoning or
   background tasks and use the ChatGPT plan for those requests.
@@ -63,6 +62,11 @@ Each released section is the source for that version's GitHub release notes.
   Dictation pastes through the same tools.
 
 ### Changed
+- The app requires RoomKit 0.122 and, on Apple silicon, RoomKit Devices 0.3.0, which
+  lower the other apps during Live.
+- OpenAI drawings use GPT Image 2.6 Sunburst by default. GPT Image 2 shuts down on
+  2027-02-10, and GPT Image 1, 1 mini, 1.5 and ChatGPT Image are no longer offered:
+  OpenAI shut them down.
 - Text chat and voice sessions now share one RoomKit instance for the lifetime of
   the app. Dictation captures speech without starting a second instance.
 - Apple silicon installs now include the RoomKit Devices call backend. Install the
