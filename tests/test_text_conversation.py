@@ -25,6 +25,14 @@ def configure(monkeypatch, settings):
     )
 
 
+def first_reply_chunk(window):
+    # Polling the chat on every loop iteration competes with the SQLite worker.
+    # The window handles this signal before the waiter resumes.
+    received = asyncio.Event()
+    window._engine.transcription.connect(lambda *_: received.set())
+    return received
+
+
 def test_settings_close_enables_or_disables_input_without_restart(qtbot, monkeypatch):
     monkeypatch.setattr("roomkit_assistant.text_chat.is_available", lambda _: True)
     settings = {**SETTINGS, "anthropic_api_key": ""}
@@ -62,6 +70,7 @@ async def test_sending_streaming_and_followup_in_the_same_thread(
     setup_text(provider, window._engine)
     audio_signals = []
     window.session_active_changed.connect(audio_signals.append)
+    first_chunk = first_reply_chunk(window)
     window.show()
     window._controls._input.setPlainText("Bonjour")
     QTest.keyClick(window._controls._input, Qt.Key_Return)
@@ -73,7 +82,8 @@ async def test_sending_streaming_and_followup_in_the_same_thread(
     first_id = window._history.current.id
     window._history.new()  # connecting/pending generation cannot change its thread
     assert window._history.current.id == first_id
-    await until(lambda: len(window._chat.snapshot()) == 2)
+    await asyncio.wait_for(first_chunk.wait(), 3)
+    assert len(window._chat.snapshot()) == 2
     assert not first_task.done()
     assert window._chat._bubbles()[-1]._label.text() == "Bonjour"
     assert not window._chat._bubbles()[-1]._stream_timer.isActive()
@@ -126,9 +136,11 @@ async def test_stopping_keeps_all_received_text_and_saves_interruption(
     monkeypatch.setattr(window._history, "suggest_title", lambda **_: None)
     provider = TestProvider(pause=True)
     setup_text(provider, window._engine)
+    first_chunk = first_reply_chunk(window)
     window._on_send("Salut")
     task = window._request_task
-    await until(lambda: len(window._chat.snapshot()) == 2)
+    await asyncio.wait_for(first_chunk.wait(), 3)
+    assert len(window._chat.snapshot()) == 2
     window._controls._live_button.click()
     await until(lambda: window._engine.state == EngineState.READY)
     await asyncio.wait_for(task, 3)
