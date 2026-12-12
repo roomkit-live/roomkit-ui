@@ -1,15 +1,15 @@
-# roomkit assistant 0.6.0 release plan
+# roomkit assistant 0.6.0 release checks
 
-**Hold the tag until audio ducking is tested by ear (below).** Version 0.6.0
+Version 0.6.0
 introduces the new package name and a one-time upgrade package for existing
 RoomKit UI installations. The Qwen3-TTS dependency update can ship separately.
 
-[Draft changelog](../CHANGELOG.md#unreleased) · [Previous release](https://github.com/roomkit-live/roomkit-assistant/releases/tag/v0.5.0)
+[Changelog](../CHANGELOG.md#060---2026-12-11) · [Previous release](https://github.com/roomkit-live/roomkit-assistant/releases/tag/v0.5.0)
 
-## Audio ducking before release
+## Audio ducking
 
-- The integration is in: **Lower other apps** in Settings → Audio & voice →
-  Devices, through RoomKit's audio focus and the
+- **Lower other apps** in Settings → Audio & voice → Devices uses RoomKit's
+  audio focus and the
   [SystemDucking provider](https://github.com/roomkit-live/roomkit-devices/blob/v0.3.0/python/roomkit_devices/focus.py)
   (`audio_focus.py`). The app requires RoomKit 0.122.0 and RoomKit Devices
   0.3.0 (`[call,focus]`), both on PyPI, and `uv.lock` resolves them.
@@ -29,7 +29,7 @@ RoomKit UI installations. The Qwen3-TTS dependency update can ship separately.
 | roomkit-devices | Apple silicon call audio and lowering other apps | [0.3.0 on PyPI](https://pypi.org/project/roomkit-devices/0.3.0/) matches both GitHub release files. The wheel digest is `2906fa80b7b7903ab434e75e835353cc8ad70743043548e2542ed23f8bf24376`. A fresh installation with the `call` and `focus` extras and RoomKit 0.122.0 passed 67 tests. Install the virtual microphone driver separately; the one from 0.1.0 still works. |
 | qwen-tts | Optional Qwen3-TTS voice | Only an explicit `qwen3-tts` install pulls in this package. The core, `[all]` and desktop builds exclude it. Version 0.1.1 pins Transformers 4.57.3 and Accelerate 1.12.0 and requires Gradio. |
 
-## Candidate checks before audio ducking
+## Candidate checks
 
 - Desktop event reports now come from roomkit-tools' folder event source,
   which samples only regular files directly in the chosen directory. The app
@@ -49,45 +49,39 @@ RoomKit UI installations. The Qwen3-TTS dependency update can ship separately.
   Both negotiated ACP in a disposable project and returned their version,
   model, effort and mode choices. The adapter install smoke test and npm audit
   used these exact versions.
-- The assistant and migration wheels and source archives passed strict Twine
-  checks. With public PyPI dependencies, the upgrade from `roomkit-ui==0.5.0`
-  and the core and `[all]` installs passed on Apple silicon, Windows x86_64
-  and Linux x86_64. Both command names report 0.6.0 with RoomKit 0.121.0.
-  The complete install imports Qt WebEngine and the OpenAI sign-in bindings.
-  On macOS, `uv tool upgrade roomkit-ui` with both candidate wheels available
-  locally also preserved `[all]` and the old command.
-  [Initial verification](https://github.com/roomkit-live/roomkit-assistant/actions/runs/48867942895)
-  · [Verification after desktop context](https://github.com/roomkit-live/roomkit-assistant/actions/runs/48892836339)
-- On [be2ce24](https://github.com/roomkit-live/roomkit-assistant/commit/be2ce245c30e8f930131c7300ac92e642cf72c54),
-  2,084 tests passed and two were skipped on Apple silicon with Python 3.12.14.
-  On Linux, 2,069 passed and 17 were skipped. The optional weights module
-  passed all ten tests when rerun with Hugging Face Hub installed. The other
-  macOS skip targets an older RoomKit API.
-  Ruff, mypy and Bandit passed.
-  [Tests and desktop builds](https://github.com/roomkit-live/roomkit-assistant/actions/runs/48892235253)
-- The earlier local Mac build ran `--doctor` with Smart Turn and MCP Apps
-  available. The ad hoc signature and DMG checksum verified.
+- The [candidate with audio ducking](https://github.com/roomkit-live/roomkit-assistant/commit/41bbd7738f97a31735e6d60fdd69c18d38aa0593)
+  passed 2,102 tests on Apple silicon with Python 3.12.14 and
+  [2,087 on Linux](https://github.com/roomkit-live/roomkit-assistant/actions/runs/48922386025).
+  Two tests were skipped on macOS and 17 on Linux. The optional weights module
+  passed all ten tests with Hugging Face Hub installed separately. The other
+  macOS skip targets an older RoomKit API. Ruff, mypy and Bandit passed.
+- Both wheels and both source archives passed `twine check --strict`. On
+  Apple silicon, `uv tool upgrade roomkit-ui` with the candidate wheels
+  upgraded 0.5.0 and preserved the `[all]` components and original command.
+  The upgraded tool loaded the audio focus with Devices 0.3.0.
+- The [installation checks](https://github.com/roomkit-live/roomkit-assistant/actions/runs/48926014535)
+  cover the upgrade, core and `[all]` with public dependencies on macOS,
+  Linux and Windows. The [desktop builds](https://github.com/roomkit-live/roomkit-assistant/actions/runs/48926014155)
+  use the locked `[all]` and `smart-turn` extras.
 
-## Final release steps
+## Manual checks
 
-1. After ducking lands, rebuild both Python packages and check the wheels
-   and source archives with `twine check --strict`. Run the PyPI workflow
-   in `verify-only` mode on the final candidate. It checks the old-name
-   upgrade, core, `[all]` and `--doctor` with public dependencies on macOS
-   arm64, Linux and Windows. Repeat the full Qt suite, Ruff, mypy, Bandit,
-   the dependency audit and the desktop Build workflow.
-2. Test the Mac app upgrading an old profile with keychain consent
-   granted and refused. With the RoomKit Microphone driver installed, exercise
-   both voice modes, microphone and meeting audio, captions, interruption and
-   echo. Delegate from text and voice, handle an ACP approval while talking
-   and verify the summary returns to the originating conversation after hangup.
-3. Date the changelog, add its version comparison and confirm Trusted
-   Publishing for the renamed project and publishing access for the old
-   name. The tag starts separate PyPI and desktop workflows. Verify the
-   assistant installs publicly before uploading the one-time bridge.
-   Check the GitHub release notes and all three assets. The macOS build uses
-   an ad hoc signature. Homebrew publication requires a notarized app.
-   [PyPI workflow](../.github/workflows/release.yml) · [Desktop and Homebrew workflow](../.github/workflows/build.yml) · [Migration package](../packaging/roomkit-ui/pyproject.toml)
+Test the Mac app upgrading an old profile with keychain consent granted and
+refused. With the RoomKit Microphone driver installed, exercise both voice
+modes, microphone and meeting audio, captions, interruption and echo.
+Delegate from text and voice, handle an ACP approval while talking and
+verify the summary returns to the original conversation after hangup.
+
+## Publication order
+
+1. Tag `v0.6.0` to start the [PyPI workflow](../.github/workflows/release.yml)
+   and [desktop workflow](../.github/workflows/build.yml).
+2. Check that `roomkit-assistant==0.6.0` installs from PyPI before publishing
+   the one-time [migration package](../packaging/roomkit-ui/pyproject.toml).
+   Verify an upgrade from `roomkit-ui==0.5.0` using the public packages.
+3. Check the GitHub release notes and the three downloads. Verify the macOS
+   disk image and the app's ad hoc signature. Homebrew publication requires
+   notarization and is outside this release.
 
 ## Qwen3-TTS follow-up
 

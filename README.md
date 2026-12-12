@@ -18,10 +18,8 @@ A native desktop assistant for **text, images and Live voice**, built with [PySi
 [Feature guide](docs/features.md) · [Changelog](CHANGELOG.md)
 
 This README describes `main`. [Run from source](#run-from-source) to try
-**Unreleased** features. The installation commands below use the new package
-name introduced in 0.6.0. While [RoomKit UI 0.5.0](https://github.com/roomkit-live/roomkit-assistant/releases/tag/v0.5.0)
-is the latest release, use `uv tool install --python 3.12 "roomkit-ui[all]"`
-and run `roomkit-ui`.
+**Unreleased** features. If you installed RoomKit UI, see
+[Moving from RoomKit UI](#moving-from-roomkit-ui).
 
 ## Install with uv (recommended)
 
@@ -93,6 +91,10 @@ Grant microphone permission when prompted.
 
 ## Features
 
+- **Lower other apps** (Apple silicon, macOS 14.2+) — turn down music and video
+  during Live while keeping the assistant at full volume. Choose the level in
+  **Settings → Audio & voice → Devices**. Other apps return to their original
+  volume when the session ends. This option is off by default.
 - **Join a call** (Apple silicon, macOS 14.2+) — both Live voice modes can hear you and the
   other participants and speak into the call. Install the
   [RoomKit Microphone driver](https://github.com/roomkit-live/roomkit-devices/blob/v0.3.0/README.md#installing-the-driver)

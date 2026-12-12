@@ -11,12 +11,15 @@ Each released section is the source for that version's GitHub release notes.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
 ### Added
-- **Lower other apps** in **Settings → Audio & voice → Devices** plays music and videos
-  from other apps quieter during Live, from the wake word on, and brings them back when
-  you hang up or a start fails. Choose how much quieter. Typing, dictation and a joined
-  call leave them as they are. It needs Apple silicon with macOS 14.2 or later, and
-  macOS asks once to let the app record system audio.
+- **Lower other apps** in **Settings → Audio & voice → Devices** lets you turn
+  down music and videos during Live without changing the assistant's volume.
+  Choose how much to lower the volume. It returns to normal when you hang up
+  or a session fails to start. Typing, dictation and joined calls leave it
+  unchanged. This option is off by default and requires Apple silicon,
+  macOS 14.2 or later and permission to record system audio.
 - **Continue with ChatGPT** in Settings → Providers & keys signs in through the
   browser. Choose an account model for text chat, Voice Channel reasoning or
   background tasks and use the ChatGPT plan for those requests.
@@ -62,11 +65,8 @@ Each released section is the source for that version's GitHub release notes.
   Dictation pastes through the same tools.
 
 ### Changed
-- The app requires RoomKit 0.122 and, on Apple silicon, RoomKit Devices 0.3.0, which
-  lower the other apps during Live.
-- OpenAI drawings use GPT Image 2.6 Sunburst by default. GPT Image 2 shuts down on
-  2027-02-10, and GPT Image 1, 1 mini, 1.5 and ChatGPT Image are no longer offered:
-  OpenAI shut them down.
+- OpenAI drawings use GPT Image 2.6 Sunburst by default. The model picker
+  no longer offers GPT Image 1, 1 mini, 1.5 or ChatGPT Image.
 - Text chat and voice sessions now share one RoomKit instance for the lifetime of
   the app. Dictation captures speech without starting a second instance.
 - Apple silicon installs now include the RoomKit Devices call backend. Install the
@@ -95,10 +95,10 @@ Each released section is the source for that version's GitHub release notes.
   with its model: type a phrase to use the wake word again. Phrases in other languages are
   no longer recognized. When the wake word is on and cannot listen, a notification says
   what is missing.
-- The assistant and all optional backends now require **roomkit 0.121.0 or later** from PyPI.
+- The assistant and all optional backends now require **roomkit 0.122.0 or later** from PyPI.
   Desktop tools and folder notifications require roomkit-tools 0.4.0 or later.
-  OpenAI sign-in uses roomkit-auth 0.2.0 or later. On Apple silicon, call audio
-  installs roomkit-devices 0.2.0. The virtual microphone driver is installed separately.
+  OpenAI sign-in uses roomkit-auth 0.2.0 or later. On Apple silicon, the app installs
+  roomkit-devices 0.3.0 for call audio and **Lower other apps**.
 - Smart Turn now waits for the end of an unfinished sentence. Its probability was misread,
   and at the default threshold every pause ended the turn. Set a Turn Threshold you had
   raised to compensate back to 0.5.
@@ -1237,7 +1237,8 @@ Each released section is the source for that version's GitHub release notes.
 - Initial release: RoomKit UI desktop voice assistant, with a cross-platform build
   script and a GitHub Actions workflow.
 
-[Unreleased]: https://github.com/roomkit-live/roomkit-assistant/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/roomkit-live/roomkit-assistant/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/roomkit-live/roomkit-assistant/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/roomkit-live/roomkit-ui/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/roomkit-live/roomkit-ui/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/roomkit-live/roomkit-ui/compare/v0.3.0...v0.3.1
